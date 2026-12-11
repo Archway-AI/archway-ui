@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -10,7 +10,7 @@ const ROOT = join(import.meta.dirname, '..')
 test('@archwayai/ui builds cleanly with Apache-2.0 metadata, export integrity, and token JSON exports', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
   assert.equal(pkg.name, '@archwayai/ui')
-  assert.equal(pkg.version, '0.1.0')
+  assert.equal(pkg.version, '0.2.0')
   assert.equal(pkg.license, 'Apache-2.0')
   assert.equal(pkg.publishConfig?.access, 'public')
 
@@ -52,7 +52,12 @@ test('@archwayai/ui builds cleanly with Apache-2.0 metadata, export integrity, a
       `${clientModule} must start with 'use client'`
     )
   }
-  for (const serverSafeModule of ['dist/tokens.js', 'dist/helpers.js', 'dist/persistence.js']) {
+  for (const serverSafeModule of [
+    'dist/tokens.js',
+    'dist/helpers.js',
+    'dist/brand.js',
+    'dist/persistence.js',
+  ]) {
     const content = readFileSync(join(ROOT, serverSafeModule), 'utf8')
     assert.doesNotMatch(
       content,
@@ -60,6 +65,23 @@ test('@archwayai/ui builds cleanly with Apache-2.0 metadata, export integrity, a
       `${serverSafeModule} must remain Server-Component-safe`
     )
   }
+
+  // Enforce 200% browser zoom compliance: zero px font sizes anywhere in src/ or styles/.
+  const pxTypeRe =
+    /\btext-\[\d+(?:\.\d+)?px\]|font-size:\s*\d+(?:\.\d+)?px|\bfont:\s*\d+(?:\.\d+)?px/
+  for (const dir of ['src', 'styles']) {
+    for (const file of readdirSync(join(ROOT, dir))) {
+      const text = readFileSync(join(ROOT, dir, file), 'utf8')
+      assert.doesNotMatch(text, pxTypeRe, `${dir}/${file} must use rem font sizes (no px)`)
+    }
+  }
+
+  const stylesCss = readFileSync(join(ROOT, 'dist/styles.css'), 'utf8')
+  assert.match(stylesCss, /\[data-ds-preset='ink'\][\s\S]*--ds-accent-soft:\s*#f5f5f4/)
+  assert.match(
+    stylesCss,
+    /\[data-ds-mode='dark'\]\[data-ds-preset='ink'\][\s\S]*--ds-brand:\s*#fafaf9/
+  )
 
   const light = JSON.parse(readFileSync(join(ROOT, 'dist/tokens/archway.light.json'), 'utf8'))
   const dark = JSON.parse(readFileSync(join(ROOT, 'dist/tokens/archway.dark.json'), 'utf8'))
@@ -83,6 +105,20 @@ test('@archwayai/ui server-safe ./tokens and ./helpers work without React or DOM
   assert.equal(helpers.isCurrent('/requests/', '/requests'), true)
   assert.equal(helpers.isWithin('/orders', '/orders/123'), true)
   assert.equal(helpers.isWithin('/', '/orders'), false)
+
+  const brand = await import('../dist/brand.js')
+  assert.equal(brand.BRAND_BOX, 32)
+  assert.equal(brand.BRAND_VIEW_BOX, '0 0 32 32')
+  assert.equal(brand.ARCHWAY_MARK_PATH, 'M13 4h6l9 24h-6L15 10l-3 8-3-7ZM8 13l6 15H8L4 19Z')
+  const decorativeSvg = renderToStaticMarkup(h(brand.ArchwayMark, { size: 20 }))
+  assert.match(decorativeSvg, /aria-hidden="true"/)
+  assert.match(decorativeSvg, /viewBox="0 0 32 32"/)
+  assert.match(decorativeSvg, /data-ds-brand-mark="archway"/)
+
+  const titledSvg = renderToStaticMarkup(h(brand.ArchwayMark, { title: 'Archway' }))
+  assert.match(titledSvg, /role="img"/)
+  assert.match(titledSvg, /aria-label="Archway"/)
+  assert.match(titledSvg, /<title>Archway<\/title>/)
 })
 
 test('@archwayai/ui DecisionCard, EvidenceThumb disclosure modes, and ExecutiveAwarenessList render cleanly', async () => {

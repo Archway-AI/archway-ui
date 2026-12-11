@@ -8,6 +8,7 @@ Clean-room **Apache-2.0** React 19 UI system: Archway New v3 design tokens, Tail
 | ------------------------------------------------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@archwayai/ui/tokens`                           | Server & Client         | Archway New v3 tokens (`ARCHWAY_V3_LIGHT_TOKENS`, `ARCHWAY_V3_DARK_TOKENS`, `ARCHWAY_V3_PAPER_EXPORTS`) and `cn()`                                                      |
 | `@archwayai/ui/helpers`                          | Server & Client         | Pure nav/display helpers (`initialsOf`, `isCurrent`, `isWithin`, `findActiveEntry`) — safe in React Server Components                                                   |
+| `@archwayai/ui/brand`                            | Server & Client         | Archway Refined A 32x32 path constant (`ARCHWAY_MARK_PATH`, `BRAND_BOX`, `BRAND_VIEW_BOX`) and `<ArchwayMark />` SVG component (trademarks reserved per Apache-2.0 §6)  |
 | `@archwayai/ui/persistence`                      | Server & Client         | Zero-import pre-paint sidebar (`data-sidebar`) and theme (`data-ds-mode`) scripts + verified base64 SHA-256 constants for strict CSP                                    |
 | `@archwayai/ui/shell`                            | Client (`'use client'`) | Radix + React 19 `AppShell`, `SidebarProvider`, `Sidebar*`, `Header`, `OrgSwitcher`, `NavUser`, `ArchwayAppShell`, `RolePerspectiveSwitch`                              |
 | `@archwayai/ui/ui`                               | Client (`'use client'`) | Core Radix primitives (`Button`, `Badge`, `Card`, `Dialog`, `Tabs`, `Select`, `Switch`, `Tooltip`, etc.)                                                                |
@@ -23,7 +24,7 @@ Clean-room **Apache-2.0** React 19 UI system: Archway New v3 design tokens, Tail
 pnpm add @archwayai/ui
 ```
 
-`react` and `react-dom` (`^19`) are required peer dependencies. `lucide-react` (`>=0.445 <2`) is an optional peer dependency — install it only if you import `@archwayai/ui/ui` or `@archwayai/ui/decision` (`@archwayai/ui/shell`, `./persistence`, `./tokens`, and `./helpers` require no icon library).
+`react` and `react-dom` (`^19`) are required peer dependencies. `lucide-react` (`>=0.445 <2`) is an optional peer dependency — install it only if you import `@archwayai/ui/ui` or `@archwayai/ui/decision` (`@archwayai/ui/shell`, `./persistence`, `./tokens`, `./helpers`, and `./brand` require no icon library).
 
 ```tsx
 import '@archwayai/ui/styles.css'

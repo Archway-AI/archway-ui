@@ -66,7 +66,7 @@ export function EvidenceThumb({
           <span>Sensitive detail blurred · View details →</span>
         </a>
       ) : badge ? (
-        <span className="absolute right-2 bottom-2 rounded-full bg-ds-foreground/75 px-2 py-0.5 text-[11px] font-medium text-ds-card">
+        <span className="absolute right-2 bottom-2 rounded-full bg-ds-foreground/75 px-2 py-0.5 text-[0.6875rem] font-medium text-ds-card">
           {badge}
         </span>
       ) : null}
@@ -120,7 +120,7 @@ export function DecisionCard({
   return (
     <article data-slot="decision-card" className={cn('aui-decision-card', className)}>
       <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-2 text-[12.5px] font-medium text-ds-muted">
+        <div className="flex items-center gap-2 text-[0.78125rem] font-medium text-ds-muted">
           <span>{eyebrow}</span>
           <span className="flex-1" />
           {urgencyLabel ? (
@@ -142,7 +142,7 @@ export function DecisionCard({
 
       {artifact ? <div data-slot="decision-artifact">{artifact}</div> : null}
 
-      <div className="flex items-center gap-2 text-[12.5px] text-ds-muted">
+      <div className="flex items-center gap-2 text-[0.78125rem] text-ds-muted">
         <Check className="size-3.5 shrink-0 text-ds-success" aria-hidden="true" />
         <span>{trustLine}</span>
       </div>
@@ -164,7 +164,7 @@ export function DecisionCard({
         <span className="flex-1" />
         <a
           href={detailsHref}
-          className="text-[13px] font-medium whitespace-nowrap text-ds-muted hover:text-ds-foreground"
+          className="text-[0.8125rem] font-medium whitespace-nowrap text-ds-muted hover:text-ds-foreground"
         >
           View details →
         </a>
@@ -210,11 +210,11 @@ export function DomainBatchGrid({
               <h3 className="text-base font-semibold tracking-tight text-ds-foreground">
                 {batch.name}
               </h3>
-              <p className="text-[12.5px] text-ds-muted">{batch.cognitiveMode}</p>
+              <p className="text-[0.78125rem] text-ds-muted">{batch.cognitiveMode}</p>
             </div>
             <span
               className={cn(
-                'aui-num text-[26px] leading-7 font-semibold tracking-tight',
+                'aui-num text-[1.625rem] leading-7 font-semibold tracking-tight',
                 batch.featured ? 'text-ds-accent' : 'text-ds-foreground'
               )}
             >
@@ -224,7 +224,7 @@ export function DomainBatchGrid({
           <div className="flex min-h-[76px] flex-col justify-center rounded-[9px] bg-ds-subtle p-3">
             {batch.preview}
           </div>
-          <div className="mt-auto flex items-center justify-between gap-2 border-t border-ds-line pt-3 text-[12.5px]">
+          <div className="mt-auto flex items-center justify-between gap-2 border-t border-ds-line pt-3 text-[0.78125rem]">
             <span className="truncate text-ds-muted">{batch.ownerChannel}</span>
             <a
               href={batch.href}
@@ -235,7 +235,7 @@ export function DomainBatchGrid({
             >
               <span>Open batch →</span>
               {batch.shortcutKey ? (
-                <kbd className="aui-mono inline-flex h-[19px] min-w-[19px] items-center justify-center rounded border border-ds-line-strong bg-ds-subtle px-1 text-[10.5px] text-ds-muted">
+                <kbd className="aui-mono inline-flex h-[1.1875rem] min-w-[1.1875rem] items-center justify-center rounded border border-ds-line-strong bg-ds-subtle px-1 text-[0.65625rem] text-ds-muted">
                   {batch.shortcutKey}
                 </kbd>
               ) : null}
@@ -292,8 +292,8 @@ export function MicroBatchStrip({
             className="h-36 w-full"
           />
           <div className="flex items-baseline justify-between gap-2 px-0.5">
-            <span className="text-[13.5px] font-semibold text-ds-foreground">{tile.title}</span>
-            <span className="aui-num text-[13.5px] font-semibold text-ds-foreground">
+            <span className="text-[0.84375rem] font-semibold text-ds-foreground">{tile.title}</span>
+            <span className="aui-num text-[0.84375rem] font-semibold text-ds-foreground">
               {tile.amountLabel}
             </span>
           </div>
@@ -330,7 +330,7 @@ export function ExecutiveAwarenessList({
       data-read-only="true"
       className={cn('rounded-ds-md border border-ds-line bg-ds-card p-6', className)}
     >
-      <div className="pb-3 text-[11.5px] font-semibold tracking-wider text-ds-muted uppercase">
+      <div className="pb-3 text-[0.71875rem] font-semibold tracking-wider text-ds-muted uppercase">
         {title}
       </div>
       <div className="flex flex-col divide-y divide-ds-line">
@@ -340,12 +340,14 @@ export function ExecutiveAwarenessList({
               {row.timeLabel}
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="text-[12.5px] font-semibold text-ds-muted">{row.actorLabel}</span>
-              <span className="text-[13.5px] text-ds-foreground">{row.summary}</span>
+              <span className="text-[0.78125rem] font-semibold text-ds-muted">
+                {row.actorLabel}
+              </span>
+              <span className="text-[0.84375rem] text-ds-foreground">{row.summary}</span>
             </div>
             <a
               href={row.inspectHref}
-              className="text-[13px] font-medium whitespace-nowrap text-ds-muted hover:text-ds-foreground"
+              className="text-[0.8125rem] font-medium whitespace-nowrap text-ds-muted hover:text-ds-foreground"
             >
               Inspect →
             </a>
@@ -394,7 +396,7 @@ export function ReceiptAuditSection({
       <div className="pb-3 text-xs font-semibold tracking-wider text-ds-muted uppercase">
         {title}
       </div>
-      <dl className="flex flex-col gap-2 text-[13px]">
+      <dl className="flex flex-col gap-2 text-[0.8125rem]">
         {entries.map(([k, v]) => (
           <div key={k} className="flex items-baseline justify-between gap-4">
             <dt className="shrink-0 text-ds-muted">{k}</dt>
@@ -479,11 +481,13 @@ export function DeclineReasonPicker({
       )}
     >
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-[13px] font-semibold text-ds-foreground">
+        <span className="text-[0.8125rem] font-semibold text-ds-foreground">
           Why decline? <span className="font-normal text-ds-muted">(teaches the agent)</span>
         </span>
         {activeMeta ? (
-          <span className="text-[11.5px] font-medium text-ds-info">{activeMeta.learningHint}</span>
+          <span className="text-[0.71875rem] font-medium text-ds-info">
+            {activeMeta.learningHint}
+          </span>
         ) : null}
       </div>
       <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Feedback reason">
@@ -514,7 +518,7 @@ export function DeclineReasonPicker({
         onChange={(e) => onNoteChange?.(e.target.value)}
         placeholder="Optional: what would have been the better action or rule?"
         aria-label="Preferred outcome or missing rule"
-        className="h-9 w-full rounded-ds-sm border border-ds-line-strong bg-ds-card px-3 text-[13px] text-ds-foreground placeholder:text-ds-dim"
+        className="h-9 w-full rounded-ds-sm border border-ds-line-strong bg-ds-card px-3 text-[0.8125rem] text-ds-foreground placeholder:text-ds-dim"
       />
       <div className="flex items-center justify-end gap-2">
         {onCancel ? (

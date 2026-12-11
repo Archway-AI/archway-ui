@@ -35,8 +35,8 @@ export function Button({
     danger: 'bg-ds-danger text-ds-on-brand border-transparent hover:opacity-95',
   }
   const sizeClass: Record<ButtonSize, string> = {
-    sm: 'h-[31px] px-3 text-[13px]',
-    md: 'h-9 px-[15px] text-[13.5px]',
+    sm: 'h-[1.9375rem] px-3 text-[0.8125rem]',
+    md: 'h-9 px-[0.9375rem] text-[0.84375rem]',
   }
   return (
     <button
@@ -117,7 +117,7 @@ export function CardDescription({ className, ...props }: ComponentProps<'p'>) {
   return (
     <p
       data-slot="card-description"
-      className={cn('text-[13.5px] text-ds-muted', className)}
+      className={cn('text-[0.84375rem] text-ds-muted', className)}
       {...props}
     />
   )
@@ -154,7 +154,7 @@ export function Label({ className, ...props }: ComponentProps<typeof RadixLabel.
   return (
     <RadixLabel.Root
       data-slot="label"
-      className={cn('text-[13px] font-medium text-ds-foreground', className)}
+      className={cn('text-[0.8125rem] font-medium text-ds-foreground', className)}
       {...props}
     />
   )
@@ -229,7 +229,7 @@ export function TabsTrigger({ className, ...props }: ComponentProps<typeof Radix
     <RadixTabs.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        'inline-flex h-7 items-center justify-center rounded-[5px] px-2.5 text-[12.5px] font-medium text-ds-muted data-[state=active]:bg-ds-card data-[state=active]:text-ds-foreground data-[state=active]:shadow-xs',
+        'inline-flex h-7 items-center justify-center rounded-[5px] px-2.5 text-[0.78125rem] font-medium text-ds-muted data-[state=active]:bg-ds-card data-[state=active]:text-ds-foreground data-[state=active]:shadow-xs',
         className
       )}
       {...props}

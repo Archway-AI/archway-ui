@@ -4,6 +4,18 @@ All notable changes to `@archwayai/ui` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-11
+
+### Added
+
+- Server-Component-safe `@archwayai/ui/brand` entry point exporting `ARCHWAY_MARK_PATH`, `BRAND_BOX`, `BRAND_VIEW_BOX`, and `<ArchwayMark />` (Apache-2.0 §6 trademark notice included in `NOTICE`).
+- Full `--ds-fill`, `--ds-overlay`, `--ds-cta-fill`, `--ds-cta-label`, and `Geist Sans` fallback tokens in `./styles.css`, plus light/dark `--ds-accent-soft` / `--ds-accent-edge` / `--ds-brand-hover` overrides for `[data-ds-preset='ink']` and explicit `color-scheme: dark` on `[data-ds-mode='dark']`.
+- Automated regression test enforcing zero `px` font-size declarations across all `src/` and `styles/` files for 200% browser zoom compliance.
+
+### Changed
+
+- Converted all remaining `px` typography sizes across `src/ui.tsx`, `src/decision.tsx`, and `styles/styles.css` (plus `--ds-radius-*` tokens and `.aui-shell` / `.aui-decision-card` spacing) to `rem` units.
+
 ## [0.1.0] - 2026-12-11
 
 ### Added
