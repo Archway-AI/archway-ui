@@ -1,0 +1,51 @@
+# @archwayai/ui
+
+Clean-room **Apache-2.0** React 19 UI system: Archway New v3 design tokens, Tailwind v4 bridge, Radix primitives, composable App Shell, CSP-safe pre-paint persistence, and agent-first Decision UI components.
+
+## Entry Points
+
+| Import                                           | Environment             | Purpose                                                                                                                                                                 |
+| ------------------------------------------------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@archwayai/ui/tokens`                           | Server & Client         | Archway New v3 tokens (`ARCHWAY_V3_LIGHT_TOKENS`, `ARCHWAY_V3_DARK_TOKENS`, `ARCHWAY_V3_PAPER_EXPORTS`) and `cn()`                                                      |
+| `@archwayai/ui/helpers`                          | Server & Client         | Pure nav/display helpers (`initialsOf`, `isCurrent`, `isWithin`, `findActiveEntry`) — safe in React Server Components                                                   |
+| `@archwayai/ui/persistence`                      | Server & Client         | Zero-import pre-paint sidebar (`data-sidebar`) and theme (`data-ds-mode`) scripts + verified base64 SHA-256 constants for strict CSP                                    |
+| `@archwayai/ui/shell`                            | Client (`'use client'`) | Radix + React 19 `AppShell`, `SidebarProvider`, `Sidebar*`, `Header`, `OrgSwitcher`, `NavUser`, `ArchwayAppShell`, `RolePerspectiveSwitch`                              |
+| `@archwayai/ui/ui`                               | Client (`'use client'`) | Core Radix primitives (`Button`, `Badge`, `Card`, `Dialog`, `Tabs`, `Select`, `Switch`, `Tooltip`, etc.)                                                                |
+| `@archwayai/ui/decision`                         | Client (`'use client'`) | Agent-first human-in-the-loop primitives: `DecisionCard`, fail-closed `EvidenceThumb`, read-only `ExecutiveAwarenessList`, `DeclineReasonPicker`, `AutonomyLadderBadge` |
+| `@archwayai/ui/styles.css`                       | CSS                     | Archway New v3 semantic tokens (`--ds-*`), light/dark modes, `teal`/`ink`/`violet` presets                                                                              |
+| `@archwayai/ui/shell.css`                        | CSS                     | `rem`-scaled responsive App Shell and rail layout styles (200% zoom safe)                                                                                               |
+| `@archwayai/ui/tailwind.css`                     | CSS                     | Tailwind v4 `@theme` bridge                                                                                                                                             |
+| `@archwayai/ui/tokens/archway.{light,dark}.json` | JSON                    | Design-tool token exports                                                                                                                                               |
+
+## Installation
+
+```bash
+pnpm add @archwayai/ui
+```
+
+`react` and `react-dom` (`^19`) are required peer dependencies. `lucide-react` (`>=0.445 <2`) is an optional peer dependency — install it only if you import `@archwayai/ui/ui` or `@archwayai/ui/decision` (`@archwayai/ui/shell`, `./persistence`, `./tokens`, and `./helpers` require no icon library).
+
+```tsx
+import '@archwayai/ui/styles.css'
+import '@archwayai/ui/shell.css'
+import { AppShell } from '@archwayai/ui/shell'
+```
+
+## Development
+
+```bash
+pnpm install --frozen-lockfile
+pnpm verify
+```
+
+`pnpm verify` runs `build`, `typecheck`, `lint` (`--max-warnings=0`, including React 19 hooks rules), `format:check`, `test` (`node:test`), and `npm pack --dry-run`.
+
+## Security & Contributing
+
+- See [CONTRIBUTING.md](./CONTRIBUTING.md) for development workflow and contribution guidelines.
+- See [SECURITY.md](./SECURITY.md) for vulnerability disclosure.
+- See [CHANGELOG.md](./CHANGELOG.md) for release history.
+
+## License
+
+Licensed under the [Apache License 2.0](./LICENSE). See [NOTICE](./NOTICE).

@@ -1,0 +1,216 @@
+/* Archway New v3 · Open-Source Agent-First UI Stylesheet (@archwayai/ui)
+   - Warm Stone grounds (#f8f7f5 / #fafaf9) + warm Stone-900 ink (#1c1917) alpha ramp.
+   - Teal primary accent (#0f766e light / #5eead4 dark).
+   - Instrument Sans (tabular-nums) on data-ds-surface="app"; Instrument Serif on marketing/docs heroes.
+   - Geist Mono reserved strictly for receipts, fingerprints, hashes, code, and legal clauses. */
+
+:root,
+[data-ds-theme='archway'] {
+  --ds-color-scheme: light;
+  --ds-ground: #f8f7f5;
+  --ds-background: #fafaf9;
+  --ds-rail: #f3f2ef;
+  --ds-surface: #f5f5f4;
+  --ds-surface-strong: #f0f0ed;
+  --ds-card: #ffffff;
+  --ds-subtle: #f5f4f1;
+  --ds-hover: #ecece8;
+  --ds-foreground: #1c1917;
+  --ds-ink-2: rgb(28 25 23 / 0.78);
+  --ds-muted: #57534e;
+  --ds-dim: #78716c;
+  --ds-line: rgb(28 25 23 / 0.09);
+  --ds-line-soft: rgb(28 25 23 / 0.05);
+  --ds-line-strong: #78716c;
+
+  --ds-accent: #0f766e;
+  --ds-accent-soft: #eef9f7;
+  --ds-accent-edge: rgb(15 118 110 / 0.22);
+  --ds-brand: #0f766e;
+  --ds-on-brand: #ffffff;
+  --ds-brand-hover: #115e59;
+
+  --ds-success: #156032;
+  --ds-success-soft: #ecf6ef;
+  --ds-warning: #8a4b08;
+  --ds-warning-dot: #d97706;
+  --ds-warning-soft: #fdf4e5;
+  --ds-danger: #b42318;
+  --ds-danger-dot: #dc2626;
+  --ds-danger-soft: #fdf0ef;
+  --ds-info: #1d4ed8;
+  --ds-info-soft: #f2f6ff;
+  --ds-agent-bar: rgb(29 78 216 / 0.45);
+
+  --ds-radius-sm: 6px;
+  --ds-radius-md: 12px;
+  --ds-radius-lg: 16px;
+  --ds-radius-pill: 999px;
+
+  --ds-shadow-card: 0 1px 2px rgb(28 25 23 / 0.03), 0 4px 14px -6px rgb(28 25 23 / 0.04);
+  --ds-shadow-hero: 0 1px 2px rgb(28 25 23 / 0.04), 0 14px 36px -12px rgb(28 25 23 / 0.07);
+  --ds-shadow-float: 0 12px 32px rgb(28 25 23 / 0.14);
+
+  --ds-font-sans:
+    var(--font-instrument-sans, 'Instrument Sans'), ui-sans-serif, system-ui, sans-serif;
+  --ds-font-display: var(--font-instrument-serif, 'Instrument Serif'), ui-serif, Georgia, serif;
+  --ds-font-mono: var(--font-geist-mono, 'Geist Mono'), ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Archway New v3: app surfaces use Instrument Sans 600 for all titles & tabular figures. */
+[data-ds-surface='app'] {
+  --ds-font-display: var(--ds-font-sans);
+}
+
+[data-ds-mode='dark'] {
+  --ds-color-scheme: dark;
+  --ds-ground: #0c0a09;
+  --ds-background: #0c0a09;
+  --ds-rail: #141210;
+  --ds-surface: #1c1917;
+  --ds-surface-strong: #24211f;
+  --ds-card: #1c1917;
+  --ds-subtle: #24211f;
+  --ds-hover: #292524;
+  --ds-foreground: #fafaf9;
+  --ds-ink-2: rgb(250 250 249 / 0.82);
+  --ds-muted: #d6d3d1;
+  --ds-dim: #a8a29e;
+  --ds-line: #3f3f46;
+  --ds-line-soft: rgb(250 250 249 / 0.08);
+  --ds-line-strong: #857d77;
+
+  --ds-accent: #5eead4;
+  --ds-accent-soft: rgb(94 234 212 / 0.14);
+  --ds-accent-edge: rgb(94 234 212 / 0.28);
+  --ds-brand: #5eead4;
+  --ds-on-brand: #0c0a09;
+  --ds-brand-hover: #99f6e4;
+
+  --ds-success: #86efac;
+  --ds-success-soft: rgb(134 239 172 / 0.14);
+  --ds-warning: #fcd34d;
+  --ds-warning-dot: #f59e0b;
+  --ds-warning-soft: rgb(252 211 77 / 0.14);
+  --ds-danger: #fda4af;
+  --ds-danger-dot: #f43f5e;
+  --ds-danger-soft: rgb(253 164 175 / 0.14);
+  --ds-info: #93c5fd;
+  --ds-info-soft: rgb(147 197 253 / 0.14);
+  --ds-agent-bar: rgb(147 197 253 / 0.45);
+}
+
+/* Preset overrides: accent & brand only — geometry, grounds, and type stay unified. */
+[data-ds-preset='ink'] {
+  --ds-accent: #1c1917;
+  --ds-brand: #1c1917;
+  --ds-brand-hover: #292524;
+}
+[data-ds-mode='dark'][data-ds-preset='ink'] {
+  --ds-accent: #fafaf9;
+  --ds-brand: #fafaf9;
+  --ds-on-brand: #0c0a09;
+}
+[data-ds-preset='violet'] {
+  --ds-accent: #6d28d9;
+  --ds-accent-soft: #f5f3ff;
+  --ds-accent-edge: rgb(109 40 217 / 0.22);
+  --ds-brand: #6d28d9;
+  --ds-brand-hover: #5b21b6;
+}
+[data-ds-mode='dark'][data-ds-preset='violet'] {
+  --ds-accent: #c4b5fd;
+  --ds-accent-soft: rgb(196 181 253 / 0.14);
+  --ds-brand: #c4b5fd;
+  --ds-on-brand: #0c0a09;
+}
+
+/* Open-Source App Shell */
+.aui-shell {
+  display: flex;
+  min-height: 100dvh;
+  background: var(--ds-ground);
+  color: var(--ds-foreground);
+  font-family: var(--ds-font-sans);
+}
+.aui-shell__skip {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  padding: 8px 14px;
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-foreground);
+  color: var(--ds-card);
+  transform: translateY(-200%);
+}
+.aui-shell__skip:focus-visible {
+  transform: none;
+  outline: 2px solid var(--ds-foreground);
+  outline-offset: 2px;
+}
+.aui-shell__rail {
+  width: 224px;
+  flex-shrink: 0;
+  background: var(--ds-rail);
+  border-right: 1px solid var(--ds-line);
+  padding: 20px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.aui-shell__nav-item {
+  height: 36px;
+  padding: 0 11px;
+  border-radius: var(--ds-radius-sm);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  color: var(--ds-muted);
+  text-decoration: none;
+}
+.aui-shell__nav-item:hover {
+  background: var(--ds-hover);
+  color: var(--ds-foreground);
+}
+/* Archway New v3 Decision B: crisp white lifted active nav card + 2px teal left bar. */
+.aui-shell__nav-item[data-active='true'] {
+  background: var(--ds-card);
+  color: var(--ds-foreground);
+  font-weight: 500;
+  border-radius: 0 var(--ds-radius-sm) var(--ds-radius-sm) 0;
+  box-shadow:
+    inset 2.5px 0 0 var(--ds-accent),
+    0 1px 2px rgb(28 25 23 / 0.06);
+}
+.aui-shell__main {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Tabular figures helper (Instrument Sans tabular-nums — never Geist Mono for large KPIs) */
+.aui-num {
+  font-variant-numeric: tabular-nums;
+}
+.aui-mono {
+  font-family: var(--ds-font-mono);
+}
+
+/* Radical Minimalist 4-Element Decision Card */
+.aui-decision-card {
+  background: var(--ds-card);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-lg);
+  box-shadow: var(--ds-shadow-hero);
+  padding: 30px 34px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.aui-evidence-blur img {
+  filter: blur(18px);
+  transform: scale(1.06);
+}

@@ -1,0 +1,571 @@
+'use client'
+
+import type { ReactNode } from 'react'
+import { Check, EyeOff, Lock } from 'lucide-react'
+import { cn } from './tokens.js'
+import { Button } from './ui.js'
+
+export type EvidenceRenderMode = 'inline' | 'blur_with_details_link' | 'omit_link_only'
+
+export interface EvidenceThumbProps {
+  readonly src?: string
+  readonly alt: string
+  readonly mode: EvidenceRenderMode
+  readonly badge?: string
+  readonly detailsHref?: string
+  readonly className?: string
+}
+
+/**
+ * Enforces fail-closed inline evidence disclosure rules on UI surfaces:
+ * - `inline`: renders EXIF-stripped, PII-screened media cleanly.
+ * - `blur_with_details_link`: blurs sensitive visual PII and routes verification to `View details`.
+ * - `omit_link_only`: never renders an <img> element at all (zero PII/media leak).
+ */
+export function EvidenceThumb({
+  src,
+  alt,
+  mode,
+  badge,
+  detailsHref = '#details',
+  className,
+}: EvidenceThumbProps) {
+  if (mode === 'omit_link_only' || !src) {
+    return (
+      <a
+        href={detailsHref}
+        data-evidence-mode="omit_link_only"
+        className={cn(
+          'flex items-center justify-center gap-2 rounded-[10px] border border-ds-line bg-ds-subtle p-4 text-xs font-medium text-ds-muted',
+          className
+        )}
+      >
+        <Lock className="size-3.5" aria-hidden="true" />
+        <span>Evidence hidden on this surface · View details →</span>
+      </a>
+    )
+  }
+
+  const blurred = mode === 'blur_with_details_link'
+  return (
+    <div
+      data-evidence-mode={mode}
+      className={cn(
+        'relative overflow-hidden rounded-[10px] border border-ds-line bg-ds-subtle',
+        blurred && 'aui-evidence-blur',
+        className
+      )}
+    >
+      <img src={src} alt={alt} className="block size-full object-cover" />
+      {blurred ? (
+        <a
+          href={detailsHref}
+          className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-ds-foreground/40 p-2 text-center text-xs font-medium text-ds-card"
+        >
+          <EyeOff className="size-4" aria-hidden="true" />
+          <span>Sensitive detail blurred · View details →</span>
+        </a>
+      ) : badge ? (
+        <span className="absolute right-2 bottom-2 rounded-full bg-ds-foreground/75 px-2 py-0.5 text-[11px] font-medium text-ds-card">
+          {badge}
+        </span>
+      ) : null}
+    </div>
+  )
+}
+
+export interface DecisionCardProps {
+  readonly eyebrow: string
+  readonly urgencyLabel?: string
+  readonly highRisk?: boolean
+  readonly headline: string
+  readonly artifact?: ReactNode
+  readonly trustLine: string
+  readonly primaryLabel: string
+  readonly onPrimary?: () => void
+  readonly secondaryLabel?: string
+  readonly onSecondary?: () => void
+  readonly declineLabel?: string
+  readonly onDecline?: () => void
+  readonly detailsHref?: string
+  readonly className?: string
+}
+
+/**
+ * Radical minimalist 4-element Decision Card (Archway New v3 · Decision cards v2):
+ * 1. Eyebrow + consequence headline
+ * 2. Deciding visual/text artifact inline
+ * 3. One quiet trust line
+ * 4. Verb action buttons + quiet `View details →` escape hatch
+ *
+ * Telemetry IDs, hashes, timelines, and routine PASS chips never live on this card —
+ * place them strictly inside `<ReceiptAuditSection />` behind `View details`.
+ */
+export function DecisionCard({
+  eyebrow,
+  urgencyLabel,
+  highRisk = false,
+  headline,
+  artifact,
+  trustLine,
+  primaryLabel,
+  onPrimary,
+  secondaryLabel,
+  onSecondary,
+  declineLabel,
+  onDecline,
+  detailsHref = '#details',
+  className,
+}: DecisionCardProps) {
+  return (
+    <article data-slot="decision-card" className={cn('aui-decision-card', className)}>
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-2 text-[12.5px] font-medium text-ds-muted">
+          <span>{eyebrow}</span>
+          <span className="flex-1" />
+          {urgencyLabel ? (
+            <span
+              className={cn(
+                'inline-flex items-center gap-1.5 font-medium',
+                highRisk ? 'text-ds-danger' : 'text-ds-warning'
+              )}
+            >
+              <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+              {urgencyLabel}
+            </span>
+          ) : null}
+        </div>
+        <h2 className="text-2xl leading-tight font-semibold tracking-tight text-ds-foreground">
+          {headline}
+        </h2>
+      </div>
+
+      {artifact ? <div data-slot="decision-artifact">{artifact}</div> : null}
+
+      <div className="flex items-center gap-2 text-[12.5px] text-ds-muted">
+        <Check className="size-3.5 shrink-0 text-ds-success" aria-hidden="true" />
+        <span>{trustLine}</span>
+      </div>
+
+      <div className="flex items-center gap-2.5 border-t border-ds-line pt-3">
+        <Button variant={highRisk ? 'ink' : 'primary'} onClick={onPrimary}>
+          {primaryLabel}
+        </Button>
+        {secondaryLabel ? (
+          <Button variant="secondary" onClick={onSecondary}>
+            {secondaryLabel}
+          </Button>
+        ) : null}
+        {declineLabel ? (
+          <Button variant="ghost" onClick={onDecline}>
+            {declineLabel}
+          </Button>
+        ) : null}
+        <span className="flex-1" />
+        <a
+          href={detailsHref}
+          className="text-[13px] font-medium whitespace-nowrap text-ds-muted hover:text-ds-foreground"
+        >
+          View details →
+        </a>
+      </div>
+    </article>
+  )
+}
+
+export interface DomainBatchCardData {
+  readonly id: string
+  readonly name: string
+  readonly cognitiveMode: string
+  readonly count: number
+  readonly ownerChannel: string
+  readonly href: string
+  readonly shortcutKey?: string
+  readonly featured?: boolean
+  readonly preview: ReactNode
+}
+
+export function DomainBatchGrid({
+  batches,
+  className,
+}: {
+  readonly batches: readonly DomainBatchCardData[]
+  readonly className?: string
+}) {
+  return (
+    <section
+      data-slot="domain-batch-grid"
+      className={cn('grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3', className)}
+    >
+      {batches.map((batch) => (
+        <article
+          key={batch.id}
+          className={cn(
+            'flex flex-col gap-3.5 rounded-ds-md border bg-ds-card p-5',
+            batch.featured ? 'border-ds-accent/30 shadow-sm' : 'border-ds-line'
+          )}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="text-base font-semibold tracking-tight text-ds-foreground">
+                {batch.name}
+              </h3>
+              <p className="text-[12.5px] text-ds-muted">{batch.cognitiveMode}</p>
+            </div>
+            <span
+              className={cn(
+                'aui-num text-[26px] leading-7 font-semibold tracking-tight',
+                batch.featured ? 'text-ds-accent' : 'text-ds-foreground'
+              )}
+            >
+              {batch.count}
+            </span>
+          </div>
+          <div className="flex min-h-[76px] flex-col justify-center rounded-[9px] bg-ds-subtle p-3">
+            {batch.preview}
+          </div>
+          <div className="mt-auto flex items-center justify-between gap-2 border-t border-ds-line pt-3 text-[12.5px]">
+            <span className="truncate text-ds-muted">{batch.ownerChannel}</span>
+            <a
+              href={batch.href}
+              className={cn(
+                'inline-flex items-center gap-1.5 font-medium whitespace-nowrap',
+                batch.featured ? 'font-semibold text-ds-accent' : 'text-ds-foreground'
+              )}
+            >
+              <span>Open batch →</span>
+              {batch.shortcutKey ? (
+                <kbd className="aui-mono inline-flex h-[19px] min-w-[19px] items-center justify-center rounded border border-ds-line-strong bg-ds-subtle px-1 text-[10.5px] text-ds-muted">
+                  {batch.shortcutKey}
+                </kbd>
+              ) : null}
+            </a>
+          </div>
+        </article>
+      ))}
+    </section>
+  )
+}
+
+export interface MicroBatchTile {
+  readonly id: string
+  readonly title: string
+  readonly amountLabel: string
+  readonly subtitle: string
+  readonly photoSrc?: string
+  readonly photoAlt: string
+  readonly evidenceMode: EvidenceRenderMode
+  readonly included: boolean
+  readonly urgentLabel?: string
+}
+
+export function MicroBatchStrip({
+  tiles,
+  onToggleTile,
+  className,
+}: {
+  readonly tiles: readonly MicroBatchTile[]
+  readonly onToggleTile?: (id: string) => void
+  readonly className?: string
+}) {
+  return (
+    <div
+      data-slot="micro-batch-strip"
+      className={cn('grid grid-cols-2 gap-3.5 md:grid-cols-4', className)}
+    >
+      {tiles.map((tile) => (
+        <button
+          key={tile.id}
+          type="button"
+          aria-pressed={tile.included}
+          onClick={() => onToggleTile?.(tile.id)}
+          className={cn(
+            'flex flex-col gap-2 rounded-ds-md border p-2.5 text-left transition-opacity',
+            tile.included ? 'border-ds-line bg-ds-subtle' : 'border-ds-line bg-ds-card opacity-50'
+          )}
+        >
+          <EvidenceThumb
+            src={tile.photoSrc}
+            alt={tile.photoAlt}
+            mode={tile.evidenceMode}
+            badge={tile.urgentLabel}
+            className="h-36 w-full"
+          />
+          <div className="flex items-baseline justify-between gap-2 px-0.5">
+            <span className="text-[13.5px] font-semibold text-ds-foreground">{tile.title}</span>
+            <span className="aui-num text-[13.5px] font-semibold text-ds-foreground">
+              {tile.amountLabel}
+            </span>
+          </div>
+          <span className="px-0.5 text-xs text-ds-muted">{tile.subtitle}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export interface ExecutiveAwarenessRow {
+  readonly id: string
+  readonly timeLabel: string
+  readonly actorLabel: string
+  readonly summary: string
+  readonly inspectHref: string
+}
+
+/**
+ * Read-only Executive Awareness list: strictly `Inspect →` links, never approval buttons.
+ */
+export function ExecutiveAwarenessList({
+  title = 'Notable manager decisions',
+  rows,
+  className,
+}: {
+  readonly title?: string
+  readonly rows: readonly ExecutiveAwarenessRow[]
+  readonly className?: string
+}) {
+  return (
+    <section
+      data-slot="executive-awareness-list"
+      data-read-only="true"
+      className={cn('rounded-ds-md border border-ds-line bg-ds-card p-6', className)}
+    >
+      <div className="pb-3 text-[11.5px] font-semibold tracking-wider text-ds-muted uppercase">
+        {title}
+      </div>
+      <div className="flex flex-col divide-y divide-ds-line">
+        {rows.map((row) => (
+          <div key={row.id} className="flex items-start gap-3.5 py-3 first:pt-1 last:pb-1">
+            <span className="aui-num w-16 shrink-0 pt-0.5 text-xs text-ds-dim">
+              {row.timeLabel}
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="text-[12.5px] font-semibold text-ds-muted">{row.actorLabel}</span>
+              <span className="text-[13.5px] text-ds-foreground">{row.summary}</span>
+            </div>
+            <a
+              href={row.inspectHref}
+              className="text-[13px] font-medium whitespace-nowrap text-ds-muted hover:text-ds-foreground"
+            >
+              Inspect →
+            </a>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+export interface ReceiptAuditMetadata {
+  readonly requestId: string
+  readonly revision: number
+  readonly previewDigest: string
+  readonly policyBundle: string
+  readonly receiptId?: string
+  readonly idempotencyKey?: string
+}
+
+/**
+ * Dedicated `View details` cryptographic audit block. Keeps ledger hashes cleanly off
+ * 3-second approval cards while keeping every receipt verifiable 1 click away.
+ */
+export function ReceiptAuditSection({
+  audit,
+  title = 'Audit & Cryptographic Proof',
+  className,
+}: {
+  readonly audit: ReceiptAuditMetadata
+  readonly title?: string
+  readonly className?: string
+}) {
+  const entries: readonly (readonly [string, string])[] = [
+    ['Request ID', audit.requestId],
+    ['Revision', `${audit.revision} (frozen)`],
+    ['Preview digest', audit.previewDigest],
+    ['Policy bundle', audit.policyBundle],
+    ...(audit.receiptId ? ([['Receipt ID', audit.receiptId]] as const) : []),
+    ...(audit.idempotencyKey ? ([['Idempotency key', audit.idempotencyKey]] as const) : []),
+  ]
+  return (
+    <section
+      data-slot="receipt-audit-section"
+      className={cn('rounded-ds-md border border-ds-line bg-ds-card p-5', className)}
+    >
+      <div className="pb-3 text-xs font-semibold tracking-wider text-ds-muted uppercase">
+        {title}
+      </div>
+      <dl className="flex flex-col gap-2 text-[13px]">
+        {entries.map(([k, v]) => (
+          <div key={k} className="flex items-baseline justify-between gap-4">
+            <dt className="shrink-0 text-ds-muted">{k}</dt>
+            <dd className="aui-mono truncate text-right text-xs text-ds-foreground">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  )
+}
+
+export type DeclineReasonCode =
+  | 'missing_business_rule'
+  | 'wrong_judgment'
+  | 'wrong_tone_or_creative'
+  | 'bad_or_stale_data'
+  | 'timing_only'
+
+export const DECLINE_REASON_OPTIONS: readonly {
+  readonly code: DeclineReasonCode
+  readonly label: string
+  readonly learningHint: string
+}[] = [
+  {
+    code: 'missing_business_rule',
+    label: 'Missing business rule',
+    learningHint: 'Brain drafts a new Knowledge Vault rule for approval',
+  },
+  {
+    code: 'wrong_judgment',
+    label: 'Wrong judgment / selection',
+    learningHint: 'Pinned as an eval regression case',
+  },
+  {
+    code: 'wrong_tone_or_creative',
+    label: 'Wrong tone or creative',
+    learningHint: 'Feeds Brand Voice playbook & examples',
+  },
+  {
+    code: 'bad_or_stale_data',
+    label: 'Stale or bad data',
+    learningHint: 'Flags connector / metric freshness check',
+  },
+  {
+    code: 'timing_only',
+    label: 'Not right now (timing)',
+    learningHint: 'Does not penalize agent or policy',
+  },
+]
+
+export interface DeclineReasonPickerProps {
+  readonly selected?: DeclineReasonCode
+  readonly onSelect?: (code: DeclineReasonCode) => void
+  readonly noteValue?: string
+  readonly onNoteChange?: (value: string) => void
+  readonly onSubmit?: () => void
+  readonly onCancel?: () => void
+  readonly className?: string
+}
+
+/**
+ * Calm 1.5-second inline feedback popover shown when a human declines or requests changes.
+ * Captures exact root cause so Knowledge Vault / Brain improves safely without survey fatigue.
+ */
+export function DeclineReasonPicker({
+  selected,
+  onSelect,
+  noteValue = '',
+  onNoteChange,
+  onSubmit,
+  onCancel,
+  className,
+}: DeclineReasonPickerProps) {
+  const activeMeta = DECLINE_REASON_OPTIONS.find((o) => o.code === selected)
+  return (
+    <section
+      data-slot="decline-reason-picker"
+      aria-label="Why decline or request changes"
+      className={cn(
+        'flex flex-col gap-3 rounded-ds-md border border-ds-line bg-ds-card p-4 shadow-sm',
+        className
+      )}
+    >
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-[13px] font-semibold text-ds-foreground">
+          Why decline? <span className="font-normal text-ds-muted">(teaches the agent)</span>
+        </span>
+        {activeMeta ? (
+          <span className="text-[11.5px] font-medium text-ds-info">{activeMeta.learningHint}</span>
+        ) : null}
+      </div>
+      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Feedback reason">
+        {DECLINE_REASON_OPTIONS.map((opt) => {
+          const isSelected = opt.code === selected
+          return (
+            <button
+              key={opt.code}
+              type="button"
+              role="radio"
+              aria-checked={isSelected}
+              onClick={() => onSelect?.(opt.code)}
+              className={cn(
+                'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                isSelected
+                  ? 'border-ds-accent bg-ds-accent-soft text-ds-accent'
+                  : 'border-ds-line bg-ds-subtle text-ds-muted hover:text-ds-foreground'
+              )}
+            >
+              {opt.label}
+            </button>
+          )
+        })}
+      </div>
+      <input
+        type="text"
+        value={noteValue}
+        onChange={(e) => onNoteChange?.(e.target.value)}
+        placeholder="Optional: what would have been the better action or rule?"
+        aria-label="Preferred outcome or missing rule"
+        className="h-9 w-full rounded-ds-sm border border-ds-line-strong bg-ds-card px-3 text-[13px] text-ds-foreground placeholder:text-ds-dim"
+      />
+      <div className="flex items-center justify-end gap-2">
+        {onCancel ? (
+          <Button variant="ghost" size="sm" onClick={onCancel}>
+            Cancel
+          </Button>
+        ) : null}
+        <Button variant="ink" size="sm" onClick={onSubmit}>
+          Save &amp; teach Brain
+        </Button>
+      </div>
+    </section>
+  )
+}
+
+export type AutonomyRung = 'shadow' | 'human_approved' | 'policy_autonomous_capped' | 'auto_demoted'
+
+export function AutonomyLadderBadge({
+  rung,
+  acceptanceRatePct,
+  className,
+}: {
+  readonly rung: AutonomyRung
+  readonly acceptanceRatePct?: number
+  readonly className?: string
+}) {
+  const labels: Record<AutonomyRung, { text: string; tone: string }> = {
+    shadow: { text: 'Shadow mode', tone: 'bg-ds-subtle text-ds-muted border-ds-line' },
+    human_approved: { text: 'Human-approved', tone: 'bg-ds-info-soft text-ds-info border-ds-line' },
+    policy_autonomous_capped: {
+      text: 'Autonomous (capped)',
+      tone: 'bg-ds-success-soft text-ds-success border-ds-line',
+    },
+    auto_demoted: {
+      text: 'Auto-demoted (review)',
+      tone: 'bg-ds-warning-soft text-ds-warning border-ds-line',
+    },
+  }
+  const meta = labels[rung]
+  return (
+    <span
+      data-slot="autonomy-ladder-badge"
+      data-rung={rung}
+      className={cn(
+        'aui-num inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium',
+        meta.tone,
+        className
+      )}
+    >
+      <span>{meta.text}</span>
+      {typeof acceptanceRatePct === 'number' ? <span>· {acceptanceRatePct}% clean</span> : null}
+    </span>
+  )
+}

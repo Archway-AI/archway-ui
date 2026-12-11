@@ -1,0 +1,290 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { createElement as h } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+
+const ROOT = join(import.meta.dirname, '..')
+
+test('@archwayai/ui builds cleanly with Apache-2.0 metadata, export integrity, and token JSON exports', () => {
+  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
+  assert.equal(pkg.name, '@archwayai/ui')
+  assert.equal(pkg.version, '0.1.0')
+  assert.equal(pkg.license, 'Apache-2.0')
+  assert.equal(pkg.publishConfig?.access, 'public')
+
+  for (const requiredFile of ['LICENSE', 'NOTICE', 'README.md', 'CHANGELOG.md']) {
+    assert.ok(existsSync(join(ROOT, requiredFile)), `missing ${requiredFile}`)
+    assert.ok(pkg.files.includes(requiredFile), `${requiredFile} missing from package.json files`)
+  }
+  const notice = readFileSync(join(ROOT, 'NOTICE'), 'utf8')
+  assert.match(notice, /https:\/\/archwayai\.com/)
+
+  // Verify every declared package.json export resolves to a real built file.
+  const collectTargets = (val: unknown): string[] => {
+    if (typeof val === 'string') return [val]
+    if (val && typeof val === 'object') {
+      return Object.values(val as Record<string, unknown>).flatMap(collectTargets)
+    }
+    return []
+  }
+  for (const [subpath, target] of Object.entries(pkg.exports as Record<string, unknown>)) {
+    for (const rel of collectTargets(target)) {
+      const resolvedPaths = rel.includes('*')
+        ? [rel.replace('*', 'archway.light'), rel.replace('*', 'archway.dark')]
+        : [rel]
+      for (const resolved of resolvedPaths) {
+        assert.ok(
+          existsSync(join(ROOT, resolved)),
+          `export "${subpath}" points to missing file "${resolved}"`
+        )
+      }
+    }
+  }
+
+  // Verify RSC client/server boundaries on built ESM outputs.
+  for (const clientModule of ['dist/ui.js', 'dist/shell.js', 'dist/decision.js']) {
+    const firstLine = readFileSync(join(ROOT, clientModule), 'utf8').split('\n')[0]
+    assert.match(
+      firstLine,
+      /^['"]use client['"];?$/,
+      `${clientModule} must start with 'use client'`
+    )
+  }
+  for (const serverSafeModule of ['dist/tokens.js', 'dist/helpers.js', 'dist/persistence.js']) {
+    const content = readFileSync(join(ROOT, serverSafeModule), 'utf8')
+    assert.doesNotMatch(
+      content,
+      /['"]use client['"]/,
+      `${serverSafeModule} must remain Server-Component-safe`
+    )
+  }
+
+  const light = JSON.parse(readFileSync(join(ROOT, 'dist/tokens/archway.light.json'), 'utf8'))
+  const dark = JSON.parse(readFileSync(join(ROOT, 'dist/tokens/archway.dark.json'), 'utf8'))
+  assert.equal(light.designSystem, 'archway-new-v3')
+  assert.equal(light.tokens['--color-ink'], '#1C1917')
+  assert.equal(light.tokens['--color-accent'], '#0F766E')
+  assert.equal(dark.tokens['--color-accent'], '#5EEAD4')
+})
+
+test('@archwayai/ui server-safe ./tokens and ./helpers work without React or DOM', async () => {
+  const tokens = await import('../dist/tokens.js')
+  const helpers = await import('../dist/helpers.js')
+
+  assert.equal(tokens.cn('px-2', 'px-4', undefined, false, null), 'px-4')
+  assert.equal(tokens.ARCHWAY_V3_LIGHT_TOKENS['--color-accent'], '#0F766E')
+  assert.equal(tokens.ARCHWAY_V3_DARK_TOKENS['--color-accent'], '#5EEAD4')
+
+  assert.equal(helpers.initialsOf('Pilot Org'), 'PO')
+  assert.equal(helpers.initialsOf('Archway'), 'AR')
+  assert.equal(helpers.initialsOf('   '), '?')
+  assert.equal(helpers.isCurrent('/requests/', '/requests'), true)
+  assert.equal(helpers.isWithin('/orders', '/orders/123'), true)
+  assert.equal(helpers.isWithin('/', '/orders'), false)
+})
+
+test('@archwayai/ui DecisionCard, EvidenceThumb disclosure modes, and ExecutiveAwarenessList render cleanly', async () => {
+  const decision = await import('../dist/decision.js')
+  const shell = await import('../dist/shell.js')
+
+  const cardHtml = renderToStaticMarkup(
+    h(decision.DecisionCard, {
+      eyebrow: 'Support · Ana Ruiz',
+      urgencyLabel: 'Due in 38m',
+      headline: 'Refund $24.00 and update address',
+      trustLine: 'Sam Kerr approved · Delivered Dec 6',
+      primaryLabel: 'Approve & send',
+      secondaryLabel: 'Edit',
+      declineLabel: 'Decline',
+      detailsHref: '/approvals/req_1',
+      artifact: h(decision.EvidenceThumb, {
+        src: '/assets/cracked-mug.jpg',
+        alt: 'Cracked sage mug',
+        mode: 'inline',
+      }),
+    })
+  )
+  assert.match(cardHtml, /Refund \$24\.00 and update address/)
+  assert.match(cardHtml, /View details →/)
+  assert.match(cardHtml, /<img[^>]+cracked-mug\.jpg/)
+
+  // Fail-closed: omit_link_only must NEVER render an <img> tag.
+  const omittedHtml = renderToStaticMarkup(
+    h(decision.EvidenceThumb, {
+      src: '/assets/customer-id.jpg',
+      alt: 'ID document',
+      mode: 'omit_link_only',
+      detailsHref: '/approvals/req_2',
+    })
+  )
+  assert.doesNotMatch(omittedHtml, /<img\b/)
+  assert.match(omittedHtml, /Evidence hidden on this surface/)
+
+  // Auto-blur: blur_with_details_link must add blur class + details overlay.
+  const blurredHtml = renderToStaticMarkup(
+    h(decision.EvidenceThumb, {
+      src: '/assets/shipping-label.jpg',
+      alt: 'Shipping label',
+      mode: 'blur_with_details_link',
+      detailsHref: '/approvals/req_3',
+    })
+  )
+  assert.match(blurredHtml, /aui-evidence-blur/)
+  assert.match(blurredHtml, /Sensitive detail blurred/)
+
+  // ExecutiveAwarenessList is strictly read-only (no approval buttons).
+  const briefHtml = renderToStaticMarkup(
+    h(decision.ExecutiveAwarenessList, {
+      rows: [
+        {
+          id: 'r1',
+          timeLabel: '09:42',
+          actorLabel: 'Growth Manager · Marcus Vance',
+          summary: 'Approved $400/day Meta -> Google PMax shift.',
+          inspectHref: '/receipts/rc_1',
+        },
+      ],
+    })
+  )
+  assert.match(briefHtml, /data-read-only="true"/)
+  assert.doesNotMatch(briefHtml, /<button\b/)
+  assert.match(briefHtml, /Inspect →/)
+
+  // Clean-room AppShell renders skip link, nav landmark, and data-ds-surface="app".
+  const shellHtml = renderToStaticMarkup(
+    h(shell.ArchwayAppShell, {
+      productName: 'Archway Test Store',
+      activeId: 'needs-you',
+      nav: [
+        { id: 'needs-you', label: 'Needs you', href: '/needs-you', count: 18 },
+        { id: 'brief', label: 'Executive brief', href: '/brief' },
+      ],
+      children: h('p', null, 'Canvas'),
+    })
+  )
+  assert.match(shellHtml, /data-ds-surface="app"/)
+  assert.match(shellHtml, /aria-current="page"/)
+  assert.match(shellHtml, /Skip to main content/)
+
+  // DeclineReasonPicker and AutonomyLadderBadge render cleanly for human-to-agent feedback loops.
+  const feedbackHtml = renderToStaticMarkup(
+    h(decision.DeclineReasonPicker, {
+      selected: 'missing_business_rule',
+      noteValue: 'Final-sale stoneware receives store credit only.',
+    })
+  )
+  assert.match(feedbackHtml, /Missing business rule/)
+  assert.match(feedbackHtml, /Brain drafts a new Knowledge Vault rule/)
+  assert.match(feedbackHtml, /Save &amp; teach Brain/)
+
+  const rungHtml = renderToStaticMarkup(
+    h(decision.AutonomyLadderBadge, {
+      rung: 'policy_autonomous_capped',
+      acceptanceRatePct: 96,
+    })
+  )
+  assert.match(rungHtml, /Autonomous \(capped\)/)
+  assert.match(rungHtml, /96% clean/)
+})
+
+test('@archwayai/ui persistence exports matching SHA-256 hashes and evaluates cleanly in vm', async () => {
+  const { createHash } = await import('node:crypto')
+  const { runInNewContext } = await import('node:vm')
+  const persistence = await import('../dist/persistence.js')
+
+  const sidebarSha = createHash('sha256').update(persistence.sidebarPrePaintScript).digest('base64')
+  const themeSha = createHash('sha256').update(persistence.themePrePaintScript).digest('base64')
+  assert.equal(persistence.sidebarPrePaintScriptSha256, sidebarSha)
+  assert.equal(persistence.themePrePaintScriptSha256, themeSha)
+
+  // Verify host build-time evaluation pattern (strip `export ` and run in empty vm context).
+  const raw = readFileSync(join(ROOT, 'dist/persistence.js'), 'utf8')
+  const evaluated = runInNewContext(
+    `${raw.replace(/^export /gm, '')}\n({ sidebarPrePaintScript, themePrePaintScript });`,
+    {}
+  ) as { sidebarPrePaintScript: string; themePrePaintScript: string }
+  assert.equal(evaluated.sidebarPrePaintScript, persistence.sidebarPrePaintScript)
+  assert.equal(evaluated.themePrePaintScript, persistence.themePrePaintScript)
+})
+
+test('@archwayai/ui composable AppShell, OrgSwitcher, NavUser, and nav helpers work cleanly', async () => {
+  const shell = await import('../dist/shell.js')
+
+  assert.equal(shell.initialsOf('Pilot Org'), 'PO')
+  assert.equal(shell.initialsOf('Archway'), 'AR')
+  assert.equal(shell.isCurrent('/requests/', '/requests'), true)
+  assert.equal(shell.isWithin('/orders', '/orders/123'), true)
+  assert.equal(shell.isWithin('/', '/orders'), false)
+
+  const nav = [
+    {
+      group: 'Store',
+      items: [
+        { id: 'home', label: 'Home', href: '/' },
+        {
+          id: 'orders',
+          label: 'Orders',
+          href: '/orders',
+          children: [{ id: 'returns', label: 'Returns', href: '/returns' }],
+        },
+      ],
+    },
+  ]
+  assert.equal(shell.findActiveEntry(nav, '/returns', { homeHref: '/' })?.id, 'returns')
+  assert.equal(shell.findActiveEntry(nav, '/', { homeHref: '/' })?.id, 'home')
+
+  const html = renderToStaticMarkup(
+    h(shell.AppShell, {
+      product: { name: 'Archway', homeHref: '/requests' },
+      principal: { name: 'Ana Ruiz', email: 'ana@example.test' },
+      orgs: [
+        { id: 'org_1', name: 'Pilot Org', roleLabel: 'Owner', href: '/requests', active: true },
+      ],
+      nav: [
+        {
+          group: 'Approvals',
+          items: [
+            {
+              id: 'req',
+              label: 'Waiting requests',
+              href: '/requests',
+              children: [{ id: 'history', label: 'History', href: '/requests/history' }],
+            },
+          ],
+        },
+      ],
+      breadcrumbs: [{ label: 'Waiting requests', href: '/requests' }, { label: 'Add a note' }],
+      commands: [{ id: 'cmd_1', label: 'Go to ledger', href: '/ledger', group: 'Quick jump' }],
+      signOutAction: '/v1/session/sign-out',
+      mainId: 'main',
+      utilities: { search: true, theme: true },
+      currentPath: '/requests/history',
+      children: h('main', { id: 'main' }, 'Workspace content'),
+    })
+  )
+  assert.match(html, /data-archway-shell=""/)
+  // SSR omits data-rail so html[data-sidebar="collapsed"] takes effect before hydration.
+  assert.doesNotMatch(html, /data-rail=/)
+  assert.match(html, /data-nav-glyph=/)
+  assert.match(html, /href="\/requests\/history"[^>]*aria-current="page"/)
+  assert.match(html, /aria-label="Search"/)
+  assert.match(html, /data-slot="org-current"/)
+  assert.match(html, /Pilot Org/)
+  assert.match(html, /Owner/)
+  assert.match(html, /action="\/v1\/session\/sign-out"/)
+  assert.match(html, /Toggle sidebar/)
+
+  const roleHtml = renderToStaticMarkup(
+    h(shell.RolePerspectiveSwitch, {
+      activeRoleId: 'cx',
+      options: [
+        { id: 'founder', label: 'Founder', count: 12 },
+        { id: 'cx', label: 'CX Manager', count: 5 },
+      ],
+    })
+  )
+  assert.match(roleHtml, /role="tab"[^>]*aria-selected="false"[^>]*tabindex="-1"/)
+  assert.match(roleHtml, /role="tab"[^>]*aria-selected="true"[^>]*tabindex="0"/)
+})
