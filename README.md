@@ -1,5 +1,9 @@
 # @archwayai/ui
 
+[![CI](https://github.com/Archway-AI/archway-ui/actions/workflows/ci.yml/badge.svg)](https://github.com/Archway-AI/archway-ui/actions/workflows/ci.yml)
+[![npm version](https://img.shields.io/npm/v/@archwayai/ui.svg)](https://www.npmjs.com/package/@archwayai/ui)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
+
 Clean-room **Apache-2.0** React 19 UI system: Archway New v3 design tokens, Tailwind v4 bridge, Radix primitives, composable App Shell, CSP-safe pre-paint persistence, and agent-first Decision UI components.
 
 ## Entry Points
@@ -30,6 +34,37 @@ pnpm add @archwayai/ui
 import '@archwayai/ui/styles.css'
 import '@archwayai/ui/shell.css'
 import { AppShell } from '@archwayai/ui/shell'
+```
+
+### Agent-First Decision Card (Human-in-the-Loop)
+
+```tsx
+import '@archwayai/ui/styles.css'
+import { DecisionCard, EvidenceThumb } from '@archwayai/ui/decision'
+
+export function RefundDecision() {
+  return (
+    <DecisionCard
+      eyebrow="CX · DAMAGED IN TRANSIT"
+      headline="Approve $84 replacement order for #48219"
+      trustLine="Policy match: carrier photo verified · within 30-day window"
+      artifact={
+        <EvidenceThumb
+          src="/evidence/claim-48219.jpg"
+          alt="Damaged stoneware mug photo"
+          mode="inline"
+          badge="EXIF stripped"
+          detailsHref="/decisions/dec_48219"
+        />
+      }
+      primaryLabel="Approve replacement"
+      onPrimary={() => {}}
+      declineLabel="Decline"
+      onDecline={() => {}}
+      detailsHref="/decisions/dec_48219"
+    />
+  )
+}
 ```
 
 ## Development
