@@ -67,6 +67,10 @@ export function RefundDecision() {
 }
 ```
 
+## Runnable Quickstart
+
+See [`examples/quickstart/`](./examples/quickstart) for a minimal, CI-verified starter demonstrating strict CSP pre-paint hashes (`@archwayai/ui/persistence`), Server-Component-safe `<ArchwayMark />` (`@archwayai/ui/brand`), and agent-first Decision UI primitives (`@archwayai/ui/decision`).
+
 ## Development
 
 ```bash
