@@ -29,7 +29,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['build.mjs', 'scripts/**/*.mjs', 'eslint.config.mjs'],
+    files: ['build.mjs', 'scripts/**/*.mjs', 'examples/**/*.mjs', 'eslint.config.mjs'],
     languageOptions: {
       globals: {
         ...globals.node,
