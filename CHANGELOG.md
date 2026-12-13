@@ -4,6 +4,13 @@ All notable changes to `@archwayai/ui` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] - 2026-12-13
+
+### Added
+
+- Composable `<ImpactPreview />` component (`ImpactPreviewProps`, `ImpactPreviewMetric`, `ImpactTone`) exported from `@archwayai/ui/decision` and `@archwayai/ui` for deterministic pre-approval operational impact summaries inside `<DecisionCard artifact={<ImpactPreview ... />} />` (fail-quiet when `exceptionsCount === 0`, 200% zoom `rem`-only typography).
+- CI-verified runnable starter in `examples/quickstart/`.
+
 ## [0.2.0] - 2026-12-11
 
 ### Added
