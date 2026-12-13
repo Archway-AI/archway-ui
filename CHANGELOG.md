@@ -9,7 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - Composable `<ImpactPreview />` component (`ImpactPreviewProps`, `ImpactPreviewMetric`, `ImpactTone`) exported from `@archwayai/ui/decision` and `@archwayai/ui` for deterministic pre-approval operational impact summaries inside `<DecisionCard artifact={<ImpactPreview ... />} />` (fail-quiet when `exceptionsCount === 0`, 200% zoom `rem`-only typography).
-- CI-verified runnable starter in `examples/quickstart/`.
+- Repository-only CI-verified runnable starter in `examples/quickstart/` (kept out of the published npm tarball).
 
 ## [0.2.0] - 2026-12-11
 
