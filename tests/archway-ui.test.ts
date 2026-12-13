@@ -170,6 +170,49 @@ test('@archwayai/ui DecisionCard, EvidenceThumb disclosure modes, and ExecutiveA
   assert.match(blurredHtml, /aui-evidence-blur/)
   assert.match(blurredHtml, /Sensitive detail blurred/)
 
+  // Pre-approval ImpactPreview slots cleanly into DecisionCard and stays quiet on 0 exceptions.
+  const quietImpactHtml = renderToStaticMarkup(
+    h(decision.DecisionCard, {
+      eyebrow: 'Subscriptions · Pricing Simulation',
+      headline: 'Increase Standard Plan from $39 to $42',
+      trustLine: 'Deterministic replay verified across active contracts',
+      primaryLabel: 'Approve plan update',
+      declineLabel: 'Decline',
+      detailsHref: '/approvals/req_sub_1',
+      artifact: h(decision.ImpactPreview, {
+        scopeLabel: '8,412 subscriptions · 421 excluded',
+        metrics: [
+          { label: 'Current monthly revenue', value: '$324,100' },
+          {
+            label: 'Projected monthly revenue',
+            value: '$356,510',
+            delta: '+$32,410',
+            tone: 'positive',
+          },
+        ],
+        exceptionsCount: 0,
+        notice: 'Customer notification required before next renewal.',
+      }),
+    })
+  )
+  assert.match(quietImpactHtml, /data-slot="impact-preview"/)
+  assert.match(quietImpactHtml, /8,412 subscriptions · 421 excluded/)
+  assert.match(quietImpactHtml, /\$356,510/)
+  assert.match(quietImpactHtml, /\+\$32,410/)
+  assert.match(quietImpactHtml, /text-ds-success/)
+  assert.match(quietImpactHtml, /Customer notification required/)
+  assert.doesNotMatch(quietImpactHtml, /data-slot="impact-preview-exceptions"/)
+
+  const flaggedImpactHtml = renderToStaticMarkup(
+    h(decision.ImpactPreview, {
+      metrics: [{ label: 'Inventory shortfall', value: '14 units', tone: 'danger' }],
+      exceptionsCount: 8,
+    })
+  )
+  assert.match(flaggedImpactHtml, /text-ds-danger/)
+  assert.match(flaggedImpactHtml, /data-slot="impact-preview-exceptions"/)
+  assert.match(flaggedImpactHtml, /8 unresolved exceptions/)
+
   // ExecutiveAwarenessList is strictly read-only (no approval buttons).
   const briefHtml = renderToStaticMarkup(
     h(decision.ExecutiveAwarenessList, {

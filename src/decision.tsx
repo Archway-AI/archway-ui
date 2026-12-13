@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { Check, EyeOff, Lock } from 'lucide-react'
+import { AlertTriangle, Check, EyeOff, Lock } from 'lucide-react'
 import { cn } from './tokens.js'
 import { Button } from './ui.js'
 
@@ -571,5 +571,101 @@ export function AutonomyLadderBadge({
       <span>{meta.text}</span>
       {typeof acceptanceRatePct === 'number' ? <span>· {acceptanceRatePct}% clean</span> : null}
     </span>
+  )
+}
+
+export type ImpactTone = 'neutral' | 'positive' | 'warning' | 'danger'
+
+export interface ImpactPreviewMetric {
+  readonly label: string
+  readonly value: string
+  readonly delta?: string
+  readonly tone?: ImpactTone
+}
+
+export interface ImpactPreviewProps {
+  readonly scopeLabel?: string
+  readonly metrics: readonly ImpactPreviewMetric[]
+  readonly exceptionsCount?: number
+  readonly exceptionsLabel?: string
+  readonly notice?: string
+  readonly className?: string
+}
+
+const IMPACT_TONE_CLASS: Record<ImpactTone, string> = {
+  neutral: 'text-ds-foreground',
+  positive: 'text-ds-success',
+  warning: 'text-ds-warning',
+  danger: 'text-ds-danger',
+}
+
+/**
+ * Deterministic pre-approval operational impact summary designed to slot directly
+ * into `<DecisionCard artifact={<ImpactPreview ... />} />` (e.g., Commerce financial
+ * replays, Subscriptions Digital Twin simulations, Campaign sends, or CX replacements).
+ *
+ * Stays quiet on routine zero-exception checks: the exception callout renders only when
+ * `exceptionsCount > 0`. Never include raw PII, commit hashes, or internal trace IDs.
+ */
+export function ImpactPreview({
+  scopeLabel,
+  metrics,
+  exceptionsCount,
+  exceptionsLabel,
+  notice,
+  className,
+}: ImpactPreviewProps) {
+  const hasExceptions = typeof exceptionsCount === 'number' && exceptionsCount > 0
+  return (
+    <section
+      data-slot="impact-preview"
+      aria-label={scopeLabel ?? 'Operational impact preview'}
+      className={cn(
+        'flex flex-col gap-3 rounded-[10px] border border-ds-line bg-ds-subtle p-3.5',
+        className
+      )}
+    >
+      {scopeLabel ? (
+        <div className="text-[0.75rem] font-medium text-ds-muted">{scopeLabel}</div>
+      ) : null}
+      <dl className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
+        {metrics.map((metric) => {
+          const tone = metric.tone ?? 'neutral'
+          return (
+            <div key={metric.label} className="flex flex-col gap-0.5">
+              <dt className="text-[0.75rem] text-ds-muted">{metric.label}</dt>
+              <dd className="aui-num flex items-baseline gap-1.5 text-[0.9375rem] font-semibold tracking-tight text-ds-foreground">
+                <span className={IMPACT_TONE_CLASS[tone]}>{metric.value}</span>
+                {metric.delta ? (
+                  <span
+                    className={cn(
+                      'text-[0.75rem] font-medium',
+                      tone === 'neutral' ? 'text-ds-muted' : IMPACT_TONE_CLASS[tone]
+                    )}
+                  >
+                    {metric.delta}
+                  </span>
+                ) : null}
+              </dd>
+            </div>
+          )
+        })}
+      </dl>
+      {hasExceptions ? (
+        <div
+          data-slot="impact-preview-exceptions"
+          className="aui-num flex items-center gap-1.5 border-t border-ds-line pt-2.5 text-[0.78125rem] font-medium text-ds-warning"
+        >
+          <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
+          <span>
+            {exceptionsLabel ??
+              `${exceptionsCount} unresolved ${exceptionsCount === 1 ? 'exception' : 'exceptions'}`}
+          </span>
+        </div>
+      ) : null}
+      {notice ? (
+        <p className="border-t border-ds-line pt-2 text-[0.75rem] text-ds-muted">{notice}</p>
+      ) : null}
+    </section>
   )
 }
