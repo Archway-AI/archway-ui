@@ -4,6 +4,13 @@ All notable changes to `@archwayai/ui` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-14
+
+### Added
+
+- New `@archwayai/ui/connect` entry point (also re-exported from `@archwayai/ui`) shipping clean-room Apache-2.0 Connect custody and canary UI primitives: `<ConnectConnectorList />`, `<ConnectPresetPicker />`, fail-closed `<ConnectRecoveryBanner />`, and SSR-masked `<ConnectBotKeyCard />`.
+- Server-Component-safe Connect URL validators (`isSafeConnectHttpsUrl`, `normalizeSafeConnectUrl`) in `@archwayai/ui/helpers` enforcing canonical printable-ASCII public HTTPS hostnames with zero userinfo, fragments, backslashes, port `0`, punycode homographs, or private/IP literals.
+
 ## [0.2.1] - 2026-12-13
 
 ### Added
