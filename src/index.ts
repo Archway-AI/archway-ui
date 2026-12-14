@@ -17,3 +17,4 @@ export {
 export * from './ui.js'
 export * from './shell.js'
 export * from './decision.js'
+export * from './connect.js'

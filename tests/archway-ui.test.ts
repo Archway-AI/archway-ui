@@ -44,7 +44,12 @@ test('@archwayai/ui builds cleanly with Apache-2.0 metadata, export integrity, a
   }
 
   // Verify RSC client/server boundaries on built ESM outputs.
-  for (const clientModule of ['dist/ui.js', 'dist/shell.js', 'dist/decision.js']) {
+  for (const clientModule of [
+    'dist/ui.js',
+    'dist/shell.js',
+    'dist/decision.js',
+    'dist/connect.js',
+  ]) {
     const firstLine = readFileSync(join(ROOT, clientModule), 'utf8').split('\n')[0]
     assert.match(
       firstLine,

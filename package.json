@@ -70,6 +70,10 @@
       "types": "./dist/decision.d.ts",
       "import": "./dist/decision.js"
     },
+    "./connect": {
+      "types": "./dist/connect.d.ts",
+      "import": "./dist/connect.js"
+    },
     "./styles.css": "./dist/styles.css",
     "./shell.css": "./dist/shell.css",
     "./tailwind.css": "./dist/tailwind.css",

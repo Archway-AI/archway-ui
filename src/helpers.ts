@@ -75,3 +75,84 @@ export function findActiveEntry(
   }
   return best?.item
 }
+
+const CONNECT_URL_MAX_LENGTH = 2048
+const CANONICAL_HTTPS_START_RE = /^https:\/\/[^/?#@]/i
+const RAW_USERINFO_RE = /^https:\/\/[^/?#]*@/i
+const DNS_LABEL_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/
+const ALPHA_TLD_RE = /^[a-z]{2,63}$/
+
+function hasForbiddenConnectUrlChar(rawUrl: string): boolean {
+  for (let i = 0; i < rawUrl.length; i += 1) {
+    const code = rawUrl.charCodeAt(i)
+    // Require printable ASCII only (0x21-0x7e) and reject backslash (0x5c).
+    // Eliminates ASCII/Unicode whitespace, C0/C1 controls, bidi/zero-width chars, and raw IDN homographs.
+    if (code <= 0x20 || code >= 0x7f || code === 0x5c) return true
+  }
+  return false
+}
+
+function isBlockedConnectHost(hostname: string): boolean {
+  if (!hostname || hostname.length > 253) return true
+  if (hostname.startsWith('.') || hostname.endsWith('.')) return true
+  if (hostname.startsWith('[') || hostname.includes(':')) return true
+
+  const host = hostname.toLowerCase()
+  if (
+    host === 'localhost' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal') ||
+    host.endsWith('.localdomain') ||
+    host.endsWith('.arpa')
+  ) {
+    return true
+  }
+
+  const labels = host.split('.')
+  if (labels.length < 2) return true
+  for (const label of labels) {
+    if (!DNS_LABEL_RE.test(label)) return true
+    // Reject punycode labels to prevent IDN homograph phishing on OAuth recovery links.
+    if (label.startsWith('xn--')) return true
+  }
+
+  // Alphabetic TLD excludes all dotted-quad / shorthand IPv4 literals as well as invalid TLDs.
+  const tld = labels[labels.length - 1] ?? ''
+  return !ALPHA_TLD_RE.test(tld)
+}
+
+/**
+ * Fail-closed validator for Archway Connect control-plane and OAuth recovery URLs.
+ *
+ * Accepts only canonical printable-ASCII `https://` URLs targeting valid public DNS hostnames
+ * with zero userinfo, fragments, port `0`, backslashes, or non-ASCII / homograph characters.
+ * Blocks `javascript:`, `data:`, `http:`, localhost/internal domains, trailing-dot hosts,
+ * punycode labels, and raw IPv4/IPv6 literals before any `<a href>` is rendered.
+ */
+export function isSafeConnectHttpsUrl(rawUrl: string): boolean {
+  return normalizeSafeConnectUrl(rawUrl) !== undefined
+}
+
+/**
+ * Returns the canonical serialized HTTPS URL if `rawUrl` passes fail-closed Connect URL
+ * validation, or `undefined` when absent or unsafe.
+ */
+export function normalizeSafeConnectUrl(rawUrl: string | undefined): string | undefined {
+  if (typeof rawUrl !== 'string') return undefined
+  if (rawUrl.length === 0 || rawUrl.length > CONNECT_URL_MAX_LENGTH) return undefined
+  if (hasForbiddenConnectUrlChar(rawUrl) || rawUrl.includes('#')) return undefined
+  if (!CANONICAL_HTTPS_START_RE.test(rawUrl) || RAW_USERINFO_RE.test(rawUrl)) return undefined
+
+  let parsed: URL
+  try {
+    parsed = new URL(rawUrl)
+  } catch {
+    return undefined
+  }
+  if (parsed.protocol !== 'https:') return undefined
+  if (parsed.username || parsed.password) return undefined
+  if (parsed.port === '0' || parsed.hash) return undefined
+  if (isBlockedConnectHost(parsed.hostname)) return undefined
+  return parsed.href
+}
