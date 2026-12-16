@@ -3,6 +3,33 @@ export type ConnectAuthMode = 'oauth21_cimd' | 'oauth21_dcr' | 'oauth21_static' 
 export type ConnectServerStatus = 'active' | 'disabled' | 'revoked'
 export type ConnectConnectionStatus = 'verified' | 'reauth_required' | 'revoked' | 'not_connected'
 
+export type ConnectDomainCategory =
+  | 'commerce_payments'
+  | 'marketing_crm'
+  | 'analytics_data'
+  | 'support_cx'
+  | 'engineering_cloud'
+  | 'knowledge_docs'
+  | 'design_content'
+  | 'automation_research'
+  | 'internal'
+  | 'other'
+
+export type ConnectDomainCategoryFilter = 'all' | ConnectDomainCategory
+
+export interface ConnectDomainCategoryMeta {
+  readonly id: ConnectDomainCategory
+  readonly label: string
+  readonly shortLabel: string
+}
+
+export interface ConnectDomainCategoryCount {
+  readonly category: ConnectDomainCategory
+  readonly label: string
+  readonly shortLabel: string
+  readonly count: number
+}
+
 export interface ConnectCanaryPreset {
   readonly id: string
   readonly slug: string
@@ -11,6 +38,8 @@ export interface ConnectCanaryPreset {
   readonly endpointUrl: string
   readonly trustClass: ConnectTrustClass
   readonly authMode: ConnectAuthMode
+  readonly domainCategory?: ConnectDomainCategory
+  readonly tags?: readonly string[]
   readonly scopes?: readonly string[]
   readonly allowedReadTools: readonly string[]
   readonly allowedWriteTools: readonly string[]
@@ -26,6 +55,8 @@ export interface ConnectServerRecord {
   readonly trustClass: ConnectTrustClass
   readonly authMode: ConnectAuthMode
   readonly status: ConnectServerStatus
+  readonly domainCategory?: ConnectDomainCategory
+  readonly tags?: readonly string[]
   readonly allowedReadTools: readonly string[]
   readonly allowedWriteTools: readonly string[]
   readonly revision: number
@@ -40,8 +71,121 @@ export interface ConnectConnectionRecord {
   readonly connectionId: string
   readonly serverId: string
   readonly subject: string
+  readonly accountLabel?: string
+  readonly accountSlug?: string
+  readonly upstreamAccountId?: string | null
+  readonly connectedBy?: string
   readonly revision: number
   readonly status: 'verified' | 'reauth_required' | 'revoked'
+}
+
+export type ConnectProfilePrincipalType = 'bot_instance' | 'org_user' | 'org_role'
+export type ConnectProfileAccessMode = 'read_only_all' | 'explicit'
+export type ConnectProfileStatus = 'active' | 'disabled' | 'revoked'
+
+export interface ConnectProfileBindingRecord {
+  readonly bindingId: string
+  readonly connectionId: string
+  readonly serverId: string
+  readonly serverSlug: string
+  readonly accountSlug: string
+  readonly accountLabel: string
+  readonly connectionRevision?: number
+  readonly connectionStatus?: 'verified' | 'reauth_required' | 'revoked'
+  readonly serverStatus?: ConnectServerStatus
+  readonly pinnedConnectionRevision: number | null
+  readonly accessMode: ConnectProfileAccessMode
+  readonly allowedTools: readonly string[]
+  readonly toolAliasPrefix: string | null
+}
+
+export interface ConnectProfileAssignmentRecord {
+  readonly assignmentId: string
+  readonly connectorProfileId: string
+  readonly principalType: ConnectProfilePrincipalType
+  readonly principalId: string
+  readonly revision: number
+  readonly revoked: boolean
+  readonly expiresAt: string | null
+}
+
+export interface ConnectProfileRecord {
+  readonly connectorProfileId: string
+  readonly slug: string
+  readonly displayName: string
+  readonly description: string
+  readonly revision: number
+  readonly status: ConnectProfileStatus
+  readonly bindings: readonly ConnectProfileBindingRecord[]
+  readonly assignments: readonly ConnectProfileAssignmentRecord[]
+}
+
+export interface ConnectProfileBindingInput {
+  readonly connectionId: string
+  readonly accessMode: ConnectProfileAccessMode
+  readonly allowedTools?: readonly string[]
+  readonly toolAliasPrefix?: string | null
+  readonly pinConnectionRevision?: boolean
+  readonly expectedConnectionRevision?: number
+}
+
+export interface ConnectProfileUpsertInput {
+  readonly connectorProfileId?: string
+  readonly expectedRevision?: number
+  readonly slug: string
+  readonly displayName: string
+  readonly description?: string
+  readonly status?: 'active' | 'disabled'
+  readonly bindings: readonly ConnectProfileBindingInput[]
+}
+
+export interface ConnectProfileAssignInput {
+  readonly connectorProfileId: string
+  readonly principalType: ConnectProfilePrincipalType
+  readonly principalId: string
+  readonly expiresAt?: string | null
+}
+
+export interface ConnectProfilesConfigBinding {
+  readonly serverSlug: string
+  readonly accountSlug: string
+  readonly accessMode: ConnectProfileAccessMode
+  readonly allowedTools?: readonly string[]
+  readonly toolAliasPrefix?: string
+  readonly pinConnectionRevision?: boolean
+}
+
+export interface ConnectProfilesConfigAssignment {
+  readonly principalType: ConnectProfilePrincipalType
+  readonly principalId: string
+  readonly expiresAt?: string | null
+}
+
+export interface ConnectProfilesConfigProfile {
+  readonly slug: string
+  readonly displayName: string
+  readonly description?: string
+  readonly status?: 'active' | 'disabled'
+  readonly bindings: readonly ConnectProfilesConfigBinding[]
+  readonly assignments?: readonly ConnectProfilesConfigAssignment[]
+}
+
+export interface ConnectProfilesConfig {
+  readonly schemaVersion: 'archway.connect.profiles/v1'
+  readonly profiles: readonly ConnectProfilesConfigProfile[]
+}
+
+export interface ConnectProfileDiffUpdate {
+  readonly slug: string
+  readonly changes: readonly string[]
+}
+
+export interface ConnectProfilesDiff {
+  readonly hasChanges: boolean
+  readonly toCreate: readonly string[]
+  readonly toUpdate: readonly ConnectProfileDiffUpdate[]
+  readonly toRevoke: readonly string[]
+  readonly unmanaged: readonly string[]
 }
 
 export interface ConnectGrantRecord {
@@ -67,6 +211,7 @@ export interface ConnectFederationOverview extends ConnectCatalogInput {
   readonly profileId: string
   readonly authorizedProfiles: readonly string[]
   readonly botInstances: readonly string[]
+  readonly profiles?: readonly ConnectProfileRecord[]
 }
 
 export type ConnectCatalogState =
@@ -88,6 +233,8 @@ export interface ConnectCatalogItem {
   readonly displayName: string
   readonly shortDescription: string
   readonly category: ConnectCatalogCategory
+  readonly domainCategory: ConnectDomainCategory
+  readonly searchKeywords: readonly string[]
   readonly state: ConnectCatalogState
   readonly preset: ConnectCanaryPreset | null
   readonly server: ConnectServerRecord | null
@@ -126,6 +273,228 @@ export interface ConnectDiscoveredCatalog {
 const DEFAULT_TIMEOUT_MS = 15_000
 const DEFAULT_MAX_RESPONSE_BYTES = 1_048_576
 const CONNECT_TOOL_NAME_RE = /^[A-Za-z0-9_.:-]{1,128}$/
+const CONNECT_ACCOUNT_SLUG_RE = /^[a-z0-9][a-z0-9-]{0,63}$/
+const CONNECT_PROFILE_SLUG_RE = /^[a-z][a-z0-9-]{1,63}$/
+const CONNECT_ALIAS_PREFIX_RE = /^[a-z][a-z0-9-]{1,31}$/
+const CONNECT_PRINCIPAL_ID_RE = /^[A-Za-z0-9._:@|-]{1,128}$/
+const RESERVED_ALIAS_PREFIXES = new Set([
+  'connect',
+  'mcp',
+  'system',
+  'admin',
+  'merlin',
+  'base',
+  'action-ledger',
+  'federation',
+  'github',
+  'linear',
+  'google',
+  'slack',
+  'slackgateway',
+  'bigquery',
+  'postgres',
+  'shopify',
+  'klaviyo',
+  'keystone',
+  'segment',
+  'meta',
+  'gtm',
+  'neon',
+  'ghost',
+  'gorgias',
+  'okendo',
+  'inngest',
+  'instagram',
+  'cloudinary',
+  'openai',
+  'data-context',
+  'gdpr',
+  'cache',
+])
+
+export const CONNECT_DOMAIN_CATEGORIES: readonly ConnectDomainCategoryMeta[] = Object.freeze([
+  { id: 'commerce_payments', label: 'Commerce & Payments', shortLabel: 'Commerce' },
+  { id: 'marketing_crm', label: 'Marketing & CRM', shortLabel: 'Marketing' },
+  { id: 'analytics_data', label: 'Analytics & Data', shortLabel: 'Analytics' },
+  { id: 'support_cx', label: 'Support & CX', shortLabel: 'Support' },
+  { id: 'engineering_cloud', label: 'Engineering & Cloud', shortLabel: 'Engineering' },
+  { id: 'knowledge_docs', label: 'Knowledge & Docs', shortLabel: 'Docs' },
+  { id: 'design_content', label: 'Design & Content', shortLabel: 'Design' },
+  { id: 'automation_research', label: 'Automation & Research', shortLabel: 'Automation' },
+  { id: 'internal', label: 'Internal Services', shortLabel: 'Internal' },
+  { id: 'other', label: 'Other Connectors', shortLabel: 'Other' },
+])
+
+const DOMAIN_CATEGORY_META_BY_ID: ReadonlyMap<ConnectDomainCategory, ConnectDomainCategoryMeta> =
+  new Map(CONNECT_DOMAIN_CATEGORIES.map((meta) => [meta.id, meta]))
+
+const KNOWN_SLUG_DOMAIN_CATEGORIES: ReadonlyMap<string, ConnectDomainCategory> = new Map([
+  // Commerce & Payments
+  ['stripe', 'commerce_payments'],
+  ['paypal', 'commerce_payments'],
+  ['square', 'commerce_payments'],
+  ['ramp', 'commerce_payments'],
+  ['shopify', 'commerce_payments'],
+  // Marketing & CRM
+  ['klaviyo', 'marketing_crm'],
+  ['attio', 'marketing_crm'],
+  ['resend', 'marketing_crm'],
+  ['hubspot', 'marketing_crm'],
+  ['mailchimp', 'marketing_crm'],
+  ['salesforce', 'marketing_crm'],
+  // Analytics & Data
+  ['posthog', 'analytics_data'],
+  ['amplitude', 'analytics_data'],
+  ['mixpanel', 'analytics_data'],
+  ['neon', 'analytics_data'],
+  ['supabase', 'analytics_data'],
+  ['bigquery', 'analytics_data'],
+  ['snowflake', 'analytics_data'],
+  ['databricks', 'analytics_data'],
+  // Support & CX
+  ['gorgias', 'support_cx'],
+  ['zendesk', 'support_cx'],
+  ['intercom', 'support_cx'],
+  ['front', 'support_cx'],
+  ['helpscout', 'support_cx'],
+  // Engineering & Cloud
+  ['sentry', 'engineering_cloud'],
+  ['vercel', 'engineering_cloud'],
+  ['linear', 'engineering_cloud'],
+  ['cloudflare', 'engineering_cloud'],
+  ['datadog', 'engineering_cloud'],
+  ['context7', 'engineering_cloud'],
+  ['github', 'engineering_cloud'],
+  ['atlassian', 'engineering_cloud'],
+  ['jira', 'engineering_cloud'],
+  ['pagerduty', 'engineering_cloud'],
+  // Knowledge & Docs
+  ['notion', 'knowledge_docs'],
+  ['granola', 'knowledge_docs'],
+  ['airtable', 'knowledge_docs'],
+  ['asana', 'knowledge_docs'],
+  ['clickup', 'knowledge_docs'],
+  ['monday', 'knowledge_docs'],
+  ['box', 'knowledge_docs'],
+  ['confluence', 'knowledge_docs'],
+  ['slack', 'knowledge_docs'],
+  ['google', 'knowledge_docs'],
+  ['gmail', 'knowledge_docs'],
+  ['googlecalendar', 'knowledge_docs'],
+  ['googledrive', 'knowledge_docs'],
+  ['docusign', 'knowledge_docs'],
+  // Design & Content
+  ['figma', 'design_content'],
+  ['canva', 'design_content'],
+  ['miro', 'design_content'],
+  ['webflow', 'design_content'],
+  ['framer', 'design_content'],
+  // Automation & Research
+  ['zapier', 'automation_research'],
+  ['exa', 'automation_research'],
+  ['firecrawl', 'automation_research'],
+  ['make', 'automation_research'],
+  ['n8n', 'automation_research'],
+])
+
+const KNOWN_SLUG_KEYWORDS: ReadonlyMap<string, readonly string[]> = new Map([
+  ['stripe', ['payments', 'billing', 'invoices', 'subscriptions', 'checkout', 'finance']],
+  ['paypal', ['payments', 'orders', 'invoices', 'disputes', 'checkout', 'finance']],
+  ['square', ['payments', 'pos', 'orders', 'catalog', 'retail', 'commerce']],
+  ['ramp', ['spend', 'expenses', 'bills', 'corporate cards', 'finance', 'budgets']],
+  ['shopify', ['ecommerce', 'store', 'orders', 'products', 'customers', 'catalog']],
+  ['klaviyo', ['email', 'sms', 'campaigns', 'flows', 'segments', 'lifecycle', 'ecommerce']],
+  ['attio', ['crm', 'deals', 'pipeline', 'contacts', 'companies', 'sales']],
+  ['resend', ['email', 'transactional', 'domains', 'deliverability', 'notifications']],
+  ['hubspot', ['crm', 'contacts', 'deals', 'marketing', 'sales', 'pipeline']],
+  ['posthog', ['analytics', 'product', 'funnels', 'feature flags', 'cohorts', 'events']],
+  ['amplitude', ['analytics', 'product', 'retention', 'funnels', 'charts', 'cohorts']],
+  ['mixpanel', ['analytics', 'events', 'retention', 'funnels', 'insights']],
+  ['neon', ['postgres', 'postgresql', 'database', 'sql', 'branches']],
+  ['supabase', ['postgres', 'postgresql', 'database', 'sql', 'storage', 'edge functions']],
+  ['gorgias', ['helpdesk', 'support', 'tickets', 'ecommerce', 'cx', 'macros']],
+  ['zendesk', ['helpdesk', 'support', 'tickets', 'cx', 'help center']],
+  ['intercom', ['support', 'chat', 'conversations', 'cx', 'help center']],
+  ['sentry', ['errors', 'exceptions', 'stack traces', 'observability', 'releases', 'monitoring']],
+  ['vercel', ['deployments', 'hosting', 'domains', 'logs', 'nextjs', 'cloud']],
+  ['linear', ['issues', 'tickets', 'sprints', 'roadmap', 'engineering', 'project management']],
+  ['cloudflare', ['workers', 'edge', 'logs', 'observability', 'dns', 'cloud']],
+  ['datadog', ['apm', 'metrics', 'traces', 'logs', 'monitors', 'observability']],
+  ['context7', ['docs', 'documentation', 'libraries', 'frameworks', 'sdk']],
+  ['github', ['git', 'code', 'pull requests', 'issues', 'repositories', 'ci']],
+  ['atlassian', ['jira', 'confluence', 'issues', 'wiki', 'sprints']],
+  ['jira', ['issues', 'tickets', 'sprints', 'project management']],
+  ['notion', ['wiki', 'docs', 'notes', 'databases', 'knowledge base']],
+  ['granola', ['meetings', 'notes', 'transcripts', 'summaries', 'action items']],
+  ['airtable', ['spreadsheets', 'tables', 'bases', 'databases', 'records']],
+  ['asana', ['tasks', 'projects', 'workflows', 'work management']],
+  ['clickup', ['tasks', 'projects', 'docs', 'sprints', 'work management']],
+  ['monday', ['boards', 'projects', 'tasks', 'work management']],
+  ['box', ['files', 'documents', 'storage', 'content']],
+  ['figma', ['ui', 'ux', 'design', 'frames', 'components', 'prototypes']],
+  ['canva', ['graphics', 'brand', 'templates', 'creative', 'assets']],
+  ['miro', ['whiteboard', 'diagrams', 'boards', 'collaboration']],
+  ['webflow', ['cms', 'website', 'landing pages', 'publishing']],
+  ['zapier', ['workflows', 'automation', 'webhooks', 'zaps', 'triggers']],
+  ['exa', ['web search', 'research', 'crawl', 'citations', 'intelligence']],
+  ['firecrawl', ['scrape', 'crawl', 'web', 'research', 'extraction']],
+  ['archway-rust-service', ['rust', 'rmcp', 'internal', 'compute', 'commerce', 'analytics']],
+])
+
+function normalizeCatalogLookupSlug(slug: string): string {
+  const lower = slug.trim().toLowerCase()
+  const stripped = lower.replace(/-mcp$/, '')
+  return stripped || lower
+}
+
+/** Returns display metadata for a connector domain category (prototype-safe). */
+export function getConnectDomainCategoryMeta(
+  category: ConnectDomainCategory
+): ConnectDomainCategoryMeta {
+  return (
+    DOMAIN_CATEGORY_META_BY_ID.get(category) ?? {
+      id: 'other',
+      label: 'Other Connectors',
+      shortLabel: 'Other',
+    }
+  )
+}
+
+/** Resolves a connector's domain category from trust class, explicit metadata, or canonical slug map. */
+export function resolveConnectDomainCategory(
+  slug: string,
+  trustClass: ConnectTrustClass,
+  explicit?: ConnectDomainCategory
+): ConnectDomainCategory {
+  if (trustClass === 'internal_service') return 'internal'
+  if (explicit && DOMAIN_CATEGORY_META_BY_ID.has(explicit)) return explicit
+  const normalized = normalizeCatalogLookupSlug(slug)
+  const exact = KNOWN_SLUG_DOMAIN_CATEGORIES.get(normalized)
+  if (exact) return exact
+  const compact = normalized.replace(/[-_]/g, '')
+  return KNOWN_SLUG_DOMAIN_CATEGORIES.get(compact) ?? 'other'
+}
+
+function resolveSearchKeywords(
+  slug: string,
+  domainCategory: ConnectDomainCategory,
+  explicitTags?: readonly string[]
+): readonly string[] {
+  const normalized = normalizeCatalogLookupSlug(slug)
+  const compact = normalized.replace(/[-_]/g, '')
+  const known = KNOWN_SLUG_KEYWORDS.get(normalized) ?? KNOWN_SLUG_KEYWORDS.get(compact) ?? []
+  const meta = getConnectDomainCategoryMeta(domainCategory)
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const raw of [meta.label, meta.shortLabel, ...(explicitTags ?? []), ...known]) {
+    const clean = raw.trim().toLowerCase()
+    if (clean && !seen.has(clean)) {
+      seen.add(clean)
+      out.push(clean)
+    }
+  }
+  return out
+}
 
 const KNOWN_SHORT_DESCRIPTIONS: ReadonlyMap<string, string> = new Map([
   ['notion', 'Search pages, databases, and workspace documentation'],
@@ -295,6 +664,12 @@ function buildCatalogItem(
   const authMode = server?.authMode ?? preset?.authMode ?? 'oauth21_cimd'
   const category: ConnectCatalogCategory =
     trustClass === 'internal_service' ? 'internal_service' : 'external_mcp'
+  const domainCategory = resolveConnectDomainCategory(
+    slug,
+    trustClass,
+    server?.domainCategory ?? preset?.domainCategory
+  )
+  const searchKeywords = resolveSearchKeywords(slug, domainCategory, server?.tags ?? preset?.tags)
 
   return {
     key: slug,
@@ -302,6 +677,8 @@ function buildCatalogItem(
     displayName: server?.displayName ?? preset?.displayName ?? slug,
     shortDescription: resolveShortDescription(slug, preset, server),
     category,
+    domainCategory,
+    searchKeywords,
     state: resolveLifecycleState(server, connection),
     preset,
     server,
@@ -375,9 +752,14 @@ export function buildConnectCatalog(
 export function filterConnectCatalog(
   items: readonly ConnectCatalogItem[],
   filter: ConnectCatalogFilter,
-  query: string
+  query: string,
+  domainCategory: ConnectDomainCategoryFilter = 'all'
 ): readonly ConnectCatalogItem[] {
-  const normalizedQuery = query.trim().toLowerCase()
+  const tokens = query
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((token) => token.length > 0)
 
   return items.filter((item) => {
     if (filter === 'connected' && item.state !== 'connected' && item.state !== 'reauth_required') {
@@ -386,16 +768,60 @@ export function filterConnectCatalog(
     if (filter === 'available' && item.state !== 'available' && item.state !== 'needs_auth') {
       return false
     }
-    if (!normalizedQuery) return true
+    if (domainCategory !== 'all' && item.domainCategory !== domainCategory) {
+      return false
+    }
+    if (tokens.length === 0) return true
 
-    return (
-      item.displayName.toLowerCase().includes(normalizedQuery) ||
-      item.slug.toLowerCase().includes(normalizedQuery) ||
-      item.shortDescription.toLowerCase().includes(normalizedQuery) ||
-      item.allowedReadTools.some((tool) => tool.toLowerCase().includes(normalizedQuery)) ||
-      item.allowedWriteTools.some((tool) => tool.toLowerCase().includes(normalizedQuery))
+    const name = item.displayName.toLowerCase()
+    const slug = item.slug.toLowerCase()
+    const desc = item.shortDescription.toLowerCase()
+    const categoryMeta = getConnectDomainCategoryMeta(item.domainCategory)
+    const categoryLabel = categoryMeta.label.toLowerCase()
+
+    return tokens.every(
+      (token) =>
+        name.includes(token) ||
+        slug.includes(token) ||
+        desc.includes(token) ||
+        categoryLabel.includes(token) ||
+        item.searchKeywords.some((kw) => kw.includes(token)) ||
+        item.connections.some(
+          (conn) =>
+            (conn.accountLabel?.toLowerCase().includes(token) ?? false) ||
+            (conn.accountSlug?.toLowerCase().includes(token) ?? false) ||
+            (conn.upstreamAccountId?.toLowerCase().includes(token) ?? false) ||
+            conn.subject.toLowerCase().includes(token)
+        ) ||
+        item.allowedReadTools.some((tool) => tool.toLowerCase().includes(token)) ||
+        item.allowedWriteTools.some((tool) => tool.toLowerCase().includes(token))
     )
   })
+}
+
+/**
+ * Counts connectors by domain category in canonical display order, omitting empty categories.
+ */
+export function countConnectDomainCategories(
+  items: readonly ConnectCatalogItem[]
+): readonly ConnectDomainCategoryCount[] {
+  const counts = new Map<ConnectDomainCategory, number>()
+  for (const item of items) {
+    counts.set(item.domainCategory, (counts.get(item.domainCategory) ?? 0) + 1)
+  }
+  const out: ConnectDomainCategoryCount[] = []
+  for (const meta of CONNECT_DOMAIN_CATEGORIES) {
+    const count = counts.get(meta.id) ?? 0
+    if (count > 0) {
+      out.push({
+        category: meta.id,
+        label: meta.label,
+        shortLabel: meta.shortLabel,
+        count,
+      })
+    }
+  }
+  return out
 }
 
 /**
@@ -470,4 +896,112 @@ export function validateConnectPolicyLimits(input: ConnectPolicyLimitsInput): st
     return 'Response cap must be between 4 and 2048 KiB.'
   }
   return null
+}
+
+/** Returns the human-readable account label for a connection, falling back to subject or slug. */
+export function formatConnectAccountLabel(
+  connection: Pick<ConnectConnectionRecord, 'accountLabel' | 'accountSlug' | 'subject'>
+): string {
+  const label = connection.accountLabel?.trim()
+  if (label && label.length > 0) return label
+  const subject = connection.subject.trim()
+  if (subject.length > 0) return subject
+  const slug = connection.accountSlug?.trim()
+  return slug && slug.length > 0 ? slug : 'default'
+}
+
+/** Deterministically slugifies a human-readable account label into a valid `accountSlug`. */
+export function slugifyConnectAccountLabel(raw: string): string {
+  const cleaned = raw
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64)
+    .replace(/-+$/, '')
+  return cleaned && CONNECT_ACCOUNT_SLUG_RE.test(cleaned) ? cleaned : 'default'
+}
+
+/** Deterministically slugifies a Connector Profile display name into a valid `slug`. */
+export function slugifyConnectProfileName(raw: string): string {
+  const cleaned = raw
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^[^a-z]+/, '')
+    .replace(/-+$/, '')
+    .slice(0, 64)
+    .replace(/-+$/, '')
+  return cleaned && CONNECT_PROFILE_SLUG_RE.test(cleaned) ? cleaned : ''
+}
+
+export function isValidConnectAccountSlug(slug: string): boolean {
+  return CONNECT_ACCOUNT_SLUG_RE.test(slug)
+}
+
+export function isValidConnectProfileSlug(slug: string): boolean {
+  return CONNECT_PROFILE_SLUG_RE.test(slug)
+}
+
+export function isValidConnectAliasPrefix(alias: string): boolean {
+  return (
+    CONNECT_ALIAS_PREFIX_RE.test(alias) &&
+    !RESERVED_ALIAS_PREFIXES.has(alias) &&
+    !alias.includes('__')
+  )
+}
+
+export function isValidConnectPrincipalId(principalId: string): boolean {
+  return CONNECT_PRINCIPAL_ID_RE.test(principalId)
+}
+
+/** True when a Connector Profile assignment has a finite `expiresAt` at or before `now`. */
+export function isConnectProfileAssignmentExpired(
+  assignment: Pick<ConnectProfileAssignmentRecord, 'expiresAt'>,
+  now?: Date | string | number
+): boolean {
+  if (!assignment.expiresAt) return false
+  const expiresMs = Date.parse(assignment.expiresAt)
+  const nowMs = resolveReferenceTimestampMs(now)
+  if (!Number.isFinite(expiresMs) || !Number.isFinite(nowMs)) return false
+  return expiresMs <= nowMs
+}
+
+/** Counts bindings whose pinned connection revision lags the live connection revision. */
+export function countStaleProfilePins(profile: Pick<ConnectProfileRecord, 'bindings'>): number {
+  let stale = 0
+  for (const b of profile.bindings) {
+    if (
+      b.pinnedConnectionRevision !== null &&
+      b.connectionRevision !== undefined &&
+      b.pinnedConnectionRevision !== b.connectionRevision
+    ) {
+      stale += 1
+    }
+  }
+  return stale
+}
+
+export interface ConnectProfileAssignmentCounts {
+  readonly bots: number
+  readonly users: number
+  readonly roles: number
+  readonly total: number
+}
+
+/** Counts active (non-revoked, non-expired) assignments on a Connector Profile by principal type. */
+export function countProfileAssignmentsByType(
+  profile: Pick<ConnectProfileRecord, 'assignments'>,
+  now?: Date | string | number
+): ConnectProfileAssignmentCounts {
+  let bots = 0
+  let users = 0
+  let roles = 0
+  for (const a of profile.assignments) {
+    if (a.revoked || isConnectProfileAssignmentExpired(a, now)) continue
+    if (a.principalType === 'bot_instance') bots += 1
+    else if (a.principalType === 'org_user') users += 1
+    else if (a.principalType === 'org_role') roles += 1
+  }
+  return { bots, users, roles, total: bots + users + roles }
 }
