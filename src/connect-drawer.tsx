@@ -1,17 +1,13 @@
 'use client'
 
-import { useId, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import {
-  AlertTriangle,
   Bot,
   ChevronRight,
-  CreditCard,
-  FileText,
-  Layers,
   Link2,
   MoreHorizontal,
-  Plug,
   Plus,
+  RefreshCw,
   Search,
   Server,
   ShieldAlert,
@@ -29,8 +25,10 @@ import {
   type ConnectCatalogFilter,
   type ConnectCatalogItem,
   type ConnectCatalogState,
+  type ConnectDiscoveredCatalog,
   type ConnectGrantRecord,
 } from './connect-catalog.js'
+import { CONNECT_BRAND_ICONS, resolveConnectBrandIcon } from './connect-icons.js'
 import { cn } from './tokens.js'
 import {
   Badge,
@@ -79,6 +77,7 @@ export interface ConnectConnectorIconProps {
 export interface ConnectCatalogCardProps {
   readonly item: ConnectCatalogItem
   readonly busy?: boolean
+  readonly renderIcon?: (item: ConnectCatalogItem) => ReactNode
   readonly onConnect?: (item: ConnectCatalogItem) => void | Promise<void>
   readonly onConfigureInternal?: (item: ConnectCatalogItem) => void | Promise<void>
   readonly onOpenDrawer?: (item: ConnectCatalogItem, tab: ConnectDrawerTab) => void
@@ -92,6 +91,7 @@ export interface ConnectCatalogGridProps {
   readonly searchQuery: string
   readonly onSearchQueryChange: (query: string) => void
   readonly busyKey?: string | null
+  readonly renderIcon?: (item: ConnectCatalogItem) => ReactNode
   readonly onConnect?: (item: ConnectCatalogItem) => void | Promise<void>
   readonly onConfigureInternal?: (item: ConnectCatalogItem) => void | Promise<void>
   readonly onOpenDrawer?: (item: ConnectCatalogItem, tab: ConnectDrawerTab) => void
@@ -112,10 +112,15 @@ export interface ConnectManagePanelProps {
   readonly granting: boolean
   readonly error?: string | null
   readonly now?: Date | string | number
+  readonly renderIcon?: (item: ConnectCatalogItem) => ReactNode
   readonly onClose?: () => void
   readonly onConnect: (connector: ConnectCatalogItem) => void | Promise<void>
   readonly onConfigureInternal?: (connector: ConnectCatalogItem) => void | Promise<void>
   readonly onDisconnect: (connector: ConnectCatalogItem) => void | Promise<void>
+  readonly onDiscoverTools?: (
+    connector: ConnectCatalogItem,
+    connectionId: string
+  ) => Promise<ConnectDiscoveredCatalog | null>
   readonly onSavePolicy: (
     connector: ConnectCatalogItem,
     patch: ConnectPolicyPatch
@@ -191,62 +196,66 @@ export function ConnectConnectorIcon({ slug, category, className }: ConnectConne
   const baseClass =
     'flex size-9 shrink-0 items-center justify-center rounded-ds-sm border border-ds-line'
 
-  if (slug === 'notion') {
-    return (
-      <div
-        data-slot="connect-connector-icon"
-        className={cn(baseClass, 'bg-ds-subtle text-ds-foreground', className)}
-      >
-        <FileText className="size-4" aria-hidden="true" />
-      </div>
-    )
-  }
-  if (slug === 'sentry') {
-    return (
-      <div
-        data-slot="connect-connector-icon"
-        className={cn(baseClass, 'bg-ds-warning-soft text-ds-warning', className)}
-      >
-        <AlertTriangle className="size-4" aria-hidden="true" />
-      </div>
-    )
-  }
-  if (slug === 'figma') {
-    return (
-      <div
-        data-slot="connect-connector-icon"
-        className={cn(baseClass, 'bg-ds-accent-soft text-ds-accent', className)}
-      >
-        <Layers className="size-4" aria-hidden="true" />
-      </div>
-    )
-  }
-  if (slug === 'stripe') {
-    return (
-      <div
-        data-slot="connect-connector-icon"
-        className={cn(baseClass, 'bg-ds-info-soft text-ds-info', className)}
-      >
-        <CreditCard className="size-4" aria-hidden="true" />
-      </div>
-    )
-  }
   if (category === 'internal_service') {
     return (
       <div
         data-slot="connect-connector-icon"
+        data-icon-brand="internal_service"
         className={cn(baseClass, 'bg-ds-subtle text-ds-foreground', className)}
       >
         <Server className="size-4" aria-hidden="true" />
       </div>
     )
   }
+
+  const brand = resolveConnectBrandIcon(slug)
+  if (brand?.path) {
+    return (
+      <div
+        data-slot="connect-connector-icon"
+        data-icon-brand={slug.trim().toLowerCase()}
+        className={cn(baseClass, 'bg-ds-card text-ds-foreground', className)}
+      >
+        <svg
+          viewBox="0 0 24 24"
+          className="size-4 shrink-0"
+          aria-hidden="true"
+          style={brand.color ? { color: brand.color } : undefined}
+        >
+          <path fill="currentColor" d={brand.path} />
+        </svg>
+      </div>
+    )
+  }
+
+  if (brand?.monogram) {
+    return (
+      <div
+        data-slot="connect-connector-icon"
+        data-icon-brand={slug.trim().toLowerCase()}
+        className={cn(baseClass, 'bg-ds-card text-ds-foreground', className)}
+      >
+        <span
+          aria-hidden="true"
+          className="text-[0.6875rem] leading-none font-bold tracking-tight"
+          style={brand.color ? { color: brand.color } : undefined}
+        >
+          {brand.monogram}
+        </span>
+      </div>
+    )
+  }
+
+  const fallbackMcp = CONNECT_BRAND_ICONS.mcp
   return (
     <div
       data-slot="connect-connector-icon"
+      data-icon-brand="mcp"
       className={cn(baseClass, 'bg-ds-subtle text-ds-muted', className)}
     >
-      <Plug className="size-4" aria-hidden="true" />
+      <svg viewBox="0 0 24 24" className="size-4 shrink-0" aria-hidden="true">
+        <path fill="currentColor" d={fallbackMcp?.path ?? ''} />
+      </svg>
     </div>
   )
 }
@@ -254,6 +263,7 @@ export function ConnectConnectorIcon({ slug, category, className }: ConnectConne
 export function ConnectCatalogCard({
   item,
   busy = false,
+  renderIcon,
   onConnect,
   onConfigureInternal,
   onOpenDrawer,
@@ -273,7 +283,11 @@ export function ConnectCatalogCard({
       )}
     >
       <div className="flex min-w-0 flex-1 items-start gap-3">
-        <ConnectConnectorIcon slug={item.slug} category={item.category} />
+        {renderIcon ? (
+          renderIcon(item)
+        ) : (
+          <ConnectConnectorIcon slug={item.slug} category={item.category} />
+        )}
 
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex flex-wrap items-center gap-2">
@@ -400,6 +414,7 @@ export function ConnectCatalogGrid({
   searchQuery,
   onSearchQueryChange,
   busyKey,
+  renderIcon,
   onConnect,
   onConfigureInternal,
   onOpenDrawer,
@@ -441,6 +456,7 @@ export function ConnectCatalogGrid({
             key={item.key}
             item={item}
             busy={busyKey === item.key}
+            renderIcon={renderIcon}
             onConnect={onConnect}
             onConfigureInternal={onConfigureInternal}
             onOpenDrawer={onOpenDrawer}
@@ -558,6 +574,10 @@ interface PermissionsPanelProps {
   readonly onSavedNotice: () => void
   readonly onConnect: (connector: ConnectCatalogItem) => void | Promise<void>
   readonly onConfigureInternal?: (connector: ConnectCatalogItem) => void | Promise<void>
+  readonly onDiscoverTools?: (
+    connector: ConnectCatalogItem,
+    connectionId: string
+  ) => Promise<ConnectDiscoveredCatalog | null>
   readonly onSavePolicy: (
     connector: ConnectCatalogItem,
     patch: ConnectPolicyPatch
@@ -572,23 +592,58 @@ function PermissionsPanel({
   onSavedNotice,
   onConnect,
   onConfigureInternal,
+  onDiscoverTools,
   onSavePolicy,
 }: PermissionsPanelProps) {
   const idPrefix = useId()
+  const mountedRef = useRef(true)
+  const syncRequestIdRef = useRef(0)
   const canEdit = connector.server !== null
+  const verifiedConnection =
+    connector.connections.find((connection) => connection.status === 'verified') ?? null
+  const canSync =
+    canEdit &&
+    connector.state === 'connected' &&
+    Boolean(verifiedConnection) &&
+    Boolean(onDiscoverTools)
 
-  const [readCatalog, setReadCatalog] = useState<readonly string[]>(() =>
-    uniqueStrings(connector.preset?.allowedReadTools ?? [], connector.allowedReadTools)
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
+
+  const initialSavedWriteSet = new Set(connector.allowedWriteTools)
+  const initialSavedReads = uniqueStrings(connector.allowedReadTools).filter(
+    (name) => !initialSavedWriteSet.has(name)
   )
-  const [writeCatalog, setWriteCatalog] = useState<readonly string[]>(() =>
-    uniqueStrings(connector.preset?.allowedWriteTools ?? [], connector.allowedWriteTools)
+  const initialSavedReadSet = new Set(initialSavedReads)
+  const initialWriteCatalog = uniqueStrings(
+    (connector.preset?.allowedWriteTools ?? []).filter((name) => !initialSavedReadSet.has(name)),
+    connector.allowedWriteTools
   )
-  const [selectedReads, setSelectedReads] = useState<readonly string[]>(() =>
-    uniqueStrings(connector.allowedReadTools)
+  const initialWriteCatalogSet = new Set(initialWriteCatalog)
+  const initialReadCatalog = uniqueStrings(
+    (connector.preset?.allowedReadTools ?? []).filter((name) => !initialWriteCatalogSet.has(name)),
+    initialSavedReads
   )
+
+  const [writeCatalog, setWriteCatalog] = useState<readonly string[]>(() => initialWriteCatalog)
+  const [readCatalog, setReadCatalog] = useState<readonly string[]>(() => initialReadCatalog)
   const [selectedWrites, setSelectedWrites] = useState<readonly string[]>(() =>
     uniqueStrings(connector.allowedWriteTools)
   )
+  const [selectedReads, setSelectedReads] = useState<readonly string[]>(() => initialSavedReads)
+  const [toolDescriptions, setToolDescriptions] = useState<ReadonlyMap<string, string>>(
+    () => new Map()
+  )
+  const [syncing, setSyncing] = useState(false)
+  const [syncNotice, setSyncNotice] = useState<{
+    readonly message: string
+    readonly tone: 'success' | 'neutral'
+  } | null>(null)
+  const [syncError, setSyncError] = useState<string | null>(null)
   const [newReadTool, setNewReadTool] = useState('')
   const [newWriteTool, setNewWriteTool] = useState('')
   const [readToolError, setReadToolError] = useState<string | null>(null)
@@ -613,18 +668,106 @@ function PermissionsPanel({
   const maxBytesChanged = maxKibEdited && parsedMaxBytes !== connector.maxResponseBytes
   const isDirty = canEdit && (readsChanged || writesChanged || timeoutChanged || maxBytesChanged)
 
+  async function handleSyncLiveTools() {
+    if (!canSync || !verifiedConnection || !onDiscoverTools || syncing || busy) return
+    const targetConnectionId = verifiedConnection.connectionId
+    const requestId = syncRequestIdRef.current + 1
+    syncRequestIdRef.current = requestId
+    onClearSavedNotice()
+    setSyncError(null)
+    setSyncNotice(null)
+    setSyncing(true)
+    try {
+      const discovered = await onDiscoverTools(connector, targetConnectionId)
+      if (!mountedRef.current || syncRequestIdRef.current !== requestId) return
+      if (!discovered || discovered.connectionId !== targetConnectionId) return
+
+      // Write classification always wins on overlap (fail-closed governance).
+      const discoveredWrites = uniqueStrings(
+        discovered.suggestedWriteTools.filter(isValidConnectToolName)
+      )
+      const discoveredWriteSet = new Set(discoveredWrites)
+      const discoveredReads = uniqueStrings(
+        discovered.suggestedReadTools.filter(
+          (name) => isValidConnectToolName(name) && !discoveredWriteSet.has(name)
+        )
+      )
+      const discoveredReadSet = new Set(discoveredReads)
+
+      setToolDescriptions((prev) => {
+        const next = new Map(prev)
+        for (const tool of discovered.tools) {
+          if (
+            isValidConnectToolName(tool.name) &&
+            typeof tool.description === 'string' &&
+            tool.description.trim().length > 0
+          ) {
+            next.set(tool.name, tool.description.trim())
+          }
+        }
+        return next
+      })
+      setReadCatalog((prev) =>
+        uniqueStrings(
+          prev.filter((name) => !discoveredWriteSet.has(name)),
+          discoveredReads
+        )
+      )
+      setWriteCatalog((prev) =>
+        uniqueStrings(
+          prev.filter((name) => !discoveredReadSet.has(name)),
+          discoveredWrites
+        )
+      )
+      setSelectedReads((prev) => {
+        if (prev.length === 0 && discoveredReads.length > 0) {
+          return discoveredReads
+        }
+        return prev.filter((name) => !discoveredWriteSet.has(name))
+      })
+      setSelectedWrites((prev) => prev.filter((name) => !discoveredReadSet.has(name)))
+
+      if (discovered.tools.length === 0) {
+        setSyncNotice({
+          message: 'Upstream server returned no tools.',
+          tone: 'neutral',
+        })
+      } else {
+        setSyncNotice({
+          message: `Synced ${discovered.tools.length} live ${discovered.tools.length === 1 ? 'tool' : 'tools'} (${discoveredReads.length} read-only, ${discoveredWrites.length} write). Review and save permissions.`,
+          tone: 'success',
+        })
+      }
+    } catch {
+      if (mountedRef.current && syncRequestIdRef.current === requestId) {
+        setSyncError('Unable to sync tools from upstream server.')
+      }
+    } finally {
+      if (mountedRef.current && syncRequestIdRef.current === requestId) {
+        setSyncing(false)
+      }
+    }
+  }
+
   function toggleTool(tool: string, kind: 'read' | 'write', checked: boolean) {
     onClearSavedNotice()
     const updater = (prev: readonly string[]) =>
       checked ? (prev.includes(tool) ? prev : [...prev, tool]) : prev.filter((t) => t !== tool)
     if (kind === 'read') {
       setSelectedReads(updater)
+      if (checked) {
+        setSelectedWrites((prev) => prev.filter((t) => t !== tool))
+      }
     } else {
       setSelectedWrites(updater)
+      if (checked) {
+        setSelectedReads((prev) => prev.filter((t) => t !== tool))
+      }
     }
   }
 
   function handleAddCustomTool(kind: 'read' | 'write') {
+    if (busy || syncing) return
     const raw = (kind === 'read' ? newReadTool : newWriteTool).trim()
     if (!raw) return
     if (!isValidConnectToolName(raw)) {
@@ -639,11 +782,15 @@ function PermissionsPanel({
     onClearSavedNotice()
     if (kind === 'read') {
       setReadToolError(null)
+      setWriteCatalog((prev) => prev.filter((t) => t !== raw))
+      setSelectedWrites((prev) => prev.filter((t) => t !== raw))
       setReadCatalog((prev) => (prev.includes(raw) ? prev : [...prev, raw]))
       setSelectedReads((prev) => (prev.includes(raw) ? prev : [...prev, raw]))
       setNewReadTool('')
     } else {
       setWriteToolError(null)
+      setReadCatalog((prev) => prev.filter((t) => t !== raw))
+      setSelectedReads((prev) => prev.filter((t) => t !== raw))
       setWriteCatalog((prev) => (prev.includes(raw) ? prev : [...prev, raw]))
       setSelectedWrites((prev) => (prev.includes(raw) ? prev : [...prev, raw]))
       setNewWriteTool('')
@@ -651,7 +798,7 @@ function PermissionsPanel({
   }
 
   async function handleSave() {
-    if (!canEdit || limitsError || !isDirty) return
+    if (!canEdit || busy || syncing || limitsError || !isDirty) return
     const ok = await onSavePolicy(connector, {
       ...(readsChanged ? { allowedReadTools: selectedReads } : {}),
       ...(writesChanged ? { allowedWriteTools: selectedWrites } : {}),
@@ -659,11 +806,13 @@ function PermissionsPanel({
       ...(maxBytesChanged ? { maxResponseBytes: parsedMaxBytes } : {}),
     })
     if (ok) {
+      setSyncNotice(null)
       onSavedNotice()
     }
   }
 
   const isInternalTemplate = isInternalServiceTemplate(connector) && Boolean(onConfigureInternal)
+  const hasNoConfiguredTools = readCatalog.length === 0 && writeCatalog.length === 0
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
@@ -675,12 +824,88 @@ function PermissionsPanel({
           </p>
         ) : null}
 
+        {canSync ? (
+          <div
+            data-slot="connect-sync-tools-bar"
+            className="flex flex-wrap items-center justify-between gap-2.5 rounded-ds-sm border border-ds-line bg-ds-subtle px-3.5 py-2.5"
+          >
+            <div className="min-w-0 flex-1 text-xs text-ds-muted">
+              {hasNoConfiguredTools
+                ? 'No tools allowlisted yet. Pull the live catalog from this server to select read-only and write tools.'
+                : 'Refresh the upstream tool list to discover new or renamed tools.'}
+            </div>
+            <Button
+              variant={hasNoConfiguredTools ? 'primary' : 'secondary'}
+              size="sm"
+              type="button"
+              disabled={busy || syncing}
+              onClick={() => void handleSyncLiveTools()}
+            >
+              <RefreshCw
+                className={cn('size-3.5', syncing && 'motion-safe:animate-spin')}
+                aria-hidden="true"
+              />
+              {syncing ? 'Syncing…' : 'Sync live tools'}
+            </Button>
+          </div>
+        ) : null}
+
+        {syncNotice ? (
+          <p
+            role="status"
+            className={cn(
+              'rounded-ds-sm border border-ds-line px-3.5 py-2 text-xs font-medium',
+              syncNotice.tone === 'success'
+                ? 'bg-ds-success-soft text-ds-success'
+                : 'bg-ds-subtle text-ds-muted'
+            )}
+          >
+            {syncNotice.message}
+          </p>
+        ) : null}
+
+        {syncError ? (
+          <p role="alert" className="text-xs font-medium text-ds-danger">
+            {syncError}
+          </p>
+        ) : null}
+
         <section className="flex flex-col gap-2.5">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-xs font-semibold tracking-wide text-ds-foreground uppercase">
               Read-only tools
             </h3>
-            <span className="aui-num text-xs text-ds-muted">{selectedReads.length} selected</span>
+            <div className="flex items-center gap-2.5">
+              {canEdit && readCatalog.length > 1 ? (
+                <div className="flex items-center gap-2 text-xs">
+                  <button
+                    type="button"
+                    disabled={busy || syncing}
+                    onClick={() => {
+                      onClearSavedNotice()
+                      const readSet = new Set(readCatalog)
+                      setSelectedReads(readCatalog)
+                      setSelectedWrites((prev) => prev.filter((t) => !readSet.has(t)))
+                    }}
+                    className="font-medium text-ds-muted underline-offset-2 hover:text-ds-foreground hover:underline disabled:opacity-50"
+                  >
+                    Select all
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy || syncing}
+                    onClick={() => {
+                      onClearSavedNotice()
+                      setSelectedReads([])
+                    }}
+                    className="font-medium text-ds-muted underline-offset-2 hover:text-ds-foreground hover:underline disabled:opacity-50"
+                  >
+                    Clear
+                  </button>
+                </div>
+              ) : null}
+              <span className="aui-num text-xs text-ds-muted">{selectedReads.length} selected</span>
+            </div>
           </div>
 
           {readCatalog.length > 0 ? (
@@ -688,24 +913,31 @@ function PermissionsPanel({
               {readCatalog.map((tool, index) => {
                 const checked = selectedReads.includes(tool)
                 const id = `${idPrefix}-read-${index}`
+                const description = toolDescriptions.get(tool)
                 return (
                   <label
                     key={tool}
                     htmlFor={id}
                     className={cn(
-                      'flex items-center gap-3 px-3 py-2.5 text-xs',
+                      'flex items-start gap-3 px-3 py-2.5 text-xs',
                       canEdit ? 'cursor-pointer hover:bg-ds-subtle' : 'opacity-85'
                     )}
                   >
                     <Checkbox
                       id={id}
                       checked={checked}
-                      disabled={!canEdit || busy}
+                      disabled={!canEdit || busy || syncing}
+                      className="mt-0.5"
                       onCheckedChange={(value) => toggleTool(tool, 'read', value === true)}
                     />
-                    <code className="aui-mono min-w-0 flex-1 truncate text-ds-foreground">
-                      {tool}
-                    </code>
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <code className="aui-mono min-w-0 truncate text-ds-foreground">{tool}</code>
+                      {description ? (
+                        <span className="line-clamp-2 text-[0.6875rem] leading-snug text-ds-muted">
+                          {description}
+                        </span>
+                      ) : null}
+                    </div>
                   </label>
                 )
               })}
@@ -720,13 +952,13 @@ function PermissionsPanel({
             <div className="flex items-center gap-2">
               <Input
                 value={newReadTool}
-                disabled={busy}
+                disabled={busy || syncing}
                 onChange={(e) => {
                   setReadToolError(null)
                   setNewReadTool(e.target.value)
                 }}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !busy) {
+                  if (e.key === 'Enter' && !busy && !syncing) {
                     e.preventDefault()
                     handleAddCustomTool('read')
                   }
@@ -739,7 +971,7 @@ function PermissionsPanel({
                 variant="secondary"
                 size="sm"
                 type="button"
-                disabled={busy}
+                disabled={busy || syncing}
                 onClick={() => handleAddCustomTool('read')}
               >
                 <Plus className="size-3.5" aria-hidden="true" />
@@ -771,24 +1003,31 @@ function PermissionsPanel({
               {writeCatalog.map((tool, index) => {
                 const checked = selectedWrites.includes(tool)
                 const id = `${idPrefix}-write-${index}`
+                const description = toolDescriptions.get(tool)
                 return (
                   <label
                     key={tool}
                     htmlFor={id}
                     className={cn(
-                      'flex items-center gap-3 px-3 py-2.5 text-xs',
+                      'flex items-start gap-3 px-3 py-2.5 text-xs',
                       canEdit ? 'cursor-pointer hover:bg-ds-subtle' : 'opacity-85'
                     )}
                   >
                     <Checkbox
                       id={id}
                       checked={checked}
-                      disabled={!canEdit || busy}
+                      disabled={!canEdit || busy || syncing}
+                      className="mt-0.5"
                       onCheckedChange={(value) => toggleTool(tool, 'write', value === true)}
                     />
-                    <code className="aui-mono min-w-0 flex-1 truncate text-ds-foreground">
-                      {tool}
-                    </code>
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <code className="aui-mono min-w-0 truncate text-ds-foreground">{tool}</code>
+                      {description ? (
+                        <span className="line-clamp-2 text-[0.6875rem] leading-snug text-ds-muted">
+                          {description}
+                        </span>
+                      ) : null}
+                    </div>
                   </label>
                 )
               })}
@@ -803,13 +1042,13 @@ function PermissionsPanel({
             <div className="flex items-center gap-2">
               <Input
                 value={newWriteTool}
-                disabled={busy}
+                disabled={busy || syncing}
                 onChange={(e) => {
                   setWriteToolError(null)
                   setNewWriteTool(e.target.value)
                 }}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !busy) {
+                  if (e.key === 'Enter' && !busy && !syncing) {
                     e.preventDefault()
                     handleAddCustomTool('write')
                   }
@@ -822,7 +1061,7 @@ function PermissionsPanel({
                 variant="secondary"
                 size="sm"
                 type="button"
-                disabled={busy}
+                disabled={busy || syncing}
                 onClick={() => handleAddCustomTool('write')}
               >
                 <Plus className="size-3.5" aria-hidden="true" />
@@ -879,7 +1118,7 @@ function PermissionsPanel({
                   min={0.5}
                   max={120}
                   step={0.5}
-                  disabled={!canEdit || busy}
+                  disabled={!canEdit || busy || syncing}
                   value={timeoutSec}
                   onChange={(e) => {
                     onClearSavedNotice()
@@ -900,7 +1139,7 @@ function PermissionsPanel({
                   min={4}
                   max={2048}
                   step={4}
-                  disabled={!canEdit || busy}
+                  disabled={!canEdit || busy || syncing}
                   value={maxKib}
                   onChange={(e) => {
                     onClearSavedNotice()
@@ -930,7 +1169,7 @@ function PermissionsPanel({
             <Button
               variant="ink"
               size="sm"
-              disabled={!isDirty || busy || Boolean(limitsError)}
+              disabled={!isDirty || busy || syncing || Boolean(limitsError)}
               onClick={() => void handleSave()}
             >
               {busy ? 'Saving…' : 'Save permissions'}
@@ -1569,10 +1808,12 @@ function ConnectManageContent({
   granting,
   error,
   now,
+  renderIcon,
   onClose,
   onConnect,
   onConfigureInternal,
   onDisconnect,
+  onDiscoverTools,
   onSavePolicy,
   onRemoveServer,
   onGrantBot,
@@ -1590,7 +1831,11 @@ function ConnectManageContent({
 
   const headerContent = (
     <div className="flex items-start gap-3">
-      <ConnectConnectorIcon slug={connector.slug} category={connector.category} />
+      {renderIcon ? (
+        renderIcon(connector)
+      ) : (
+        <ConnectConnectorIcon slug={connector.slug} category={connector.category} />
+      )}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
           {inDialog ? (
@@ -1666,7 +1911,7 @@ function ConnectManageContent({
           className="min-h-0 flex-1 flex-col focus-visible:outline-none data-[state=active]:flex data-[state=inactive]:hidden"
         >
           <PermissionsPanel
-            key={serverRevKey}
+            key={`${serverRevKey}:${connectionsKey}`}
             connector={connector}
             busy={busy}
             savedNotice={savedNotice}
@@ -1674,6 +1919,7 @@ function ConnectManageContent({
             onSavedNotice={() => setSavedConnectorScope(connectorIdentity)}
             onConnect={onConnect}
             onConfigureInternal={onConfigureInternal}
+            onDiscoverTools={onDiscoverTools}
             onSavePolicy={onSavePolicy}
           />
         </TabsContent>

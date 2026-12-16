@@ -757,6 +757,7 @@ test('@archwayai/ui Connect catalog helpers derive lifecycle states, deduplicate
   const ledgerReplay = catalog.find((item) => item.slug === 'ledger-replay')!
   assert.equal(ledgerReplay.category, 'internal_service')
   assert.equal(ledgerReplay.shortDescription, 'Internal service at ledger-replay.example.com')
+  assert.equal(ledgerReplay.maxResponseBytes, 1_048_576)
 
   assert.deepEqual(helpers.countConnectCatalogBuckets(catalog), {
     all: 6,
@@ -1542,4 +1543,193 @@ test('@archwayai/ui ConnectManagePanel renders Permissions, Bot access, and Sett
   )
   assert.match(protoAuthModeHtml, />constructor</)
   assert.doesNotMatch(protoAuthModeHtml, /function Object/)
+
+  // Sync live tools bar appears ONLY when connected AND onDiscoverTools is provided.
+  const syncEnabledHtml = renderToStaticMarkup(
+    h(connect.ConnectManagePanel, {
+      ...baseHandlers,
+      connector: bySlug.get('notion')!,
+      activeTab: 'permissions',
+      onDiscoverTools: async () => null,
+    })
+  )
+  assert.match(syncEnabledHtml, /data-slot="connect-sync-tools-bar"/)
+  assert.match(syncEnabledHtml, /Sync live tools/)
+
+  const syncPreviewHtml = renderToStaticMarkup(
+    h(connect.ConnectManagePanel, {
+      ...baseHandlers,
+      connector: bySlug.get('figma')!,
+      activeTab: 'permissions',
+      onDiscoverTools: async () => null,
+    })
+  )
+  assert.doesNotMatch(syncPreviewHtml, /data-slot="connect-sync-tools-bar"/)
+
+  // Disabled connector hides Sync live tools even if a verified connection record is retained.
+  const disabledWithVerifiedConnHtml = renderToStaticMarkup(
+    h(connect.ConnectManagePanel, {
+      ...baseHandlers,
+      connector: {
+        ...bySlug.get('stripe')!,
+        connections: [
+          {
+            connectionId: 'conn_stripe_retained',
+            serverId: 'srv_stripe',
+            subject: 'ops@example.com',
+            revision: 1,
+            status: 'verified',
+          },
+        ],
+      },
+      activeTab: 'permissions',
+      onDiscoverTools: async () => null,
+    })
+  )
+  assert.doesNotMatch(disabledWithVerifiedConnHtml, /data-slot="connect-sync-tools-bar"/)
+
+  // Prototype-named tools (e.g. __proto__, toString, constructor) render cleanly without crashing.
+  const protoToolsHtml = renderToStaticMarkup(
+    h(connect.ConnectManagePanel, {
+      ...baseHandlers,
+      connector: {
+        ...bySlug.get('notion')!,
+        allowedReadTools: ['__proto__', 'toString', 'constructor', 'overlap_tool'],
+        allowedWriteTools: ['overlap_tool', 'valueOf'],
+      },
+      activeTab: 'permissions',
+    })
+  )
+  assert.match(protoToolsHtml, />__proto__</)
+  assert.match(protoToolsHtml, />toString</)
+  assert.match(protoToolsHtml, />valueOf</)
+  // Write classification wins over read on overlap (fail-closed): 3 reads selected, 2 writes selected.
+  assert.match(protoToolsHtml, /3 selected/)
+  assert.match(protoToolsHtml, /2 selected/)
+
+  const customIconPanelHtml = renderToStaticMarkup(
+    h(connect.ConnectManagePanel, {
+      ...baseHandlers,
+      connector: bySlug.get('notion')!,
+      activeTab: 'permissions',
+      renderIcon: (item: { readonly slug: string }) =>
+        h('span', { 'data-custom-icon': item.slug }, 'CUSTOM'),
+    })
+  )
+  assert.match(customIconPanelHtml, /data-custom-icon="notion"/)
+})
+
+test('@archwayai/ui Connect vendor brand icons resolve all Wave 1 presets, handle -mcp suffixes, and guard prototypes', async () => {
+  const helpers = await import('../dist/helpers.js')
+  const connect = await import('../dist/connect.js')
+
+  const wave1ExternalSlugs = [
+    'notion',
+    'sentry',
+    'stripe',
+    'vercel',
+    'linear-mcp',
+    'neon-mcp',
+    'klaviyo-mcp',
+    'posthog',
+    'granola',
+    'airtable',
+    'context7',
+    'amplitude',
+    'resend',
+    'zendesk',
+    'canva',
+    'ramp',
+    'exa',
+    'supabase',
+    'cloudflare',
+    'gorgias-mcp',
+    'intercom',
+    'mixpanel',
+    'datadog',
+    'paypal',
+    'square',
+    'webflow',
+    'zapier',
+    'attio',
+    'miro',
+  ]
+
+  for (const slug of wave1ExternalSlugs) {
+    const resolved = helpers.resolveConnectBrandIcon(slug)
+    assert.ok(resolved, `expected brand icon spec for ${slug}`)
+    assert.ok(
+      Boolean(resolved.path?.length) || Boolean(resolved.monogram?.length),
+      `expected path or monogram for ${slug}`
+    )
+  }
+
+  // Hyphenated and underscored aliases resolve cleanly.
+  assert.equal(helpers.resolveConnectBrandIcon('google-calendar')?.title, 'Google Calendar')
+  assert.equal(helpers.resolveConnectBrandIcon('google_calendar-mcp')?.title, 'Google Calendar')
+  assert.equal(helpers.resolveConnectBrandIcon('google-drive')?.title, 'Google Drive')
+
+  // Registry is frozen and every colored icon meets >= 3.0:1 graphical contrast on light (#FFFFFF) and dark (#1C1917).
+  assert.equal(Object.isFrozen(helpers.CONNECT_BRAND_ICONS), true)
+  const relLuminance = (hex: string): number => {
+    const n = Number.parseInt(hex.slice(1), 16)
+    const channels = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+      const s = v / 255
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4)
+    })
+    return 0.2126 * channels[0]! + 0.7152 * channels[1]! + 0.0722 * channels[2]!
+  }
+  const contrastRatio = (a: string, b: string): number => {
+    const la = relLuminance(a)
+    const lb = relLuminance(b)
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
+  }
+  for (const [slug, spec] of Object.entries(helpers.CONNECT_BRAND_ICONS)) {
+    if (spec.color) {
+      assert.ok(
+        contrastRatio(spec.color, '#FFFFFF') >= 3.0,
+        `expected ${slug} (${spec.color}) >= 3.0:1 contrast on light card`
+      )
+      assert.ok(
+        contrastRatio(spec.color, '#1C1917') >= 3.0,
+        `expected ${slug} (${spec.color}) >= 3.0:1 contrast on dark card`
+      )
+    }
+  }
+
+  // Prototype-key lookups fail closed.
+  assert.equal(helpers.resolveConnectBrandIcon('constructor'), undefined)
+  assert.equal(helpers.resolveConnectBrandIcon('__proto__'), undefined)
+  assert.equal(helpers.resolveConnectBrandIcon('toString'), undefined)
+
+  // SVG vector mark, -mcp suffix normalization, monogram mark, internal service, and MCP fallback.
+  const stripeIcon = renderToStaticMarkup(
+    h(connect.ConnectConnectorIcon, { slug: 'stripe', category: 'external_mcp' })
+  )
+  assert.match(stripeIcon, /data-icon-brand="stripe"/)
+  assert.match(stripeIcon, /<path fill="currentColor" d="/)
+  assert.match(stripeIcon, /#635BFF/)
+
+  const linearIcon = renderToStaticMarkup(
+    h(connect.ConnectConnectorIcon, { slug: 'linear-mcp', category: 'external_mcp' })
+  )
+  assert.match(linearIcon, /data-icon-brand="linear-mcp"/)
+  assert.match(linearIcon, /<path fill="currentColor" d="/)
+
+  const klaviyoIcon = renderToStaticMarkup(
+    h(connect.ConnectConnectorIcon, { slug: 'klaviyo-mcp', category: 'external_mcp' })
+  )
+  assert.match(klaviyoIcon, /data-icon-brand="klaviyo-mcp"/)
+  assert.match(klaviyoIcon, />Kl</)
+
+  const internalIcon = renderToStaticMarkup(
+    h(connect.ConnectConnectorIcon, { slug: 'archway-rust-service', category: 'internal_service' })
+  )
+  assert.match(internalIcon, /data-icon-brand="internal_service"/)
+
+  const fallbackIcon = renderToStaticMarkup(
+    h(connect.ConnectConnectorIcon, { slug: 'acme-custom-mcp', category: 'external_mcp' })
+  )
+  assert.match(fallbackIcon, /data-icon-brand="mcp"/)
+  assert.match(fallbackIcon, /<path fill="currentColor" d="/)
 })

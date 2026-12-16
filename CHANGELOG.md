@@ -4,6 +4,19 @@ All notable changes to `@archwayai/ui` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-16
+
+### Added
+
+- Local zero-network vendor brand icon registry (`CONNECT_BRAND_ICONS`, `resolveConnectBrandIcon`, `ConnectBrandIconSpec`) with 33 bundled Simple Icons (CC0-1.0) SVG paths, 12 clean monogram marks, automatic `-mcp` slug normalization, and official MCP fallback mark in `@archwayai/ui/connect`, `@archwayai/ui/helpers`, and `@archwayai/ui`.
+- Optional `renderIcon` prop across `<ConnectCatalogCard />`, `<ConnectCatalogGrid />`, `<ConnectManagePanel />`, and `<ConnectManageDrawer />` for host-supplied connector icons.
+- One-click **Sync live tools** workflow (`onDiscoverTools`, `ConnectDiscoveredTool`, `ConnectDiscoveredCatalog`) inside `<ConnectManagePanel />` and `<ConnectManageDrawer />`, surfacing live upstream tool names, descriptions, and fail-closed read vs governed-write suggestions for explicit operator save.
+
+### Changed
+
+- Updated `<ConnectConnectorIcon />` to render bundled vector brand marks and light/dark-safe brand tints instead of generic placeholder icons.
+- Raised fallback `DEFAULT_MAX_RESPONSE_BYTES` in `buildConnectCatalog` from `256 KiB` to `1024 KiB`.
+
 ## [0.4.0] - 2026-12-16
 
 ### Added
