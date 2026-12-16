@@ -14,16 +14,20 @@ import {
   Server,
   ShieldCheck,
 } from 'lucide-react'
+import type {
+  ConnectAuthMode,
+  ConnectCanaryPreset,
+  ConnectConnectionStatus,
+  ConnectServerStatus,
+  ConnectTrustClass,
+} from './connect-catalog.js'
 import { isSafeConnectHttpsUrl, normalizeSafeConnectUrl } from './helpers.js'
 import { cn } from './tokens.js'
 import { Badge, Button, type BadgeTone } from './ui.js'
 
+export * from './connect-catalog.js'
+export * from './connect-drawer.js'
 export { isSafeConnectHttpsUrl, normalizeSafeConnectUrl }
-
-export type ConnectTrustClass = 'external_oauth' | 'internal_service'
-export type ConnectAuthMode = 'oauth21_cimd' | 'oauth21_dcr' | 'oauth21_static' | 'service_hmac'
-export type ConnectServerStatus = 'active' | 'disabled' | 'revoked'
-export type ConnectConnectionStatus = 'verified' | 'reauth_required' | 'revoked' | 'not_connected'
 
 export interface ConnectConnectorSummary {
   readonly serverId: string
@@ -298,21 +302,6 @@ export function ConnectConnectorList({
       )}
     </section>
   )
-}
-
-export interface ConnectCanaryPreset {
-  readonly id: string
-  readonly slug: string
-  readonly displayName: string
-  readonly description: string
-  readonly endpointUrl: string
-  readonly trustClass: ConnectTrustClass
-  readonly authMode: ConnectAuthMode
-  readonly scopes?: readonly string[]
-  readonly allowedReadTools: readonly string[]
-  readonly allowedWriteTools: readonly string[]
-  readonly timeoutMs: number
-  readonly maxResponseBytes: number
 }
 
 export interface ConnectPresetPickerProps {
