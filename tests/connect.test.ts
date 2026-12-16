@@ -1205,8 +1205,26 @@ test('@archwayai/ui ConnectCatalogCard, ConnectCatalogGrid, ConnectConnectorIcon
     groupedGridHtml,
     /aria-pressed="false"[^>]*><span>Available<\/span><span[^>]*>2<\/span>/
   )
-  assert.match(groupedGridHtml, /External MCP/)
-  assert.match(groupedGridHtml, /Internal services/)
+  assert.match(groupedGridHtml, /data-slot="connect-category-pills"/)
+  assert.match(groupedGridHtml, /data-section-id="connected"/)
+  assert.match(groupedGridHtml, /Design &amp; Content/)
+  assert.match(groupedGridHtml, /Internal Services/)
+
+  const legacyGroupedGridHtml = renderToStaticMarkup(
+    h(connect.ConnectCatalogGrid, {
+      items: catalog,
+      filter: 'all',
+      onFilterChange: () => {},
+      searchQuery: '',
+      onSearchQueryChange: () => {},
+      groupByCategory: false,
+      onConnect: () => {},
+      onConfigureInternal: () => {},
+      onOpenDrawer: () => {},
+    })
+  )
+  assert.match(legacyGroupedGridHtml, /External MCP/)
+  assert.match(legacyGroupedGridHtml, /Internal services/)
 
   const filteredGridHtml = renderToStaticMarkup(
     h(connect.ConnectCatalogGrid, {
@@ -1469,9 +1487,9 @@ test('@archwayai/ui ConnectManagePanel renders Permissions, Bot access, and Sett
   assert.match(botAccessHtml, />Superseded</)
   assert.match(botAccessHtml, />Expired</)
   assert.match(botAccessHtml, /Expired Jan 1, 2026/)
-  assert.match(botAccessHtml, /aria-label="Revoke grant for ops-bot"/)
-  assert.match(botAccessHtml, /aria-label="Revoke grant for stale-bot"/)
-  assert.match(botAccessHtml, /aria-label="Revoke grant for expired-bot"/)
+  assert.match(botAccessHtml, /aria-label="Revoke grant for ops-bot on ops@example\.com"/)
+  assert.match(botAccessHtml, /aria-label="Revoke grant for stale-bot on ops@example\.com"/)
+  assert.match(botAccessHtml, /aria-label="Revoke grant for expired-bot on ops@example\.com"/)
   assert.match(botAccessHtml, /max-w-full break-all rounded bg-ds-subtle/)
   assert.match(botAccessHtml, /max-w-full break-all rounded-full border/)
   assert.match(botAccessHtml, /Connected account/)
@@ -1514,7 +1532,10 @@ test('@archwayai/ui ConnectManagePanel renders Permissions, Bot access, and Sett
       activeTab: 'settings',
     })
   )
-  assert.match(disabledSettingsHtml, /Re-enable this connector below to manage its connection\./)
+  assert.match(
+    disabledSettingsHtml,
+    /Re-enable this connector below to manage or reconnect its accounts\./
+  )
   assert.match(disabledSettingsHtml, /role="switch"[^>]*aria-checked="false"/)
   assert.doesNotMatch(disabledSettingsHtml, />Reconnect</)
   assert.doesNotMatch(disabledSettingsHtml, />Disconnect</)
@@ -1732,4 +1753,758 @@ test('@archwayai/ui Connect vendor brand icons resolve all Wave 1 presets, handl
   )
   assert.match(fallbackIcon, /data-icon-brand="mcp"/)
   assert.match(fallbackIcon, /<path fill="currentColor" d="/)
+})
+
+test('@archwayai/ui Wave 2 multi-account helpers, card counts, and Settings connected accounts render cleanly', async () => {
+  const helpers = await import('../dist/helpers.js')
+  const connect = await import('../dist/connect.js')
+
+  assert.equal(helpers.slugifyConnectAccountLabel('Magic Story Prod!'), 'magic-story-prod')
+  assert.equal(helpers.slugifyConnectAccountLabel('  --  '), 'default')
+  assert.equal(helpers.isValidConnectAccountSlug('magic-story-prod'), true)
+  assert.equal(helpers.isValidConnectAccountSlug('Bad_Slug'), false)
+  assert.equal(helpers.isValidConnectAccountSlug('a'), true)
+  assert.equal(helpers.isValidConnectAccountSlug('-leading'), false)
+
+  assert.equal(helpers.slugifyConnectProfileName('Growth Ops (Read-Only)'), 'growth-ops-read-only')
+  assert.equal(helpers.slugifyConnectProfileName('123 Ops'), 'ops')
+  assert.equal(helpers.slugifyConnectProfileName('a'), '')
+  assert.equal(helpers.isValidConnectProfileSlug('growth-ops-ro'), true)
+  assert.equal(helpers.isValidConnectProfileSlug('a'), false)
+  assert.equal(helpers.isValidConnectAliasPrefix('ms-prod'), true)
+  assert.equal(helpers.isValidConnectAliasPrefix('a'), false)
+  assert.equal(helpers.isValidConnectAliasPrefix('a'.repeat(33)), false)
+  assert.equal(helpers.isValidConnectAliasPrefix('ms__prod'), false)
+  assert.equal(helpers.isValidConnectAliasPrefix('ms_prod'), false)
+  assert.equal(helpers.isValidConnectAliasPrefix('connect'), false)
+  assert.equal(helpers.isValidConnectAliasPrefix('constructor'), true)
+  assert.equal(helpers.isValidConnectPrincipalId('mike@archwayai.com'), true)
+  assert.equal(helpers.isValidConnectPrincipalId(' mike@archwayai.com '), false)
+  assert.equal(helpers.isValidConnectPrincipalId('has spaces'), false)
+
+  assert.equal(
+    helpers.formatConnectAccountLabel({
+      accountLabel: 'Magic Story Prod',
+      accountSlug: 'magic-story-prod',
+      subject: 'mike@archwayai.com',
+    }),
+    'Magic Story Prod'
+  )
+  assert.equal(
+    helpers.formatConnectAccountLabel({
+      accountLabel: '',
+      accountSlug: 'magic-story-prod',
+      subject: 'mike@archwayai.com',
+    }),
+    'mike@archwayai.com'
+  )
+  assert.equal(
+    helpers.formatConnectAccountLabel({
+      accountLabel: '',
+      accountSlug: 'magic-story-prod',
+      subject: '',
+    }),
+    'magic-story-prod'
+  )
+  assert.equal(
+    helpers.formatConnectAccountLabel({
+      subject: 'mike@archwayai.com',
+    }),
+    'mike@archwayai.com'
+  )
+
+  const multiOverview = {
+    profile: 'archwayai',
+    servers: [
+      {
+        serverId: 'srv_klaviyo',
+        slug: 'klaviyo-mcp',
+        displayName: 'Klaviyo MCP',
+        endpointUrl: 'https://mcp.klaviyo.com/mcp',
+        trustClass: 'external_oauth' as const,
+        authMode: 'oauth21_cimd' as const,
+        status: 'active' as const,
+        revision: 2,
+        allowedReadTools: ['klaviyo_list_campaigns', 'klaviyo_get_metrics'],
+        allowedWriteTools: ['klaviyo_create_campaign'],
+        timeoutMs: 15_000,
+        maxResponseBytes: 262_144,
+      },
+    ],
+    connections: [
+      {
+        connectionId: 'conn_ms',
+        serverId: 'srv_klaviyo',
+        subject: 'mike@archwayai.com',
+        accountLabel: 'Magic Story Prod',
+        accountSlug: 'magic-story-prod',
+        connectedBy: 'mike@archwayai.com',
+        revision: 3,
+        status: 'verified' as const,
+      },
+      {
+        connectionId: 'conn_arch',
+        serverId: 'srv_klaviyo',
+        subject: 'mike@archwayai.com',
+        accountLabel: 'Archway Sandbox',
+        accountSlug: 'archway-sandbox',
+        connectedBy: 'mike@archwayai.com',
+        revision: 1,
+        status: 'verified' as const,
+      },
+      {
+        connectionId: 'conn_legacy',
+        serverId: 'srv_klaviyo',
+        subject: 'mike@archwayai.com',
+        accountLabel: 'Legacy Staging',
+        accountSlug: 'legacy-staging',
+        connectedBy: 'mike@archwayai.com',
+        revision: 2,
+        status: 'reauth_required' as const,
+      },
+    ],
+    grants: [],
+  }
+
+  const catalog = helpers.buildConnectCatalog({
+    presets: [],
+    servers: multiOverview.servers,
+    connections: multiOverview.connections,
+    grants: multiOverview.grants,
+  })
+  assert.equal(catalog.length, 1)
+  const klaviyo = catalog[0]!
+  assert.equal(klaviyo.state, 'connected')
+
+  // filterConnectCatalog searches accountLabel and accountSlug.
+  assert.equal(helpers.filterConnectCatalog(catalog, 'all', 'magic-story-prod').length, 1)
+  assert.equal(helpers.filterConnectCatalog(catalog, 'all', 'Archway Sandbox').length, 1)
+  assert.equal(helpers.filterConnectCatalog(catalog, 'all', 'nonexistent-account').length, 0)
+
+  // ConnectCatalogCard renders multi-account count + secondary reconnect warning badge.
+  const cardHtml = renderToStaticMarkup(
+    h(connect.ConnectCatalogCard, {
+      item: klaviyo,
+      onConnect: () => {},
+      onOpenDrawer: () => {},
+    })
+  )
+  assert.match(cardHtml, /Connected · 2 accounts/)
+  assert.match(cardHtml, /1 needs reconnect/)
+  assert.match(cardHtml, /Magic Story Prod, Archway Sandbox/)
+
+  // Settings tab shows Connected accounts list with Rename, Reconnect, Disconnect, and + Add account.
+  const settingsHtml = renderToStaticMarkup(
+    h(connect.ConnectManagePanel, {
+      profileId: 'archwayai',
+      connector: klaviyo,
+      activeTab: 'settings',
+      onTabChange: () => {},
+      botInstances: ['merlin'],
+      busy: false,
+      granting: false,
+      error: null,
+      onConnect: () => {},
+      onDisconnect: () => {},
+      onSavePolicy: () => true,
+      onRemoveServer: () => true,
+      onGrantBot: () => true,
+      onRevokeGrant: () => {},
+      onAddAccount: () => {},
+      onRenameConnection: () => true,
+      onReconnectConnection: () => {},
+      onDisconnectConnection: () => {},
+    })
+  )
+  assert.match(settingsHtml, /data-slot="connect-accounts-list"/)
+  assert.match(settingsHtml, /Magic Story Prod/)
+  assert.match(settingsHtml, /magic-story-prod/)
+  assert.match(settingsHtml, /Archway Sandbox/)
+  assert.match(settingsHtml, /Legacy Staging/)
+  assert.match(settingsHtml, /Add account/)
+  assert.match(settingsHtml, /Rename Magic Story Prod/)
+
+  // Bot access tab renders accountSlug alongside revision in multi-account selector.
+  const botAccessHtml = renderToStaticMarkup(
+    h(connect.ConnectManagePanel, {
+      profileId: 'archwayai',
+      connector: klaviyo,
+      activeTab: 'bot_access',
+      onTabChange: () => {},
+      botInstances: ['merlin'],
+      busy: false,
+      granting: false,
+      error: null,
+      onConnect: () => {},
+      onDisconnect: () => {},
+      onSavePolicy: () => true,
+      onRemoveServer: () => true,
+      onGrantBot: () => true,
+      onRevokeGrant: () => {},
+    })
+  )
+  assert.match(botAccessHtml, /Magic Story Prod \(magic-story-prod · rev 3\)/)
+  assert.match(botAccessHtml, /Archway Sandbox \(archway-sandbox · rev 1\)/)
+
+  // Permissions tab shows multi-account selector for live tool sync when onDiscoverTools is supplied
+  // and surfaces secondary reconnect warning in the header.
+  const permsHtml = renderToStaticMarkup(
+    h(connect.ConnectManagePanel, {
+      profileId: 'archwayai',
+      connector: klaviyo,
+      activeTab: 'permissions',
+      onTabChange: () => {},
+      botInstances: ['merlin'],
+      busy: false,
+      granting: false,
+      error: null,
+      onConnect: () => {},
+      onDisconnect: () => {},
+      onSavePolicy: () => true,
+      onRemoveServer: () => true,
+      onGrantBot: () => true,
+      onRevokeGrant: () => {},
+      onDiscoverTools: async () => null,
+    })
+  )
+  assert.match(permsHtml, /data-slot="connect-sync-tools-bar"/)
+  assert.match(permsHtml, /Account for live tool sync/)
+  assert.match(permsHtml, /Magic Story Prod \(magic-story-prod\)/)
+  assert.match(permsHtml, /1 needs reconnect/)
+
+  // Disabled connector with retained verified accounts hides Disconnect and renders Paused badge + guidance.
+  const disabledCatalog = helpers.buildConnectCatalog({
+    presets: [],
+    servers: [{ ...multiOverview.servers[0]!, status: 'disabled' as const }],
+    connections: multiOverview.connections,
+    grants: [],
+  })
+  const disabledKlaviyo = disabledCatalog[0]!
+  assert.equal(disabledKlaviyo.state, 'disabled')
+  const disabledSettingsHtml = renderToStaticMarkup(
+    h(connect.ConnectManagePanel, {
+      profileId: 'archwayai',
+      connector: disabledKlaviyo,
+      activeTab: 'settings',
+      onTabChange: () => {},
+      botInstances: ['merlin'],
+      busy: false,
+      granting: false,
+      error: null,
+      onConnect: () => {},
+      onDisconnect: () => {},
+      onSavePolicy: () => true,
+      onRemoveServer: () => true,
+      onGrantBot: () => true,
+      onRevokeGrant: () => {},
+      onDisconnectConnection: () => {},
+    })
+  )
+  assert.match(disabledSettingsHtml, /Re-enable this connector below/)
+  assert.match(disabledSettingsHtml, /Paused/)
+  assert.doesNotMatch(disabledSettingsHtml, /aria-label="Disconnect /)
+
+  // Card renders >2 account truncation (+1) and plural "2 need reconnect".
+  const largeMultiCatalog = helpers.buildConnectCatalog({
+    presets: [],
+    servers: multiOverview.servers,
+    connections: [
+      ...multiOverview.connections,
+      {
+        connectionId: 'conn_third',
+        serverId: 'srv_klaviyo',
+        subject: 'ops@archwayai.com',
+        accountLabel: 'Brand Three',
+        accountSlug: 'brand-three',
+        revision: 1,
+        status: 'verified' as const,
+      },
+      {
+        connectionId: 'conn_reauth_2',
+        serverId: 'srv_klaviyo',
+        subject: 'ops@archwayai.com',
+        accountLabel: 'Legacy Two',
+        accountSlug: 'legacy-two',
+        revision: 1,
+        status: 'reauth_required' as const,
+      },
+    ],
+    grants: [],
+  })
+  const largeCardHtml = renderToStaticMarkup(
+    h(connect.ConnectCatalogCard, { item: largeMultiCatalog[0]! })
+  )
+  assert.match(largeCardHtml, /Connected · 3 accounts/)
+  assert.match(largeCardHtml, /2 need reconnect/)
+  assert.match(largeCardHtml, /\+1/)
+})
+
+test('@archwayai/ui Wave 2 Connector Profiles list, panel, drawer, and Config-as-Code primitives render SSR-safely', async () => {
+  const helpers = await import('../dist/helpers.js')
+  const connect = await import('../dist/connect.js')
+  const now = '2026-12-16T20:00:00Z'
+
+  const sampleProfile = {
+    connectorProfileId: 'prof_1',
+    slug: 'growth-ops-ro',
+    displayName: 'Growth Ops Read-Only',
+    description: 'Read-only analytics across Klaviyo and Stripe.',
+    status: 'active' as const,
+    revision: 2,
+    bindings: [
+      {
+        bindingId: 'bind_1',
+        connectionId: 'conn_ms',
+        serverId: 'srv_klaviyo',
+        serverSlug: 'klaviyo-mcp',
+        accountLabel: 'Magic Story Prod',
+        accountSlug: 'magic-story-prod',
+        accessMode: 'read_only_all' as const,
+        allowedTools: [],
+        toolAliasPrefix: 'ms',
+        pinnedConnectionRevision: null,
+        connectionRevision: 3,
+      },
+      {
+        bindingId: 'bind_2',
+        connectionId: 'conn_stripe',
+        serverId: 'srv_stripe',
+        serverSlug: 'stripe',
+        accountLabel: 'Stripe Sandbox',
+        accountSlug: 'default',
+        accessMode: 'explicit' as const,
+        allowedTools: ['list_customers', 'create_coupon', 'removed_legacy_tool'],
+        toolAliasPrefix: null,
+        pinnedConnectionRevision: 1,
+        connectionRevision: 2,
+        connectionStatus: 'reauth_required' as const,
+      },
+    ],
+    assignments: [
+      {
+        assignmentId: 'asgn_1',
+        connectorProfileId: 'prof_1',
+        principalType: 'bot_instance' as const,
+        principalId: 'merlin',
+        revision: 1,
+        expiresAt: '2027-03-16T00:00:00Z',
+        revoked: false,
+      },
+      {
+        assignmentId: 'asgn_2',
+        connectorProfileId: 'prof_1',
+        principalType: 'org_role' as const,
+        principalId: 'growth_analyst',
+        revision: 1,
+        expiresAt: null,
+        revoked: false,
+      },
+      {
+        assignmentId: 'asgn_3',
+        connectorProfileId: 'prof_1',
+        principalType: 'org_user' as const,
+        principalId: 'expired@archwayai.com',
+        revision: 1,
+        expiresAt: '2026-01-01T00:00:00Z',
+        revoked: false,
+      },
+    ],
+  }
+
+  assert.equal(helpers.countStaleProfilePins(sampleProfile), 1)
+  assert.equal(helpers.isConnectProfileAssignmentExpired(sampleProfile.assignments[0]!, now), false)
+  assert.equal(helpers.isConnectProfileAssignmentExpired(sampleProfile.assignments[1]!, now), false)
+  assert.equal(helpers.isConnectProfileAssignmentExpired(sampleProfile.assignments[2]!, now), true)
+  const counts = helpers.countProfileAssignmentsByType(sampleProfile, now)
+  assert.deepEqual(counts, { bots: 1, users: 0, roles: 1, total: 2 })
+
+  const listHtml = renderToStaticMarkup(
+    h(connect.ConnectProfilesList, {
+      profiles: [sampleProfile],
+      searchQuery: '',
+      onSearchQueryChange: () => {},
+      filter: 'all',
+      onFilterChange: () => {},
+      now,
+      onCreateProfile: () => {},
+      onOpenConfigAsCode: () => {},
+      onSelectProfile: () => {},
+    })
+  )
+  assert.match(listHtml, /data-slot="connect-profiles-list"/)
+  assert.match(listHtml, /Growth Ops Read-Only/)
+  assert.match(listHtml, /growth-ops-ro/)
+  assert.match(listHtml, /1 stale pin/)
+  assert.match(listHtml, /Reconnect needed/)
+  assert.match(listHtml, /@ms/)
+  assert.match(listHtml, /1 bot/)
+  assert.match(listHtml, /1 role/)
+  assert.match(listHtml, /Config as Code/)
+
+  const availableConnections = [
+    {
+      connection: {
+        connectionId: 'conn_ms',
+        serverId: 'srv_klaviyo',
+        subject: 'mike@archwayai.com',
+        accountLabel: 'Magic Story Prod',
+        accountSlug: 'magic-story-prod',
+        revision: 3,
+        status: 'verified' as const,
+      },
+      server: {
+        serverId: 'srv_klaviyo',
+        slug: 'klaviyo-mcp',
+        displayName: 'Klaviyo MCP',
+        endpointUrl: 'https://mcp.klaviyo.com/mcp',
+        trustClass: 'external_oauth' as const,
+        authMode: 'oauth21_cimd' as const,
+        status: 'active' as const,
+        revision: 1,
+        allowedReadTools: ['klaviyo_list_campaigns'],
+        allowedWriteTools: ['klaviyo_create_campaign'],
+        timeoutMs: 15_000,
+        maxResponseBytes: 262_144,
+      },
+    },
+    {
+      connection: {
+        connectionId: 'conn_stripe',
+        serverId: 'srv_stripe',
+        subject: 'mike@archwayai.com',
+        accountLabel: 'Stripe Sandbox',
+        accountSlug: 'default',
+        revision: 2,
+        status: 'reauth_required' as const,
+      },
+      server: {
+        serverId: 'srv_stripe',
+        slug: 'stripe',
+        displayName: 'Stripe MCP',
+        endpointUrl: 'https://mcp.stripe.com',
+        trustClass: 'external_oauth' as const,
+        authMode: 'oauth21_dcr' as const,
+        status: 'active' as const,
+        revision: 1,
+        allowedReadTools: ['list_customers'],
+        allowedWriteTools: ['create_coupon'],
+        timeoutMs: 15_000,
+        maxResponseBytes: 262_144,
+      },
+    },
+  ]
+
+  // ConnectProfilePanel renders in create mode and edit mode (bindings + assignments tabs).
+  const createPanelHtml = renderToStaticMarkup(
+    h(connect.ConnectProfilePanel, {
+      profile: null,
+      activeTab: 'bindings',
+      onTabChange: () => {},
+      availableConnections,
+      botInstances: ['merlin'],
+      busy: false,
+      now,
+      onSaveProfile: () => true,
+    })
+  )
+  assert.match(createPanelHtml, /data-slot="connect-profile-panel"/)
+  assert.match(createPanelHtml, /New connector profile/)
+  assert.match(createPanelHtml, /Create profile/)
+
+  const editBindingsHtml = renderToStaticMarkup(
+    h(connect.ConnectProfilePanel, {
+      profile: sampleProfile,
+      activeTab: 'bindings',
+      onTabChange: () => {},
+      availableConnections,
+      botInstances: ['merlin'],
+      busy: false,
+      now,
+      onSaveProfile: () => true,
+      onRevokeProfile: () => true,
+    })
+  )
+  assert.match(editBindingsHtml, /Pinned to rev 1, live account is rev 2/)
+  assert.match(editBindingsHtml, /removed_legacy_tool/)
+  assert.match(editBindingsHtml, /removed from server/)
+  assert.match(editBindingsHtml, /Pinned to connection revision \(required for governed writes\)/)
+  assert.match(editBindingsHtml, /Account needs reconnect/)
+  assert.match(editBindingsHtml, /Revoke profile/)
+  assert.match(editBindingsHtml, /Assignments \(2\)/)
+
+  const editAssignmentsHtml = renderToStaticMarkup(
+    h(connect.ConnectProfilePanel, {
+      profile: sampleProfile,
+      activeTab: 'assignments',
+      onTabChange: () => {},
+      availableConnections,
+      botInstances: ['merlin'],
+      busy: false,
+      now,
+      onSaveProfile: () => true,
+      onAssignProfile: () => true,
+      onRevokeAssignment: () => {},
+    })
+  )
+  assert.match(editAssignmentsHtml, /merlin/)
+  assert.match(editAssignmentsHtml, /growth_analyst/)
+  assert.match(editAssignmentsHtml, /Expired/)
+
+  // ConnectProfileDrawer & ConnectProfilesConfigDialog render SSR-cleanly (empty portal HTML).
+  assert.equal(
+    renderToStaticMarkup(
+      h(connect.ConnectProfileDrawer, {
+        open: true,
+        onClose: () => {},
+        profile: sampleProfile,
+        activeTab: 'bindings',
+        onTabChange: () => {},
+        availableConnections,
+        botInstances: ['merlin'],
+        busy: false,
+        onSaveProfile: () => true,
+      })
+    ),
+    ''
+  )
+
+  const configPanelHtml = renderToStaticMarkup(
+    h(connect.ConnectProfilesConfigPanel, {
+      initialConfig: {
+        schemaVersion: 'archway.connect.profiles/v1',
+        profiles: [
+          {
+            slug: 'growth-ops-ro',
+            displayName: 'Growth Ops Read-Only',
+            description: 'Read-only',
+            status: 'active',
+            bindings: [],
+            assignments: [],
+          },
+        ],
+      },
+      busy: false,
+      onDiff: async () => null,
+      onApply: async () => null,
+    })
+  )
+  assert.match(configPanelHtml, /data-slot="connect-profiles-config-panel"/)
+  assert.match(configPanelHtml, /archway\.connect\.profiles\/v1/)
+  assert.match(configPanelHtml, /Preview diff/)
+  assert.match(configPanelHtml, /Apply manifest/)
+  assert.match(configPanelHtml, /Re-pin stale write connections to live revision/)
+
+  assert.equal(
+    renderToStaticMarkup(
+      h(connect.ConnectProfilesConfigDialog, {
+        open: true,
+        onClose: () => {},
+        initialConfig: null,
+        busy: false,
+        onDiff: async () => null,
+        onApply: async () => null,
+      })
+    ),
+    ''
+  )
+
+  // Verify root @archwayai/ui re-exports all Wave 2 primitives and domain-category helpers.
+  const rootPkg = await import('../dist/index.js')
+  assert.equal(typeof rootPkg.ConnectProfilesList, 'function')
+  assert.equal(typeof rootPkg.ConnectProfilePanel, 'function')
+  assert.equal(typeof rootPkg.ConnectProfileDrawer, 'function')
+  assert.equal(typeof rootPkg.ConnectProfilesConfigPanel, 'function')
+  assert.equal(typeof rootPkg.ConnectProfilesConfigDialog, 'function')
+  assert.equal(typeof rootPkg.resolveConnectDomainCategory, 'function')
+  assert.equal(typeof rootPkg.countConnectDomainCategories, 'function')
+  assert.ok(Array.isArray(rootPkg.CONNECT_DOMAIN_CATEGORIES))
+})
+
+test('@archwayai/ui Wave 2 connector domain categories, category pills, and multi-token keyword search work cleanly', async () => {
+  const helpers = await import('../dist/helpers.js')
+  const connect = await import('../dist/connect.js')
+
+  assert.equal(
+    helpers.resolveConnectDomainCategory('stripe', 'external_oauth'),
+    'commerce_payments'
+  )
+  assert.equal(
+    helpers.resolveConnectDomainCategory('klaviyo-mcp', 'external_oauth'),
+    'marketing_crm'
+  )
+  assert.equal(helpers.resolveConnectDomainCategory('neon-mcp', 'external_oauth'), 'analytics_data')
+  assert.equal(helpers.resolveConnectDomainCategory('gorgias-mcp', 'external_oauth'), 'support_cx')
+  assert.equal(
+    helpers.resolveConnectDomainCategory('sentry', 'external_oauth'),
+    'engineering_cloud'
+  )
+  assert.equal(helpers.resolveConnectDomainCategory('notion', 'external_oauth'), 'knowledge_docs')
+  assert.equal(helpers.resolveConnectDomainCategory('canva', 'external_oauth'), 'design_content')
+  assert.equal(helpers.resolveConnectDomainCategory('exa', 'external_oauth'), 'automation_research')
+  assert.equal(
+    helpers.resolveConnectDomainCategory('archway-rust-service', 'internal_service'),
+    'internal'
+  )
+  assert.equal(helpers.resolveConnectDomainCategory('custom-acme', 'external_oauth'), 'other')
+  assert.equal(
+    helpers.resolveConnectDomainCategory('custom-acme', 'external_oauth', 'commerce_payments'),
+    'commerce_payments'
+  )
+
+  const catalog = helpers.buildConnectCatalog({
+    presets: [
+      {
+        id: 'stripe',
+        slug: 'stripe',
+        displayName: 'Stripe MCP',
+        description: 'Inspect accounts, balances, and invoices.',
+        endpointUrl: 'https://mcp.stripe.com',
+        trustClass: 'external_oauth' as const,
+        authMode: 'oauth21_dcr' as const,
+        allowedReadTools: ['list_customers'],
+        allowedWriteTools: [],
+        timeoutMs: 15_000,
+        maxResponseBytes: 1_048_576,
+      },
+      {
+        id: 'klaviyo-mcp',
+        slug: 'klaviyo-mcp',
+        displayName: 'Klaviyo MCP',
+        description: 'Inspect campaigns, flows, and segments.',
+        endpointUrl: 'https://mcp.klaviyo.com/mcp',
+        trustClass: 'external_oauth' as const,
+        authMode: 'oauth21_cimd' as const,
+        allowedReadTools: [],
+        allowedWriteTools: [],
+        timeoutMs: 15_000,
+        maxResponseBytes: 1_048_576,
+      },
+      {
+        id: 'neon-mcp',
+        slug: 'neon-mcp',
+        displayName: 'Neon MCP',
+        description: 'Inspect Neon Postgres projects and branches.',
+        endpointUrl: 'https://mcp.neon.tech/mcp',
+        trustClass: 'external_oauth' as const,
+        authMode: 'oauth21_cimd' as const,
+        allowedReadTools: [],
+        allowedWriteTools: [],
+        timeoutMs: 15_000,
+        maxResponseBytes: 1_048_576,
+      },
+      {
+        id: 'archway-rust-service',
+        slug: 'archway-rust-service',
+        displayName: 'Archway Rust rmcp Service',
+        description: 'First-party internal Archway Rust rmcp service.',
+        endpointUrl: '',
+        trustClass: 'internal_service' as const,
+        authMode: 'service_hmac' as const,
+        allowedReadTools: [],
+        allowedWriteTools: [],
+        timeoutMs: 15_000,
+        maxResponseBytes: 1_048_576,
+      },
+    ],
+    servers: [
+      {
+        serverId: 'srv_stripe',
+        slug: 'stripe',
+        displayName: 'Stripe MCP',
+        endpointUrl: 'https://mcp.stripe.com',
+        trustClass: 'external_oauth' as const,
+        authMode: 'oauth21_dcr' as const,
+        status: 'active' as const,
+        revision: 1,
+        allowedReadTools: ['list_customers'],
+        allowedWriteTools: [],
+      },
+    ],
+    connections: [
+      {
+        connectionId: 'conn_stripe',
+        serverId: 'srv_stripe',
+        subject: 'mike@archwayai.com',
+        accountLabel: 'Archway Stripe',
+        accountSlug: 'default',
+        revision: 1,
+        status: 'verified' as const,
+      },
+    ],
+    grants: [],
+  })
+
+  const catCounts = helpers.countConnectDomainCategories(catalog)
+  assert.deepEqual(
+    catCounts.map((c) => [c.category, c.count]),
+    [
+      ['commerce_payments', 1],
+      ['marketing_crm', 1],
+      ['analytics_data', 1],
+      ['internal', 1],
+    ]
+  )
+
+  // Multi-token keyword + category filtering.
+  assert.equal(helpers.filterConnectCatalog(catalog, 'all', 'email marketing').length, 1)
+  assert.equal(
+    helpers.filterConnectCatalog(catalog, 'all', 'email marketing')[0]?.slug,
+    'klaviyo-mcp'
+  )
+  assert.equal(helpers.filterConnectCatalog(catalog, 'all', 'postgres sql').length, 1)
+  assert.equal(helpers.filterConnectCatalog(catalog, 'all', 'postgres sql')[0]?.slug, 'neon-mcp')
+  assert.equal(helpers.filterConnectCatalog(catalog, 'all', '', 'analytics_data').length, 1)
+  assert.equal(
+    helpers.filterConnectCatalog(catalog, 'all', '', 'analytics_data')[0]?.slug,
+    'neon-mcp'
+  )
+
+  // Grid renders category pills, Connected pinned top section, and category-grouped available sections.
+  const gridHtml = renderToStaticMarkup(
+    h(connect.ConnectCatalogGrid, {
+      items: catalog,
+      filter: 'all',
+      onFilterChange: () => {},
+      searchQuery: '',
+      onSearchQueryChange: () => {},
+    })
+  )
+  assert.match(gridHtml, /data-slot="connect-category-pills"/)
+  assert.match(gridHtml, /All categories/)
+  assert.match(gridHtml, /Commerce &amp; Payments/)
+  assert.match(gridHtml, /Marketing &amp; CRM/)
+  assert.match(gridHtml, /Analytics &amp; Data/)
+  assert.match(gridHtml, /Internal Services/)
+  assert.match(gridHtml, /data-section-id="connected"/)
+  assert.match(gridHtml, /data-section-id="marketing_crm"/)
+  assert.match(gridHtml, /data-section-id="analytics_data"/)
+
+  // Search query shows Clear search button and filters down to matching cards.
+  const searchGridHtml = renderToStaticMarkup(
+    h(connect.ConnectCatalogGrid, {
+      items: catalog,
+      filter: 'all',
+      onFilterChange: () => {},
+      searchQuery: 'postgres',
+      onSearchQueryChange: () => {},
+    })
+  )
+  assert.match(searchGridHtml, /aria-label="Clear search"/)
+  assert.match(searchGridHtml, /Neon MCP/)
+  assert.doesNotMatch(searchGridHtml, /Klaviyo MCP/)
+
+  // Selected category filters to that category cleanly.
+  const filteredCategoryHtml = renderToStaticMarkup(
+    h(connect.ConnectCatalogGrid, {
+      items: catalog,
+      filter: 'all',
+      onFilterChange: () => {},
+      searchQuery: '',
+      onSearchQueryChange: () => {},
+      selectedCategory: 'marketing_crm',
+      onCategoryChange: () => {},
+    })
+  )
+  assert.match(filteredCategoryHtml, /Klaviyo MCP/)
+  assert.doesNotMatch(filteredCategoryHtml, /Neon MCP/)
 })

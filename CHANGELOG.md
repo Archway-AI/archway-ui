@@ -4,6 +4,22 @@ All notable changes to `@archwayai/ui` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-16
+
+### Added
+
+- Connector catalog domain categories, category filter pills, and richer multi-token search across `@archwayai/ui/connect`, `@archwayai/ui/helpers`, and `@archwayai/ui`:
+  - Added `ConnectDomainCategory`, `ConnectDomainCategoryFilter`, `CONNECT_DOMAIN_CATEGORIES`, `getConnectDomainCategoryMeta`, `resolveConnectDomainCategory`, and `countConnectDomainCategories`, plus optional `domainCategory` and `tags` metadata on `ConnectCanaryPreset` and `ConnectServerRecord`.
+  - Updated `filterConnectCatalog` with an optional 4th `domainCategory` parameter and multi-token search matching names, slugs, descriptions, category labels, use-case keywords, account labels/slugs/upstream IDs, and tools.
+  - Updated `<ConnectCatalogGrid />` with category filter pills (`selectedCategory`, `onCategoryChange`), Connected-first + domain-category grouped sections (`groupByCategory`, default `true`), and a search clear button.
+- Multi-account federated connection support across `@archwayai/ui/connect`, `@archwayai/ui/helpers`, and `@archwayai/ui`:
+  - Extended `ConnectConnectionRecord` with optional `accountLabel`, `accountSlug`, `upstreamAccountId`, and `connectedBy`, and added pure helpers `formatConnectAccountLabel`, `slugifyConnectAccountLabel`, and `isValidConnectAccountSlug`.
+  - Updated `<ConnectCatalogCard />` to display `Connected · N accounts`, secondary reconnect warning badges, and multi-account summaries, and updated `<ConnectManageContent />` header to surface secondary reconnect warnings.
+  - Added **Connected accounts** management inside `<ConnectManagePanel />` and `<ConnectManageDrawer />` (Settings tab inline rename with optimistic `expectedRevision`, per-account reconnect/disconnect, `+ Add account` inline form with live slug preview, and multi-account selector for **Sync live tools** and **Grant bot access**) via optional backward-compatible callbacks (`onAddAccount`, `onRenameConnection`, `onReconnectConnection`, `onDisconnectConnection`).
+- Reusable Connector Profiles and Config-as-Code UI primitives exported from `@archwayai/ui/connect` and `@archwayai/ui` (plus pure types and helpers from `@archwayai/ui/helpers`):
+  - Components: `<ConnectProfilesList />`, `<ConnectProfilePanel />`, `<ConnectProfileDrawer />`, `<ConnectProfilesConfigPanel />`, and `<ConnectProfilesConfigDialog />` (including fresh-diff + 2-step danger confirmation for `prune`/`repinConnections`, optimistic `expectedConnectionRevision` pin fencing, orphaned-tool recovery pills, and degraded binding status alerts).
+  - Types & helpers: `ConnectProfileRecord`, `ConnectProfileBindingRecord`, `ConnectProfileAssignmentRecord`, `ConnectProfileUpsertInput`, `ConnectProfileAssignInput`, `ConnectProfilesConfig`, `ConnectProfilesDiff`, `slugifyConnectProfileName`, `isValidConnectProfileSlug`, `isValidConnectAliasPrefix`, `isValidConnectPrincipalId`, `isConnectProfileAssignmentExpired`, `countStaleProfilePins`, and `countProfileAssignmentsByType`.
+
 ## [0.5.0] - 2026-12-16
 
 ### Added

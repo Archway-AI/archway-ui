@@ -6,26 +6,37 @@ import {
   ChevronRight,
   Link2,
   MoreHorizontal,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
   Server,
   ShieldAlert,
   Trash2,
+  X,
 } from 'lucide-react'
 import {
+  CONNECT_DOMAIN_CATEGORIES,
   countConnectCatalogBuckets,
+  countConnectDomainCategories,
   filterConnectCatalog,
+  formatConnectAccountLabel,
   formatConnectShortDate,
+  getConnectDomainCategoryMeta,
   isConnectGrantExpired,
+  isValidConnectAccountSlug,
   isValidConnectToolName,
+  slugifyConnectAccountLabel,
   validateConnectPolicyLimits,
   type ConnectAuthMode,
   type ConnectCatalogCategory,
   type ConnectCatalogFilter,
   type ConnectCatalogItem,
   type ConnectCatalogState,
+  type ConnectConnectionRecord,
   type ConnectDiscoveredCatalog,
+  type ConnectDomainCategory,
+  type ConnectDomainCategoryFilter,
   type ConnectGrantRecord,
 } from './connect-catalog.js'
 import { CONNECT_BRAND_ICONS, resolveConnectBrandIcon } from './connect-icons.js'
@@ -68,6 +79,17 @@ export interface ConnectCreateGrantInput {
   readonly expiresAt: string
 }
 
+export interface ConnectAddAccountInput {
+  readonly accountLabel: string
+  readonly accountSlug?: string
+}
+
+export interface ConnectRenameConnectionInput {
+  readonly accountLabel: string
+  readonly upstreamAccountId?: string | null
+  readonly expectedRevision?: number
+}
+
 export interface ConnectConnectorIconProps {
   readonly slug: string
   readonly category: ConnectCatalogCategory
@@ -90,12 +112,16 @@ export interface ConnectCatalogGridProps {
   readonly onFilterChange: (filter: ConnectCatalogFilter) => void
   readonly searchQuery: string
   readonly onSearchQueryChange: (query: string) => void
+  readonly selectedCategory?: ConnectDomainCategoryFilter
+  readonly onCategoryChange?: (category: ConnectDomainCategoryFilter) => void
+  readonly groupByCategory?: boolean
   readonly busyKey?: string | null
   readonly renderIcon?: (item: ConnectCatalogItem) => ReactNode
   readonly onConnect?: (item: ConnectCatalogItem) => void | Promise<void>
   readonly onConfigureInternal?: (item: ConnectCatalogItem) => void | Promise<void>
   readonly onOpenDrawer?: (item: ConnectCatalogItem, tab: ConnectDrawerTab) => void
   readonly searchPlaceholder?: string
+  readonly connectedHeading?: string
   readonly externalHeading?: string
   readonly internalHeading?: string
   readonly className?: string
@@ -115,6 +141,23 @@ export interface ConnectManagePanelProps {
   readonly renderIcon?: (item: ConnectCatalogItem) => ReactNode
   readonly onClose?: () => void
   readonly onConnect: (connector: ConnectCatalogItem) => void | Promise<void>
+  readonly onAddAccount?: (
+    connector: ConnectCatalogItem,
+    input: ConnectAddAccountInput
+  ) => boolean | void | Promise<boolean | void>
+  readonly onRenameConnection?: (
+    connector: ConnectCatalogItem,
+    connection: ConnectConnectionRecord,
+    input: ConnectRenameConnectionInput
+  ) => boolean | Promise<boolean>
+  readonly onReconnectConnection?: (
+    connector: ConnectCatalogItem,
+    connection: ConnectConnectionRecord
+  ) => void | Promise<void>
+  readonly onDisconnectConnection?: (
+    connector: ConnectCatalogItem,
+    connection: ConnectConnectionRecord
+  ) => void | Promise<void>
   readonly onConfigureInternal?: (connector: ConnectCatalogItem) => void | Promise<void>
   readonly onDisconnect: (connector: ConnectCatalogItem) => void | Promise<void>
   readonly onDiscoverTools?: (
@@ -270,13 +313,25 @@ export function ConnectCatalogCard({
   className,
 }: ConnectCatalogCardProps) {
   const isInternalTemplate = isInternalServiceTemplate(item) && Boolean(onConfigureInternal)
-  const connectedSubject = item.state === 'connected' ? item.connection?.subject : null
+  const verifiedConnections = item.connections.filter((c) => c.status === 'verified')
+  const reauthCount = item.connections.filter((c) => c.status === 'reauth_required').length
+  const connectedLabelSummary =
+    verifiedConnections.length > 1
+      ? verifiedConnections
+          .slice(0, 2)
+          .map((c) => formatConnectAccountLabel(c))
+          .join(', ') +
+        (verifiedConnections.length > 2 ? ` +${verifiedConnections.length - 2}` : '')
+      : item.state === 'connected' && item.connection
+        ? formatConnectAccountLabel(item.connection)
+        : null
 
   return (
     <article
       data-slot="connect-catalog-card"
       data-connector-slug={item.slug}
       data-connector-state={item.state}
+      data-connector-domain-category={item.domainCategory}
       className={cn(
         'flex flex-col gap-3 rounded-ds-md border border-ds-line bg-ds-card px-4 py-3.5 transition-colors hover:border-ds-line-strong sm:flex-row sm:items-center sm:justify-between',
         className
@@ -297,7 +352,9 @@ export function ConnectCatalogCard({
             {item.state === 'connected' ? (
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ds-success">
                 <span className="size-1.5 rounded-full bg-ds-success" aria-hidden="true" />
-                Connected
+                {verifiedConnections.length > 1
+                  ? `Connected · ${verifiedConnections.length} accounts`
+                  : 'Connected'}
               </span>
             ) : item.state === 'reauth_required' ? (
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ds-warning">
@@ -312,16 +369,23 @@ export function ConnectCatalogCard({
             ) : item.state === 'disabled' ? (
               <Badge tone="neutral">Disabled</Badge>
             ) : null}
+            {item.state === 'connected' && reauthCount > 0 ? (
+              <Badge tone="warn">
+                {reauthCount} {reauthCount === 1 ? 'needs reconnect' : 'need reconnect'}
+              </Badge>
+            ) : null}
           </div>
 
           <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-ds-muted">
             {item.shortDescription}
           </p>
 
-          {item.state === 'connected' && (connectedSubject || item.activeGrantCount > 0) ? (
+          {item.state === 'connected' && (connectedLabelSummary || item.activeGrantCount > 0) ? (
             <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[0.6875rem] text-ds-dim">
-              {connectedSubject ? <span className="truncate">{connectedSubject}</span> : null}
-              {connectedSubject && item.activeGrantCount > 0 ? (
+              {connectedLabelSummary ? (
+                <span className="truncate">{connectedLabelSummary}</span>
+              ) : null}
+              {connectedLabelSummary && item.activeGrantCount > 0 ? (
                 <span aria-hidden="true">·</span>
               ) : null}
               {item.activeGrantCount > 0 ? (
@@ -413,22 +477,75 @@ export function ConnectCatalogGrid({
   onFilterChange,
   searchQuery,
   onSearchQueryChange,
+  selectedCategory,
+  onCategoryChange,
+  groupByCategory = true,
   busyKey,
   renderIcon,
   onConnect,
   onConfigureInternal,
   onOpenDrawer,
-  searchPlaceholder = 'Search connectors…',
+  searchPlaceholder = 'Search connectors, categories, accounts, or tools…',
+  connectedHeading = 'Connected',
   externalHeading = 'External MCP',
   internalHeading = 'Internal services',
   className,
 }: ConnectCatalogGridProps) {
+  const [internalCategory, setInternalCategory] = useState<ConnectDomainCategoryFilter>('all')
+  const isControlledCategory = selectedCategory !== undefined
   const counts = useMemo(() => countConnectCatalogBuckets(items), [items])
-  const filtered = useMemo(
-    () => filterConnectCatalog(items, filter, searchQuery),
-    [items, filter, searchQuery]
+  const statusFiltered = useMemo(() => filterConnectCatalog(items, filter, ''), [items, filter])
+  const categoryCounts = useMemo(
+    () => countConnectDomainCategories(statusFiltered),
+    [statusFiltered]
   )
-  const showGrouped = filter === 'all' && searchQuery.trim() === ''
+  const activeCategory: ConnectDomainCategoryFilter = isControlledCategory
+    ? selectedCategory
+    : internalCategory === 'all' || categoryCounts.some((c) => c.category === internalCategory)
+      ? internalCategory
+      : 'all'
+  const handleCategoryChange = (next: ConnectDomainCategoryFilter) => {
+    if (onCategoryChange) {
+      onCategoryChange(next)
+    } else {
+      setInternalCategory(next)
+    }
+  }
+  const filtered = useMemo(
+    () => filterConnectCatalog(items, filter, searchQuery, activeCategory),
+    [items, filter, searchQuery, activeCategory]
+  )
+  const hasSearch = searchQuery.trim() !== ''
+  const showCategoryPills = categoryCounts.length > 1 || activeCategory !== 'all'
+  const showLegacyGrouped =
+    !groupByCategory && filter === 'all' && !hasSearch && activeCategory === 'all'
+  const showDomainGrouped = groupByCategory && !hasSearch && activeCategory === 'all'
+
+  const pinnedConnectedItems = useMemo(
+    () =>
+      filter === 'all'
+        ? filtered.filter((item) => item.state === 'connected' || item.state === 'reauth_required')
+        : [],
+    [filtered, filter]
+  )
+
+  const domainGroups = useMemo(() => {
+    const source =
+      filter === 'all'
+        ? filtered.filter((item) => item.state !== 'connected' && item.state !== 'reauth_required')
+        : filtered
+    const grouped = new Map<ConnectDomainCategory, ConnectCatalogItem[]>()
+    for (const item of source) {
+      const list = grouped.get(item.domainCategory)
+      if (list) list.push(item)
+      else grouped.set(item.domainCategory, [item])
+    }
+    return CONNECT_DOMAIN_CATEGORIES.flatMap((meta) => {
+      const list = grouped.get(meta.id)
+      return list && list.length > 0 ? [{ meta, items: list }] : []
+    })
+  }, [filtered, filter])
+
   const externalItems = useMemo(
     () => filtered.filter((item) => item.category === 'external_mcp'),
     [filtered]
@@ -467,49 +584,111 @@ export function ConnectCatalogGrid({
   }
 
   return (
-    <div data-slot="connect-catalog-grid" className={cn('flex flex-col gap-6', className)}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="relative min-w-56 flex-1 sm:max-w-xs">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ds-dim"
-            aria-hidden="true"
-          />
-          <Input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => onSearchQueryChange(e.target.value)}
-            placeholder={searchPlaceholder}
-            aria-label="Search connectors"
-            className="h-9 border-ds-line bg-ds-card pl-9 text-sm"
-          />
+    <div data-slot="connect-catalog-grid" className={cn('flex flex-col gap-5', className)}>
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="relative min-w-56 flex-1 sm:max-w-sm">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ds-dim"
+              aria-hidden="true"
+            />
+            <Input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => onSearchQueryChange(e.target.value)}
+              placeholder={searchPlaceholder}
+              aria-label="Search connectors"
+              className={cn(
+                'h-9 border-ds-line bg-ds-card pl-9 text-sm [&::-webkit-search-cancel-button]:appearance-none',
+                hasSearch && 'pr-8'
+              )}
+            />
+            {hasSearch ? (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => onSearchQueryChange('')}
+                className="absolute top-1/2 right-2 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded text-ds-dim transition-colors hover:bg-ds-subtle hover:text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-foreground"
+              >
+                <X className="size-3.5" aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
+
+          <div
+            role="group"
+            aria-label="Filter connectors"
+            className="inline-flex items-center gap-0.5 rounded-ds-sm border border-ds-line bg-ds-rail p-1"
+          >
+            {filterTabs.map((tab) => {
+              const active = filter === tab.id
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onFilterChange(tab.id)}
+                  className={cn(
+                    'aui-num inline-flex h-7 items-center gap-1.5 rounded-[5px] px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-foreground',
+                    active
+                      ? 'bg-ds-card text-ds-foreground shadow-xs'
+                      : 'text-ds-muted hover:text-ds-foreground'
+                  )}
+                >
+                  <span>{tab.label}</span>
+                  <span className="text-ds-dim">{tab.count}</span>
+                </button>
+              )
+            })}
+          </div>
         </div>
 
-        <div
-          role="group"
-          aria-label="Filter connectors"
-          className="inline-flex items-center gap-0.5 rounded-ds-sm border border-ds-line bg-ds-rail p-1"
-        >
-          {filterTabs.map((tab) => {
-            const active = filter === tab.id
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onFilterChange(tab.id)}
-                className={cn(
-                  'aui-num inline-flex h-7 items-center gap-1.5 rounded-[5px] px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-foreground',
-                  active
-                    ? 'bg-ds-card text-ds-foreground shadow-xs'
-                    : 'text-ds-muted hover:text-ds-foreground'
-                )}
-              >
-                <span>{tab.label}</span>
-                <span className="text-ds-dim">{tab.count}</span>
-              </button>
-            )
-          })}
-        </div>
+        {showCategoryPills ? (
+          <div
+            data-slot="connect-category-pills"
+            role="group"
+            aria-label="Filter by category"
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            <button
+              type="button"
+              aria-pressed={activeCategory === 'all'}
+              onClick={() => handleCategoryChange('all')}
+              className={cn(
+                'aui-num inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-foreground',
+                activeCategory === 'all'
+                  ? 'border-ds-foreground bg-ds-foreground text-ds-card'
+                  : 'border-ds-line bg-ds-card text-ds-muted hover:border-ds-line-strong hover:text-ds-foreground'
+              )}
+            >
+              <span>All categories</span>
+              <span className={activeCategory === 'all' ? 'opacity-75' : 'text-ds-dim'}>
+                {statusFiltered.length}
+              </span>
+            </button>
+            {categoryCounts.map((entry) => {
+              const active = activeCategory === entry.category
+              return (
+                <button
+                  key={entry.category}
+                  type="button"
+                  data-category-pill={entry.category}
+                  aria-pressed={active}
+                  onClick={() => handleCategoryChange(active ? 'all' : entry.category)}
+                  className={cn(
+                    'aui-num inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-foreground',
+                    active
+                      ? 'border-ds-foreground bg-ds-foreground text-ds-card'
+                      : 'border-ds-line bg-ds-card text-ds-muted hover:border-ds-line-strong hover:text-ds-foreground'
+                  )}
+                >
+                  <span>{entry.label}</span>
+                  <span className={active ? 'opacity-75' : 'text-ds-dim'}>{entry.count}</span>
+                </button>
+              )
+            })}
+          </div>
+        ) : null}
       </div>
 
       {filtered.length === 0 ? (
@@ -519,13 +698,15 @@ export function ConnectCatalogGrid({
         >
           <p className="text-sm font-medium text-ds-foreground">No matching connectors</p>
           <p className="text-xs text-ds-muted">
-            {searchQuery.trim()
-              ? 'Try another search term or switch back to all connectors.'
-              : filter === 'connected'
-                ? 'Connect a service from Available to see it here.'
-                : 'No connectors available in this view.'}
+            {hasSearch
+              ? 'Try another search term, category, or switch back to all connectors.'
+              : activeCategory !== 'all'
+                ? `No connectors in ${getConnectDomainCategoryMeta(activeCategory).label} for this view.`
+                : filter === 'connected'
+                  ? 'Connect a service from Available to see it here.'
+                  : 'No connectors available in this view.'}
           </p>
-          {filter !== 'all' || searchQuery.trim() !== '' ? (
+          {filter !== 'all' || hasSearch || activeCategory !== 'all' ? (
             <Button
               variant="secondary"
               size="sm"
@@ -533,13 +714,57 @@ export function ConnectCatalogGrid({
               onClick={() => {
                 onFilterChange('all')
                 onSearchQueryChange('')
+                handleCategoryChange('all')
               }}
             >
               Show all connectors
             </Button>
           ) : null}
         </div>
-      ) : showGrouped ? (
+      ) : showDomainGrouped ? (
+        <div className="flex flex-col gap-6">
+          {pinnedConnectedItems.length > 0 ? (
+            <section
+              data-slot="connect-catalog-section"
+              data-section-id="connected"
+              aria-label={connectedHeading}
+              className="flex flex-col gap-2.5"
+            >
+              <div className="flex items-center gap-2">
+                <h2 className="text-xs font-semibold tracking-wide text-ds-muted uppercase">
+                  {connectedHeading}
+                </h2>
+                <span className="aui-num text-[0.6875rem] text-ds-dim">
+                  {pinnedConnectedItems.length}
+                </span>
+              </div>
+              {renderCards(pinnedConnectedItems)}
+            </section>
+          ) : null}
+
+          {domainGroups.length > 1 || (filter === 'all' && pinnedConnectedItems.length > 0)
+            ? domainGroups.map(({ meta, items: groupItems }) => (
+                <section
+                  key={meta.id}
+                  data-slot="connect-catalog-section"
+                  data-section-id={meta.id}
+                  aria-label={meta.label}
+                  className="flex flex-col gap-2.5"
+                >
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-xs font-semibold tracking-wide text-ds-muted uppercase">
+                      {meta.label}
+                    </h2>
+                    <span className="aui-num text-[0.6875rem] text-ds-dim">
+                      {groupItems.length}
+                    </span>
+                  </div>
+                  {renderCards(groupItems)}
+                </section>
+              ))
+            : renderCards(filtered)}
+        </div>
+      ) : showLegacyGrouped ? (
         <div className="flex flex-col gap-6">
           {externalItems.length > 0 ? (
             <section aria-label={externalHeading} className="flex flex-col gap-2.5">
@@ -599,8 +824,16 @@ function PermissionsPanel({
   const mountedRef = useRef(true)
   const syncRequestIdRef = useRef(0)
   const canEdit = connector.server !== null
+  const verifiedConnections = connector.connections.filter(
+    (connection) => connection.status === 'verified'
+  )
+  const [syncConnectionId, setSyncConnectionId] = useState(
+    () => verifiedConnections[0]?.connectionId ?? ''
+  )
   const verifiedConnection =
-    connector.connections.find((connection) => connection.status === 'verified') ?? null
+    verifiedConnections.find((connection) => connection.connectionId === syncConnectionId) ??
+    verifiedConnections[0] ??
+    null
   const canSync =
     canEdit &&
     connector.state === 'connected' &&
@@ -834,19 +1067,36 @@ function PermissionsPanel({
                 ? 'No tools allowlisted yet. Pull the live catalog from this server to select read-only and write tools.'
                 : 'Refresh the upstream tool list to discover new or renamed tools.'}
             </div>
-            <Button
-              variant={hasNoConfiguredTools ? 'primary' : 'secondary'}
-              size="sm"
-              type="button"
-              disabled={busy || syncing}
-              onClick={() => void handleSyncLiveTools()}
-            >
-              <RefreshCw
-                className={cn('size-3.5', syncing && 'motion-safe:animate-spin')}
-                aria-hidden="true"
-              />
-              {syncing ? 'Syncing…' : 'Sync live tools'}
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              {verifiedConnections.length > 1 && verifiedConnection ? (
+                <select
+                  aria-label="Account for live tool sync"
+                  value={verifiedConnection.connectionId}
+                  onChange={(e) => setSyncConnectionId(e.target.value)}
+                  disabled={busy || syncing}
+                  className="h-8 rounded-ds-sm border border-ds-line-strong bg-ds-card px-2 text-xs text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-foreground"
+                >
+                  {verifiedConnections.map((conn) => (
+                    <option key={conn.connectionId} value={conn.connectionId}>
+                      {formatConnectAccountLabel(conn)} ({conn.accountSlug ?? 'default'})
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+              <Button
+                variant={hasNoConfiguredTools ? 'primary' : 'secondary'}
+                size="sm"
+                type="button"
+                disabled={busy || syncing}
+                onClick={() => void handleSyncLiveTools()}
+              >
+                <RefreshCw
+                  className={cn('size-3.5', syncing && 'motion-safe:animate-spin')}
+                  aria-hidden="true"
+                />
+                {syncing ? 'Syncing…' : 'Sync live tools'}
+              </Button>
+            </div>
           </div>
         ) : null}
 
@@ -1336,7 +1586,12 @@ function BotAccessPanel({
                         {grant.botInstanceId}
                       </span>
                       {connector.connections.length > 1 && grantConn ? (
-                        <span className="text-xs text-ds-muted">{grantConn.subject}</span>
+                        <span className="text-xs text-ds-muted">
+                          {formatConnectAccountLabel(grantConn)}{' '}
+                          <code className="aui-mono text-[0.6875rem] text-ds-dim">
+                            ({grantConn.accountSlug ?? 'default'})
+                          </code>
+                        </span>
                       ) : null}
                       {isExpired ? (
                         <Badge tone="neutral">Expired</Badge>
@@ -1350,7 +1605,11 @@ function BotAccessPanel({
                       variant="secondary"
                       size="sm"
                       disabled={busyGrantId === grant.grantId}
-                      aria-label={`Revoke grant for ${grant.botInstanceId}`}
+                      aria-label={
+                        connector.connections.length > 1 && grantConn
+                          ? `Revoke grant for ${grant.botInstanceId} on ${formatConnectAccountLabel(grantConn)}`
+                          : `Revoke grant for ${grant.botInstanceId}`
+                      }
                       onClick={() => void onRevokeGrant(grant)}
                     >
                       {busyGrantId === grant.grantId ? 'Revoking…' : 'Revoke'}
@@ -1412,7 +1671,8 @@ function BotAccessPanel({
               >
                 {verifiedConnections.map((conn) => (
                   <option key={conn.connectionId} value={conn.connectionId}>
-                    {conn.subject} (rev {conn.revision})
+                    {formatConnectAccountLabel(conn)} (
+                    {conn.accountSlug ? `${conn.accountSlug} · ` : ''}rev {conn.revision})
                   </option>
                 ))}
               </select>
@@ -1592,6 +1852,23 @@ interface SettingsPanelProps {
   readonly connector: ConnectCatalogItem
   readonly busy: boolean
   readonly onConnect: (connector: ConnectCatalogItem) => void | Promise<void>
+  readonly onAddAccount?: (
+    connector: ConnectCatalogItem,
+    input: ConnectAddAccountInput
+  ) => boolean | void | Promise<boolean | void>
+  readonly onRenameConnection?: (
+    connector: ConnectCatalogItem,
+    connection: ConnectConnectionRecord,
+    input: ConnectRenameConnectionInput
+  ) => boolean | Promise<boolean>
+  readonly onReconnectConnection?: (
+    connector: ConnectCatalogItem,
+    connection: ConnectConnectionRecord
+  ) => void | Promise<void>
+  readonly onDisconnectConnection?: (
+    connector: ConnectCatalogItem,
+    connection: ConnectConnectionRecord
+  ) => void | Promise<void>
   readonly onConfigureInternal?: (connector: ConnectCatalogItem) => void | Promise<void>
   readonly onDisconnect: (connector: ConnectCatalogItem) => void | Promise<void>
   readonly onSavePolicy: (
@@ -1606,6 +1883,10 @@ function SettingsPanel({
   connector,
   busy,
   onConnect,
+  onAddAccount,
+  onRenameConnection,
+  onReconnectConnection,
+  onDisconnectConnection,
   onConfigureInternal,
   onDisconnect,
   onSavePolicy,
@@ -1614,13 +1895,102 @@ function SettingsPanel({
 }: SettingsPanelProps) {
   const idPrefix = useId()
   const [confirmRemove, setConfirmRemove] = useState(false)
+  const [editingConnId, setEditingConnId] = useState<string | null>(null)
+  const [renameLabel, setRenameLabel] = useState('')
+  const [renameUpstreamId, setRenameUpstreamId] = useState('')
+  const [renameError, setRenameError] = useState<string | null>(null)
+  const [addingAccount, setAddingAccount] = useState(false)
+  const [newAccountLabel, setNewAccountLabel] = useState('')
+  const [newAccountSlug, setNewAccountSlug] = useState('')
+  const [newAccountSlugTouched, setNewAccountSlugTouched] = useState(false)
+  const [addAccountError, setAddAccountError] = useState<string | null>(null)
 
   const badge = STATE_BADGE[connector.state]
   const isInternalTemplate = isInternalServiceTemplate(connector) && Boolean(onConfigureInternal)
   const isEnabled = connector.server?.status === 'active'
+  const activeAccounts = connector.connections.filter((c) => c.status !== 'revoked')
   const canDisconnect =
     Boolean(connector.connection) &&
     (connector.state === 'connected' || connector.state === 'reauth_required')
+  const canAddAdditionalAccount =
+    Boolean(onAddAccount) &&
+    Boolean(connector.server) &&
+    connector.state !== 'disabled' &&
+    !isInternalTemplate
+
+  function beginRename(conn: ConnectConnectionRecord) {
+    setEditingConnId(conn.connectionId)
+    setRenameLabel(formatConnectAccountLabel(conn))
+    setRenameUpstreamId(conn.upstreamAccountId ?? '')
+    setRenameError(null)
+  }
+
+  async function submitRename(event: FormEvent, conn: ConnectConnectionRecord) {
+    event.preventDefault()
+    if (!onRenameConnection || busy) return
+    const trimmed = renameLabel.trim()
+    if (!trimmed) {
+      setRenameError('Enter a non-empty account label.')
+      return
+    }
+    if (trimmed.length > 128) {
+      setRenameError('Account label must be 128 characters or fewer.')
+      return
+    }
+    const trimmedUpstream = renameUpstreamId.trim()
+    if (trimmedUpstream.length > 255) {
+      setRenameError('Upstream account ID must be 255 characters or fewer.')
+      return
+    }
+    setRenameError(null)
+    const ok = await onRenameConnection(connector, conn, {
+      accountLabel: trimmed,
+      upstreamAccountId: trimmedUpstream ? trimmedUpstream : null,
+      expectedRevision: conn.revision,
+    })
+    if (ok) {
+      setEditingConnId(null)
+    }
+  }
+
+  async function submitAddAccount(event: FormEvent) {
+    event.preventDefault()
+    if (!onAddAccount || busy) return
+    const trimmedLabel = newAccountLabel.trim()
+    if (!trimmedLabel) {
+      setAddAccountError('Enter an account label (for example, "Magic Story Prod").')
+      return
+    }
+    if (trimmedLabel.length > 128) {
+      setAddAccountError('Account label must be 128 characters or fewer.')
+      return
+    }
+    const rawSlug = newAccountSlug.trim()
+    const effectiveSlug = (
+      newAccountSlugTouched && rawSlug.length > 0
+        ? rawSlug
+        : slugifyConnectAccountLabel(trimmedLabel)
+    ).toLowerCase()
+    if (!isValidConnectAccountSlug(effectiveSlug)) {
+      setAddAccountError('Account slug must use lowercase letters, numbers, and hyphens.')
+      return
+    }
+    if (activeAccounts.some((c) => (c.accountSlug ?? 'default') === effectiveSlug)) {
+      setAddAccountError(`An active account with slug "${effectiveSlug}" is already connected.`)
+      return
+    }
+    setAddAccountError(null)
+    const ok = await onAddAccount(connector, {
+      accountLabel: trimmedLabel,
+      accountSlug: effectiveSlug,
+    })
+    if (ok !== false) {
+      setAddingAccount(false)
+      setNewAccountLabel('')
+      setNewAccountSlug('')
+      setNewAccountSlugTouched(false)
+    }
+  }
 
   async function handleConfirmRemove() {
     const ok = await onRemoveServer(connector)
@@ -1635,13 +2005,32 @@ function SettingsPanel({
       <section className="flex flex-col gap-2.5 rounded-ds-sm border border-ds-line bg-ds-subtle p-4 text-xs">
         <div className="flex items-center justify-between gap-2">
           <span className="text-ds-muted">Status</span>
-          <Badge tone={badge.tone}>{badge.label}</Badge>
+          <div className="flex flex-wrap items-center justify-end gap-1.5">
+            <Badge tone={badge.tone}>{badge.label}</Badge>
+            {connector.state === 'connected' &&
+            connector.connections.some((c) => c.status === 'reauth_required') ? (
+              <Badge tone="warn">
+                {(() => {
+                  const count = connector.connections.filter(
+                    (c) => c.status === 'reauth_required'
+                  ).length
+                  return `${count} ${count === 1 ? 'needs reconnect' : 'need reconnect'}`
+                })()}
+              </Badge>
+            ) : null}
+          </div>
         </div>
 
         <div className="flex items-center justify-between gap-2">
-          <span className="text-ds-muted">Connected account</span>
+          <span className="text-ds-muted">
+            {activeAccounts.length > 1 ? 'Connected accounts' : 'Connected account'}
+          </span>
           <span className="truncate font-medium text-ds-foreground">
-            {connector.connection?.subject ?? 'None'}
+            {activeAccounts.length > 1
+              ? `${activeAccounts.length} accounts`
+              : connector.connection
+                ? formatConnectAccountLabel(connector.connection)
+                : 'None'}
           </span>
         </div>
 
@@ -1668,15 +2057,278 @@ function SettingsPanel({
       </section>
 
       <section className="flex flex-col gap-3">
-        <h3 className="text-xs font-semibold tracking-wide text-ds-foreground uppercase">
-          Connection
-        </h3>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-xs font-semibold tracking-wide text-ds-foreground uppercase">
+            {activeAccounts.length > 0 ? 'Connected accounts' : 'Connection'}
+          </h3>
+          {canAddAdditionalAccount && !addingAccount ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setAddingAccount(true)
+                setAddAccountError(null)
+              }}
+            >
+              <Plus className="size-3.5" aria-hidden="true" />
+              Add account
+            </Button>
+          ) : null}
+        </div>
 
-        {connector.state === 'disabled' && !canDisconnect && !isInternalTemplate ? (
+        {addingAccount && canAddAdditionalAccount ? (
+          <form
+            data-slot="connect-add-account-form"
+            onSubmit={(e) => void submitAddAccount(e)}
+            className="flex flex-col gap-3 rounded-ds-sm border border-ds-line bg-ds-subtle p-3.5"
+          >
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className="flex flex-col gap-1">
+                <Label htmlFor={`${idPrefix}-add-acct-label`}>Account label</Label>
+                <Input
+                  id={`${idPrefix}-add-acct-label`}
+                  required
+                  maxLength={128}
+                  disabled={busy}
+                  value={newAccountLabel}
+                  onChange={(e) => {
+                    const next = e.target.value
+                    setNewAccountLabel(next)
+                    setAddAccountError(null)
+                    if (!newAccountSlugTouched) {
+                      setNewAccountSlug(next.trim() ? slugifyConnectAccountLabel(next) : '')
+                    }
+                  }}
+                  placeholder="Magic Story Prod"
+                  className="h-8 text-xs"
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <Label htmlFor={`${idPrefix}-add-acct-slug`}>Account slug</Label>
+                <Input
+                  id={`${idPrefix}-add-acct-slug`}
+                  maxLength={64}
+                  disabled={busy}
+                  value={newAccountSlug}
+                  onChange={(e) => {
+                    const next = e.target.value.toLowerCase()
+                    setNewAccountSlugTouched(next.trim().length > 0)
+                    setNewAccountSlug(next)
+                    setAddAccountError(null)
+                  }}
+                  placeholder="magic-story-prod"
+                  className="aui-mono h-8 text-xs"
+                />
+              </div>
+            </div>
+            {addAccountError ? (
+              <p role="alert" className="text-xs font-medium text-ds-danger">
+                {addAccountError}
+              </p>
+            ) : null}
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="ink" size="sm" type="submit" disabled={busy}>
+                <Link2 className="size-3.5" aria-hidden="true" />
+                {busy ? 'Connecting…' : 'Connect account'}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setAddingAccount(false)
+                  setNewAccountLabel('')
+                  setNewAccountSlug('')
+                  setNewAccountSlugTouched(false)
+                  setAddAccountError(null)
+                }}
+              >
+                Cancel
+              </Button>
+            </div>
+          </form>
+        ) : null}
+
+        {connector.state === 'disabled' && !isInternalTemplate ? (
           <p className="text-xs text-ds-muted">
-            Re-enable this connector below to manage its connection.
+            Re-enable this connector below to manage or reconnect its accounts.
           </p>
-        ) : (
+        ) : null}
+
+        {activeAccounts.length > 0 ? (
+          <div data-slot="connect-accounts-list" className="flex flex-col gap-2.5">
+            {activeAccounts.map((conn) => {
+              const label = formatConnectAccountLabel(conn)
+              const slug = conn.accountSlug ?? 'default'
+              const isEditing = editingConnId === conn.connectionId
+              const isConnVerified = conn.status === 'verified'
+              const isPrimaryConn =
+                activeAccounts.length === 1 ||
+                conn.connectionId === connector.connection?.connectionId
+              const canReconnectRow =
+                connector.state !== 'disabled' && (Boolean(onReconnectConnection) || isPrimaryConn)
+              const canDisconnectRow =
+                connector.state !== 'disabled' &&
+                (Boolean(onDisconnectConnection) || (canDisconnect && isPrimaryConn))
+              return (
+                <div
+                  key={conn.connectionId}
+                  data-slot="connect-account-row"
+                  data-account-slug={slug}
+                  className="flex flex-col gap-2.5 rounded-ds-sm border border-ds-line bg-ds-card p-3.5"
+                >
+                  {isEditing ? (
+                    <form
+                      onSubmit={(e) => void submitRename(e, conn)}
+                      className="flex flex-col gap-2.5"
+                    >
+                      <div className="flex flex-col gap-1">
+                        <Label htmlFor={`${idPrefix}-rename-${conn.connectionId}`}>
+                          Account label
+                        </Label>
+                        <Input
+                          id={`${idPrefix}-rename-${conn.connectionId}`}
+                          required
+                          maxLength={128}
+                          disabled={busy}
+                          value={renameLabel}
+                          onChange={(e) => {
+                            setRenameLabel(e.target.value)
+                            setRenameError(null)
+                          }}
+                          className="h-8 text-xs"
+                        />
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <Label htmlFor={`${idPrefix}-upstream-${conn.connectionId}`}>
+                          Upstream account ID (optional)
+                        </Label>
+                        <Input
+                          id={`${idPrefix}-upstream-${conn.connectionId}`}
+                          maxLength={255}
+                          disabled={busy}
+                          value={renameUpstreamId}
+                          onChange={(e) => setRenameUpstreamId(e.target.value)}
+                          placeholder="acct_123456"
+                          className="aui-mono h-8 text-xs"
+                        />
+                      </div>
+                      {renameError ? (
+                        <p role="alert" className="text-xs font-medium text-ds-danger">
+                          {renameError}
+                        </p>
+                      ) : null}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button variant="ink" size="sm" type="submit" disabled={busy}>
+                          Save label
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          type="button"
+                          disabled={busy}
+                          onClick={() => setEditingConnId(null)}
+                        >
+                          Cancel
+                        </Button>
+                      </div>
+                    </form>
+                  ) : (
+                    <>
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="flex min-w-0 flex-1 flex-col gap-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="truncate text-xs font-semibold text-ds-foreground">
+                              {label}
+                            </span>
+                            <code className="aui-mono rounded bg-ds-subtle px-1.5 py-0.5 text-[0.6875rem] text-ds-muted">
+                              {slug}
+                            </code>
+                            {connector.state === 'disabled' ? (
+                              <Badge tone="neutral">
+                                {isConnVerified ? 'Paused' : 'Reconnect needed'}
+                              </Badge>
+                            ) : (
+                              <Badge tone={isConnVerified ? 'ok' : 'warn'}>
+                                {isConnVerified ? 'Connected' : 'Reconnect needed'}
+                              </Badge>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.6875rem] text-ds-dim">
+                            <span className="aui-num">rev {conn.revision}</span>
+                            {conn.upstreamAccountId ? (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <code className="aui-mono">{conn.upstreamAccountId}</code>
+                              </>
+                            ) : null}
+                            {conn.connectedBy && conn.connectedBy !== label ? (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="truncate">by {conn.connectedBy}</span>
+                              </>
+                            ) : null}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {onRenameConnection ? (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              type="button"
+                              disabled={busy}
+                              aria-label={`Rename ${label}`}
+                              onClick={() => beginRename(conn)}
+                            >
+                              <Pencil className="size-3.5" aria-hidden="true" />
+                              Rename
+                            </Button>
+                          ) : null}
+                          {canReconnectRow ? (
+                            <Button
+                              variant={isConnVerified ? 'secondary' : 'ink'}
+                              size="sm"
+                              type="button"
+                              disabled={busy}
+                              aria-label={`Reconnect ${label}`}
+                              onClick={() =>
+                                void (onReconnectConnection
+                                  ? onReconnectConnection(connector, conn)
+                                  : onConnect(connector))
+                              }
+                            >
+                              Reconnect
+                            </Button>
+                          ) : null}
+                          {canDisconnectRow ? (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              type="button"
+                              disabled={busy}
+                              aria-label={`Disconnect ${label}`}
+                              onClick={() =>
+                                void (onDisconnectConnection
+                                  ? onDisconnectConnection(connector, conn)
+                                  : onDisconnect(connector))
+                              }
+                            >
+                              Disconnect
+                            </Button>
+                          ) : null}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        ) : connector.state === 'disabled' && !isInternalTemplate ? null : (
           <div className="flex flex-wrap items-center gap-2">
             {isInternalTemplate ? (
               <Button
@@ -1689,7 +2341,7 @@ function SettingsPanel({
               </Button>
             ) : connector.state === 'disabled' ? null : (
               <Button
-                variant={connector.state === 'connected' ? 'secondary' : 'ink'}
+                variant="ink"
                 size="sm"
                 disabled={busy}
                 onClick={() => void onConnect(connector)}
@@ -1697,24 +2349,11 @@ function SettingsPanel({
                 <Link2 className="size-3.5" aria-hidden="true" />
                 {busy
                   ? 'Connecting…'
-                  : connector.state === 'connected' || connector.state === 'reauth_required'
-                    ? 'Reconnect'
-                    : connector.category === 'internal_service'
-                      ? 'Connect service'
-                      : 'Connect'}
+                  : connector.category === 'internal_service'
+                    ? 'Connect service'
+                    : 'Connect'}
               </Button>
             )}
-
-            {canDisconnect ? (
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={busy}
-                onClick={() => void onDisconnect(connector)}
-              >
-                Disconnect
-              </Button>
-            ) : null}
           </div>
         )}
       </section>
@@ -1811,6 +2450,10 @@ function ConnectManageContent({
   renderIcon,
   onClose,
   onConnect,
+  onAddAccount,
+  onRenameConnection,
+  onReconnectConnection,
+  onDisconnectConnection,
   onConfigureInternal,
   onDisconnect,
   onDiscoverTools,
@@ -1848,6 +2491,17 @@ function ConnectManageContent({
             </h2>
           )}
           <Badge tone={badge.tone}>{badge.label}</Badge>
+          {connector.state === 'connected' &&
+          connector.connections.some((c) => c.status === 'reauth_required') ? (
+            <Badge tone="warn">
+              {(() => {
+                const count = connector.connections.filter(
+                  (c) => c.status === 'reauth_required'
+                ).length
+                return `${count} ${count === 1 ? 'needs reconnect' : 'need reconnect'}`
+              })()}
+            </Badge>
+          ) : null}
         </div>
         {inDialog ? (
           <DialogDescription className="text-xs leading-relaxed text-ds-muted">
@@ -1948,10 +2602,14 @@ function ConnectManageContent({
           className="min-h-0 flex-1 flex-col focus-visible:outline-none data-[state=active]:flex data-[state=inactive]:hidden"
         >
           <SettingsPanel
-            key={serverRevKey}
+            key={`${serverRevKey}:${connectionsKey}`}
             connector={connector}
             busy={busy}
             onConnect={onConnect}
+            onAddAccount={onAddAccount}
+            onRenameConnection={onRenameConnection}
+            onReconnectConnection={onReconnectConnection}
+            onDisconnectConnection={onDisconnectConnection}
             onConfigureInternal={onConfigureInternal}
             onDisconnect={onDisconnect}
             onSavePolicy={onSavePolicy}

@@ -28,6 +28,7 @@ import { Badge, Button, type BadgeTone } from './ui.js'
 export * from './connect-catalog.js'
 export * from './connect-icons.js'
 export * from './connect-drawer.js'
+export * from './connect-profiles.js'
 export { isSafeConnectHttpsUrl, normalizeSafeConnectUrl }
 
 export interface ConnectConnectorSummary {
