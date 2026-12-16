@@ -2332,7 +2332,11 @@ test('@archwayai/ui Wave 2 connector domain categories, category pills, and mult
     helpers.resolveConnectDomainCategory('klaviyo-mcp', 'external_oauth'),
     'marketing_crm'
   )
-  assert.equal(helpers.resolveConnectDomainCategory('neon-mcp', 'external_oauth'), 'analytics_data')
+  assert.equal(
+    helpers.resolveConnectDomainCategory('neon-mcp', 'external_oauth'),
+    'engineering_cloud'
+  )
+  assert.equal(helpers.resolveConnectDomainCategory('posthog', 'external_oauth'), 'analytics_data')
   assert.equal(helpers.resolveConnectDomainCategory('gorgias-mcp', 'external_oauth'), 'support_cx')
   assert.equal(
     helpers.resolveConnectDomainCategory('sentry', 'external_oauth'),
@@ -2440,7 +2444,7 @@ test('@archwayai/ui Wave 2 connector domain categories, category pills, and mult
     [
       ['commerce_payments', 1],
       ['marketing_crm', 1],
-      ['analytics_data', 1],
+      ['engineering_cloud', 1],
       ['internal', 1],
     ]
   )
@@ -2453,9 +2457,9 @@ test('@archwayai/ui Wave 2 connector domain categories, category pills, and mult
   )
   assert.equal(helpers.filterConnectCatalog(catalog, 'all', 'postgres sql').length, 1)
   assert.equal(helpers.filterConnectCatalog(catalog, 'all', 'postgres sql')[0]?.slug, 'neon-mcp')
-  assert.equal(helpers.filterConnectCatalog(catalog, 'all', '', 'analytics_data').length, 1)
+  assert.equal(helpers.filterConnectCatalog(catalog, 'all', '', 'engineering_cloud').length, 1)
   assert.equal(
-    helpers.filterConnectCatalog(catalog, 'all', '', 'analytics_data')[0]?.slug,
+    helpers.filterConnectCatalog(catalog, 'all', '', 'engineering_cloud')[0]?.slug,
     'neon-mcp'
   )
 
@@ -2473,11 +2477,11 @@ test('@archwayai/ui Wave 2 connector domain categories, category pills, and mult
   assert.match(gridHtml, /All categories/)
   assert.match(gridHtml, /Commerce &amp; Payments/)
   assert.match(gridHtml, /Marketing &amp; CRM/)
-  assert.match(gridHtml, /Analytics &amp; Data/)
+  assert.match(gridHtml, /Engineering &amp; Cloud/)
   assert.match(gridHtml, /Internal Services/)
   assert.match(gridHtml, /data-section-id="connected"/)
   assert.match(gridHtml, /data-section-id="marketing_crm"/)
-  assert.match(gridHtml, /data-section-id="analytics_data"/)
+  assert.match(gridHtml, /data-section-id="engineering_cloud"/)
 
   // Search query shows Clear search button and filters down to matching cards.
   const searchGridHtml = renderToStaticMarkup(
@@ -2507,4 +2511,183 @@ test('@archwayai/ui Wave 2 connector domain categories, category pills, and mult
   )
   assert.match(filteredCategoryHtml, /Klaviyo MCP/)
   assert.doesNotMatch(filteredCategoryHtml, /Neon MCP/)
+})
+
+test('@archwayai/ui Wave 2.5A brand icons, categories, and keyword coverage match all 70 verified presets', async () => {
+  const helpers = await import('../dist/helpers.js')
+
+  const wave25Presets: ReadonlyArray<
+    readonly [string, 'external_oauth' | 'internal_service', string]
+  > = [
+    ['notion', 'external_oauth', 'knowledge_docs'],
+    ['sentry', 'external_oauth', 'engineering_cloud'],
+    ['stripe', 'external_oauth', 'commerce_payments'],
+    ['vercel', 'external_oauth', 'engineering_cloud'],
+    ['linear-mcp', 'external_oauth', 'engineering_cloud'],
+    ['neon-mcp', 'external_oauth', 'engineering_cloud'],
+    ['klaviyo-mcp', 'external_oauth', 'marketing_crm'],
+    ['posthog', 'external_oauth', 'analytics_data'],
+    ['granola', 'external_oauth', 'knowledge_docs'],
+    ['airtable', 'external_oauth', 'knowledge_docs'],
+    ['context7', 'external_oauth', 'knowledge_docs'],
+    ['amplitude', 'external_oauth', 'analytics_data'],
+    ['resend', 'external_oauth', 'marketing_crm'],
+    ['zendesk', 'external_oauth', 'support_cx'],
+    ['canva', 'external_oauth', 'design_content'],
+    ['ramp', 'external_oauth', 'commerce_payments'],
+    ['exa', 'external_oauth', 'automation_research'],
+    ['supabase', 'external_oauth', 'engineering_cloud'],
+    ['cloudflare', 'external_oauth', 'engineering_cloud'],
+    ['gorgias-mcp', 'external_oauth', 'support_cx'],
+    ['intercom', 'external_oauth', 'support_cx'],
+    ['mixpanel', 'external_oauth', 'analytics_data'],
+    ['datadog', 'external_oauth', 'engineering_cloud'],
+    ['paypal', 'external_oauth', 'commerce_payments'],
+    ['square', 'external_oauth', 'commerce_payments'],
+    ['webflow', 'external_oauth', 'design_content'],
+    ['zapier', 'external_oauth', 'automation_research'],
+    ['attio', 'external_oauth', 'marketing_crm'],
+    ['miro', 'external_oauth', 'design_content'],
+    ['tiktok-ads', 'external_oauth', 'marketing_crm'],
+    ['meta-ads', 'external_oauth', 'marketing_crm'],
+    ['triple-whale', 'external_oauth', 'analytics_data'],
+    ['northbeam', 'external_oauth', 'analytics_data'],
+    ['shipbob', 'external_oauth', 'commerce_payments'],
+    ['recharge', 'external_oauth', 'commerce_payments'],
+    ['skio', 'external_oauth', 'commerce_payments'],
+    ['loop-returns', 'external_oauth', 'commerce_payments'],
+    ['attentive', 'external_oauth', 'marketing_crm'],
+    ['postscript', 'external_oauth', 'marketing_crm'],
+    ['yotpo', 'external_oauth', 'marketing_crm'],
+    ['firecrawl', 'external_oauth', 'automation_research'],
+    ['atlassian', 'external_oauth', 'knowledge_docs'],
+    ['railway', 'external_oauth', 'engineering_cloud'],
+    ['clerk', 'external_oauth', 'engineering_cloud'],
+    ['elevenlabs', 'external_oauth', 'design_content'],
+    ['higgsfield', 'external_oauth', 'design_content'],
+    ['stripe-link', 'external_oauth', 'commerce_payments'],
+    ['shop', 'external_oauth', 'commerce_payments'],
+    ['dataforseo', 'external_oauth', 'marketing_crm'],
+    ['fullstory', 'external_oauth', 'analytics_data'],
+    ['digitalocean', 'external_oauth', 'engineering_cloud'],
+    ['gusto', 'external_oauth', 'other'],
+    ['upstash', 'external_oauth', 'engineering_cloud'],
+    ['clickhouse', 'external_oauth', 'analytics_data'],
+    ['robinhood', 'external_oauth', 'commerce_payments'],
+    ['cloudflare-browser', 'external_oauth', 'automation_research'],
+    ['cloudflare-workers', 'external_oauth', 'engineering_cloud'],
+    ['grafana', 'external_oauth', 'engineering_cloud'],
+    ['pagerduty', 'external_oauth', 'engineering_cloud'],
+    ['honeycomb', 'external_oauth', 'engineering_cloud'],
+    ['launchdarkly', 'external_oauth', 'engineering_cloud'],
+    ['gitlab', 'external_oauth', 'engineering_cloud'],
+    ['semgrep', 'external_oauth', 'engineering_cloud'],
+    ['sanity', 'external_oauth', 'design_content'],
+    ['algolia', 'external_oauth', 'engineering_cloud'],
+    ['clickup', 'external_oauth', 'knowledge_docs'],
+    ['monday', 'external_oauth', 'knowledge_docs'],
+    ['twilio', 'external_oauth', 'marketing_crm'],
+    ['new-relic', 'external_oauth', 'engineering_cloud'],
+    ['archway-rust-service', 'internal_service', 'internal'],
+  ]
+
+  assert.equal(wave25Presets.length, 70)
+  for (const [slug, trustClass, expectedCategory] of wave25Presets) {
+    assert.equal(
+      helpers.resolveConnectDomainCategory(slug, trustClass),
+      expectedCategory,
+      `expected category ${expectedCategory} for ${slug}`
+    )
+    if (trustClass === 'external_oauth') {
+      const icon = helpers.resolveConnectBrandIcon(slug)
+      assert.ok(icon, `expected brand icon for external preset ${slug}`)
+      assert.ok(icon.title.length > 0, `expected non-empty title for ${slug}`)
+      assert.ok(
+        (typeof icon.path === 'string' && icon.path.length > 0) ||
+          (typeof icon.monogram === 'string' && icon.monogram.length > 0),
+        `expected SVG path or monogram for ${slug}`
+      )
+      if (icon.color !== undefined) {
+        assert.match(icon.color, /^#[0-9A-Fa-f]{6}$/, `expected valid hex color for ${slug}`)
+      }
+    }
+  }
+
+  // Spot-check Wave 2.5A multi-token keyword search.
+  const sampleCatalog = helpers.buildConnectCatalog({
+    presets: [
+      {
+        id: 'shipbob',
+        slug: 'shipbob',
+        displayName: 'ShipBob MCP',
+        description: 'Inspect 3PL fulfillment orders and warehouse inventory.',
+        endpointUrl: 'https://api.shipbob.com/developer-api/mcp',
+        trustClass: 'external_oauth',
+        authMode: 'oauth21_dcr',
+        allowedReadTools: [],
+        allowedWriteTools: [],
+        timeoutMs: 15_000,
+        maxResponseBytes: 1_048_576,
+      },
+      {
+        id: 'tiktok-ads',
+        slug: 'tiktok-ads',
+        displayName: 'TikTok Ads MCP',
+        description: 'Inspect ad campaigns and reporting.',
+        endpointUrl: 'https://business-api.tiktok.com/open_mcp/tt-ads-mcp-flat',
+        trustClass: 'external_oauth',
+        authMode: 'oauth21_cimd',
+        allowedReadTools: [],
+        allowedWriteTools: [],
+        timeoutMs: 15_000,
+        maxResponseBytes: 1_048_576,
+      },
+    ],
+    servers: [],
+    connections: [],
+    grants: [],
+  })
+  assert.deepEqual(
+    helpers.filterConnectCatalog(sampleCatalog, 'all', '3pl fulfillment').map((i) => i.slug),
+    ['shipbob']
+  )
+  assert.deepEqual(
+    helpers.filterConnectCatalog(sampleCatalog, 'all', 'paid social').map((i) => i.slug),
+    ['tiktok-ads']
+  )
+
+  // Compact & underscored slug normalization preserves keywords, categories, and brand icons.
+  assert.equal(
+    helpers.resolveConnectDomainCategory('google-bigquery', 'external_oauth'),
+    'analytics_data'
+  )
+  assert.equal(helpers.resolveConnectBrandIcon('bigquery')?.title, 'BigQuery')
+  assert.equal(helpers.resolveConnectBrandIcon('google-bigquery')?.title, 'BigQuery')
+  for (const upcomingSlug of [
+    'google-ads',
+    'google-analytics',
+    'google-cloud',
+    'google-docs',
+    'google-sheets',
+    'google-slides',
+    'youtube',
+    'pinterest',
+    'x',
+    'databricks',
+  ]) {
+    assert.ok(
+      helpers.resolveConnectBrandIcon(upcomingSlug)?.path,
+      `expected SVG path for ${upcomingSlug}`
+    )
+  }
+
+  // Deep immutability, prototype-free registry, and strict SVG path charset guard across every brand icon.
+  assert.equal(Object.getPrototypeOf(helpers.CONNECT_BRAND_ICONS), null)
+  const safeSvgPathRe = /^[MmZzLlHhVvCcSsQqTtAa0-9.,+\-\sEe]+$/
+  for (const [key, spec] of Object.entries(helpers.CONNECT_BRAND_ICONS)) {
+    assert.equal(Object.isFrozen(spec), true, `expected frozen spec for ${key}`)
+    if (spec.path !== undefined) {
+      assert.match(spec.path, safeSvgPathRe, `expected safe SVG path syntax for ${key}`)
+    }
+  }
 })
