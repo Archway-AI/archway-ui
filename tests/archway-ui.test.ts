@@ -10,7 +10,7 @@ const ROOT = join(import.meta.dirname, '..')
 test('@archwayai/ui builds cleanly with Apache-2.0 metadata, export integrity, and token JSON exports', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
   assert.equal(pkg.name, '@archwayai/ui')
-  assert.equal(pkg.version, '0.4.0')
+  assert.equal(pkg.version, '0.5.0')
   assert.equal(pkg.license, 'Apache-2.0')
   assert.equal(pkg.publishConfig?.access, 'public')
 
@@ -64,6 +64,7 @@ test('@archwayai/ui builds cleanly with Apache-2.0 metadata, export integrity, a
     'dist/brand.js',
     'dist/persistence.js',
     'dist/connect-catalog.js',
+    'dist/connect-icons.js',
   ]) {
     const content = readFileSync(join(ROOT, serverSafeModule), 'utf8')
     assert.doesNotMatch(
@@ -73,7 +74,11 @@ test('@archwayai/ui builds cleanly with Apache-2.0 metadata, export integrity, a
     )
   }
 
-  for (const pureModule of ['dist/helpers.js', 'dist/connect-catalog.js']) {
+  for (const pureModule of [
+    'dist/helpers.js',
+    'dist/connect-catalog.js',
+    'dist/connect-icons.js',
+  ]) {
     const content = readFileSync(join(ROOT, pureModule), 'utf8')
     assert.doesNotMatch(
       content,

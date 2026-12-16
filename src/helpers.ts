@@ -3,6 +3,7 @@
  */
 
 export * from './connect-catalog.js'
+export * from './connect-icons.js'
 
 export interface ShellNavChild {
   readonly id: string

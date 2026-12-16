@@ -26,6 +26,7 @@ import { cn } from './tokens.js'
 import { Badge, Button, type BadgeTone } from './ui.js'
 
 export * from './connect-catalog.js'
+export * from './connect-icons.js'
 export * from './connect-drawer.js'
 export { isSafeConnectHttpsUrl, normalizeSafeConnectUrl }
 

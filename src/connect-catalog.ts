@@ -104,8 +104,27 @@ export interface ConnectCatalogItem {
   readonly maxResponseBytes: number
 }
 
+export interface ConnectDiscoveredTool {
+  readonly name: string
+  readonly description: string
+  readonly readOnlyHint: boolean
+  readonly destructiveHint: boolean
+  readonly idempotentHint: boolean
+  readonly suggestedAccess: 'read' | 'write'
+}
+
+export interface ConnectDiscoveredCatalog {
+  readonly connectionId: string
+  readonly connectionRevision: number
+  readonly serverId: string
+  readonly serverSlug: string
+  readonly tools: readonly ConnectDiscoveredTool[]
+  readonly suggestedReadTools: readonly string[]
+  readonly suggestedWriteTools: readonly string[]
+}
+
 const DEFAULT_TIMEOUT_MS = 15_000
-const DEFAULT_MAX_RESPONSE_BYTES = 262_144
+const DEFAULT_MAX_RESPONSE_BYTES = 1_048_576
 const CONNECT_TOOL_NAME_RE = /^[A-Za-z0-9_.:-]{1,128}$/
 
 const KNOWN_SHORT_DESCRIPTIONS: ReadonlyMap<string, string> = new Map([
