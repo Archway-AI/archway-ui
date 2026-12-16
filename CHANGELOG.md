@@ -4,6 +4,18 @@ All notable changes to `@archwayai/ui` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2026-12-16
+
+### Added
+
+- Core Archway New v3 primitives in `@archwayai/ui/ui` and `@archwayai/ui`: ergonomic `<SelectField />` wrapper around Radix Select, accessible 4-tone `<Toast />` (`ink`, `ok`, `warn`, `err` with `role="status"` / `role="alert"` live-region semantics), `<EmptyState />` with fail-closed link checks, `<KpiCard />` enforcing `tabular-nums` Instrument Sans and Archway's unavailable-is-not-zero (`-`) rule, and standalone Decision B `<NavItem />`.
+- New `@archwayai/ui/commerce` entry point (also re-exported from `@archwayai/ui`) shipping clean-room storefront primitives: `<RatingStars />`, `<QuantityStepper />`, `<ProductCard />` (fail-closed `href` validation + sold-out state), and `<CartLineItem />`.
+- Server-Component-safe helpers in `@archwayai/ui/helpers` (`clampQuantity`, `isSafeNavigationHref`, `formatRatingAriaLabel`), also re-exported from `@archwayai/ui/commerce`.
+
+### Changed
+
+- Enhanced `<Checkbox />` in `@archwayai/ui/ui` to render an indeterminate minus indicator (`data-indicator="indeterminate"`) and accent styling when `checked="indeterminate"`, and switched its sizing to `rem` for 200% browser zoom compliance.
+
 ## [0.6.0] - 2026-12-16
 
 ### Added
