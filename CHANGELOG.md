@@ -4,6 +4,14 @@ All notable changes to `@archwayai/ui` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-16
+
+### Added
+
+- Server-Component-safe Connect catalog domain model and pure helpers (`buildConnectCatalog`, `filterConnectCatalog`, `countConnectCatalogBuckets`, `formatConnectShortDate`, `isValidConnectToolName`, `validateConnectPolicyLimits`, plus `ConnectCatalogItem`, `ConnectCatalogInput`, `ConnectFederationOverview`, `ConnectServerRecord`, `ConnectConnectionRecord`, `ConnectGrantRecord`, `ConnectCatalogState`, `ConnectCatalogCategory`, `ConnectCatalogFilter`, `ConnectCatalogCounts`, and `ConnectPolicyLimitsInput` types) exported from `@archwayai/ui/helpers`, `@archwayai/ui/connect`, and `@archwayai/ui`.
+- Clean-room Connect catalog and management components (`<ConnectConnectorIcon />`, `<ConnectCatalogCard />`, `<ConnectCatalogGrid />`, `<ConnectManagePanel />`, and three-tab `<ConnectManageDrawer />` with `ConnectDrawerTab`, `ConnectPolicyPatch`, and `ConnectCreateGrantInput` types) exported from `@archwayai/ui/connect` and `@archwayai/ui`.
+- Right-edge `.aui-drawer-sheet` positioning and `@keyframes aui-sheet-in` slide-in animation (with `prefers-reduced-motion` guard and `rem` offsets) in `@archwayai/ui/styles.css`.
+
 ## [0.3.0] - 2026-12-14
 
 ### Added

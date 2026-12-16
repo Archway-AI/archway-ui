@@ -10,7 +10,7 @@ const ROOT = join(import.meta.dirname, '..')
 test('@archwayai/ui builds cleanly with Apache-2.0 metadata, export integrity, and token JSON exports', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
   assert.equal(pkg.name, '@archwayai/ui')
-  assert.equal(pkg.version, '0.3.0')
+  assert.equal(pkg.version, '0.4.0')
   assert.equal(pkg.license, 'Apache-2.0')
   assert.equal(pkg.publishConfig?.access, 'public')
 
@@ -49,6 +49,7 @@ test('@archwayai/ui builds cleanly with Apache-2.0 metadata, export integrity, a
     'dist/shell.js',
     'dist/decision.js',
     'dist/connect.js',
+    'dist/connect-drawer.js',
   ]) {
     const firstLine = readFileSync(join(ROOT, clientModule), 'utf8').split('\n')[0]
     assert.match(
@@ -62,12 +63,22 @@ test('@archwayai/ui builds cleanly with Apache-2.0 metadata, export integrity, a
     'dist/helpers.js',
     'dist/brand.js',
     'dist/persistence.js',
+    'dist/connect-catalog.js',
   ]) {
     const content = readFileSync(join(ROOT, serverSafeModule), 'utf8')
     assert.doesNotMatch(
       content,
       /['"]use client['"]/,
       `${serverSafeModule} must remain Server-Component-safe`
+    )
+  }
+
+  for (const pureModule of ['dist/helpers.js', 'dist/connect-catalog.js']) {
+    const content = readFileSync(join(ROOT, pureModule), 'utf8')
+    assert.doesNotMatch(
+      content,
+      /from\s+['"](?:react(?:\/[^'"]*)?|lucide-react|radix-ui)['"]/,
+      `${pureModule} must not import React, lucide-react, or radix-ui`
     )
   }
 
@@ -87,6 +98,9 @@ test('@archwayai/ui builds cleanly with Apache-2.0 metadata, export integrity, a
     stylesCss,
     /\[data-ds-mode='dark'\]\[data-ds-preset='ink'\][\s\S]*--ds-brand:\s*#fafaf9/
   )
+  assert.match(stylesCss, /\.aui-drawer-sheet\s*\{/)
+  assert.match(stylesCss, /@keyframes\s+aui-sheet-in\s*\{/)
+  assert.match(stylesCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)/)
 
   const light = JSON.parse(readFileSync(join(ROOT, 'dist/tokens/archway.light.json'), 'utf8'))
   const dark = JSON.parse(readFileSync(join(ROOT, 'dist/tokens/archway.dark.json'), 'utf8'))
