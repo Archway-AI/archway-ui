@@ -4,7 +4,7 @@
 [![npm version](https://img.shields.io/npm/v/@archwayai/ui.svg)](https://www.npmjs.com/package/@archwayai/ui)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
 
-Clean-room **Apache-2.0** React 19 UI system: Archway New v3 design tokens, Tailwind v4 bridge, Radix primitives, composable App Shell, CSP-safe pre-paint persistence, and agent-first Decision UI components.
+Clean-room **Apache-2.0** React 19 UI system: Archway New v3 design tokens, Tailwind v4 bridge, Radix primitives, composable App Shell, CSP-safe pre-paint persistence, agent-first Decision UI components, and Connect custody & canary UI primitives.
 
 ## Entry Points
 
