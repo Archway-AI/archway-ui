@@ -227,12 +227,38 @@ function indexActiveServersBySlug(
   return map
 }
 
+export interface ConnectCatalogOptions {
+  readonly now?: Date | string | number
+}
+
+function resolveReferenceTimestampMs(now?: Date | string | number): number {
+  if (now === undefined) return Date.now()
+  if (now instanceof Date) return now.getTime()
+  if (typeof now === 'string') return Date.parse(now)
+  return now
+}
+
+/**
+ * Returns true when a grant's `expiresAt` timestamp is at or before `now` (defaults to
+ * `Date.now()`). Unparseable timestamps return `false`.
+ */
+export function isConnectGrantExpired(
+  grant: Pick<ConnectGrantRecord, 'expiresAt'>,
+  now?: Date | string | number
+): boolean {
+  const expiresMs = Date.parse(grant.expiresAt)
+  const nowMs = resolveReferenceTimestampMs(now)
+  if (!Number.isFinite(expiresMs) || !Number.isFinite(nowMs)) return false
+  return expiresMs <= nowMs
+}
+
 function buildCatalogItem(
   slug: string,
   preset: ConnectCanaryPreset | null,
   server: ConnectServerRecord | null,
   connectionsByServerId: ReadonlyMap<string, readonly ConnectConnectionRecord[]>,
-  allGrants: readonly ConnectGrantRecord[]
+  allGrants: readonly ConnectGrantRecord[],
+  referenceNowMs: number
 ): ConnectCatalogItem {
   const serverConnections = server ? (connectionsByServerId.get(server.serverId) ?? []) : []
   const connection = serverConnections[0] ?? null
@@ -242,7 +268,9 @@ function buildCatalogItem(
     : []
   const activeGrantCount = grants.filter((g) => {
     const conn = connById.get(g.connectionId)
-    return Boolean(conn && g.connectionRevision === conn.revision)
+    return Boolean(
+      conn && g.connectionRevision === conn.revision && !isConnectGrantExpired(g, referenceNowMs)
+    )
   }).length
   const trustClass = server?.trustClass ?? preset?.trustClass ?? 'external_oauth'
   const authMode = server?.authMode ?? preset?.authMode ?? 'oauth21_cimd'
@@ -273,7 +301,11 @@ function buildCatalogItem(
   }
 }
 
-export function buildConnectCatalog(input: ConnectCatalogInput): readonly ConnectCatalogItem[] {
+export function buildConnectCatalog(
+  input: ConnectCatalogInput,
+  options?: ConnectCatalogOptions
+): readonly ConnectCatalogItem[] {
+  const referenceNowMs = resolveReferenceTimestampMs(options?.now)
   const connectionsByServerId = indexActiveConnectionsByServer(input.connections)
   const serverBySlug = indexActiveServersBySlug(input.servers)
   const seenSlugs = new Set<string>()
@@ -285,7 +317,14 @@ export function buildConnectCatalog(input: ConnectCatalogInput): readonly Connec
     const server = serverBySlug.get(preset.slug) ?? null
     ordered.push({
       order: ordered.length,
-      item: buildCatalogItem(preset.slug, preset, server, connectionsByServerId, input.grants),
+      item: buildCatalogItem(
+        preset.slug,
+        preset,
+        server,
+        connectionsByServerId,
+        input.grants,
+        referenceNowMs
+      ),
     })
   }
 
@@ -300,7 +339,8 @@ export function buildConnectCatalog(input: ConnectCatalogInput): readonly Connec
         null,
         canonicalServer,
         connectionsByServerId,
-        input.grants
+        input.grants,
+        referenceNowMs
       ),
     })
   }

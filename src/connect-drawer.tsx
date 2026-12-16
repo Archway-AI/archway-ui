@@ -21,6 +21,7 @@ import {
   countConnectCatalogBuckets,
   filterConnectCatalog,
   formatConnectShortDate,
+  isConnectGrantExpired,
   isValidConnectToolName,
   validateConnectPolicyLimits,
   type ConnectAuthMode,
@@ -110,6 +111,7 @@ export interface ConnectManagePanelProps {
   readonly busyGrantId?: string
   readonly granting: boolean
   readonly error?: string | null
+  readonly now?: Date | string | number
   readonly onClose?: () => void
   readonly onConnect: (connector: ConnectCatalogItem) => void | Promise<void>
   readonly onConfigureInternal?: (connector: ConnectCatalogItem) => void | Promise<void>
@@ -971,6 +973,7 @@ interface BotAccessPanelProps {
   readonly busy: boolean
   readonly busyGrantId?: string
   readonly granting: boolean
+  readonly now?: Date | string | number
   readonly onConnect: (connector: ConnectCatalogItem) => void | Promise<void>
   readonly onConfigureInternal?: (connector: ConnectCatalogItem) => void | Promise<void>
   readonly onGrantBot: (input: ConnectCreateGrantInput) => boolean | Promise<boolean>
@@ -983,12 +986,15 @@ function BotAccessPanel({
   busy,
   busyGrantId,
   granting,
+  now,
   onConnect,
   onConfigureInternal,
   onGrantBot,
   onRevokeGrant,
 }: BotAccessPanelProps) {
   const idPrefix = useId()
+  const [defaultNowMs] = useState(() => Date.now())
+  const referenceNow = now ?? defaultNowMs
   const verifiedConnections = connector.connections.filter((c) => c.status === 'verified')
   const connById = new Map(connector.connections.map((c) => [c.connectionId, c]))
   const availableTools = uniqueStrings(connector.allowedReadTools, connector.allowedWriteTools)
@@ -1075,6 +1081,7 @@ function BotAccessPanel({
           <div className="flex flex-col gap-2.5">
             {connector.grants.map((grant) => {
               const grantConn = connById.get(grant.connectionId)
+              const isExpired = isConnectGrantExpired(grant, referenceNow)
               const isStale = Boolean(grantConn && grant.connectionRevision !== grantConn.revision)
               const previewTools = grant.allowedTools.slice(0, 4)
               const extraCount = Math.max(0, grant.allowedTools.length - previewTools.length)
@@ -1092,7 +1099,9 @@ function BotAccessPanel({
                       {connector.connections.length > 1 && grantConn ? (
                         <span className="text-xs text-ds-muted">{grantConn.subject}</span>
                       ) : null}
-                      {isStale ? (
+                      {isExpired ? (
+                        <Badge tone="neutral">Expired</Badge>
+                      ) : isStale ? (
                         <Badge tone="warn">Superseded</Badge>
                       ) : (
                         <Badge tone="ok">Active</Badge>
@@ -1113,7 +1122,7 @@ function BotAccessPanel({
                     {previewTools.map((tool) => (
                       <code
                         key={tool}
-                        className="aui-mono rounded bg-ds-subtle px-1.5 py-0.5 text-[0.6875rem] text-ds-muted"
+                        className="aui-mono max-w-full break-all rounded bg-ds-subtle px-1.5 py-0.5 text-[0.6875rem] text-ds-muted"
                       >
                         {tool}
                       </code>
@@ -1127,7 +1136,7 @@ function BotAccessPanel({
 
                   <div className="aui-num text-[0.6875rem] text-ds-dim">
                     {grant.allowedTools.length} {grant.allowedTools.length === 1 ? 'tool' : 'tools'}{' '}
-                    · Expires {formatConnectShortDate(grant.expiresAt)}
+                    · {isExpired ? 'Expired' : 'Expires'} {formatConnectShortDate(grant.expiresAt)}
                   </div>
                 </div>
               )
@@ -1257,7 +1266,7 @@ function BotAccessPanel({
                       aria-pressed={active}
                       onClick={() => toggleGrantTool(tool)}
                       className={cn(
-                        'aui-mono rounded-full border px-2.5 py-1 text-xs transition-colors',
+                        'aui-mono max-w-full break-all rounded-full border px-2.5 py-1 text-left text-xs transition-colors',
                         active
                           ? 'border-ds-foreground bg-ds-foreground text-ds-card'
                           : 'border-ds-line bg-ds-subtle text-ds-muted hover:border-ds-line-strong hover:text-ds-foreground'
@@ -1559,6 +1568,7 @@ function ConnectManageContent({
   busyGrantId,
   granting,
   error,
+  now,
   onClose,
   onConnect,
   onConfigureInternal,
@@ -1679,6 +1689,7 @@ function ConnectManageContent({
             busy={busy}
             busyGrantId={busyGrantId}
             granting={granting}
+            now={now}
             onConnect={onConnect}
             onConfigureInternal={onConfigureInternal}
             onGrantBot={onGrantBot}

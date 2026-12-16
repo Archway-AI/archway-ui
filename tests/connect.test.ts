@@ -677,6 +677,16 @@ test('@archwayai/ui Connect catalog helpers derive lifecycle states, deduplicate
       expiresAt: '2026-12-31T00:00:00Z',
     },
     {
+      grantId: 'g_expired',
+      botInstanceId: 'expired-bot',
+      connectionId: 'conn_notion_verified_new',
+      connectionRevision: 4,
+      allowedTools: ['notion-search'],
+      revision: 1,
+      revoked: false,
+      expiresAt: '2026-01-01T00:00:00Z',
+    },
+    {
       grantId: 'g_revoked',
       botInstanceId: 'dead-bot',
       connectionId: 'conn_notion_verified_new',
@@ -698,7 +708,11 @@ test('@archwayai/ui Connect catalog helpers derive lifecycle states, deduplicate
     },
   ]
 
-  const catalog = helpers.buildConnectCatalog({ servers, connections, grants, presets })
+  const referenceNow = '2026-12-16T00:00:00Z'
+  const catalog = helpers.buildConnectCatalog(
+    { servers, connections, grants, presets },
+    { now: referenceNow }
+  )
 
   assert.deepEqual(
     catalog.map((item) => [item.slug, item.state]),
@@ -721,9 +735,22 @@ test('@archwayai/ui Connect catalog helpers derive lifecycle states, deduplicate
   )
   assert.deepEqual(
     notion.grants.map((g) => g.grantId),
-    ['g_active_1', 'g_active_2', 'g_superseded']
+    ['g_active_1', 'g_active_2', 'g_superseded', 'g_expired']
   )
   assert.equal(notion.activeGrantCount, 2)
+  assert.equal(
+    helpers.isConnectGrantExpired({ expiresAt: '2026-01-01T00:00:00Z' }, referenceNow),
+    true
+  )
+  assert.equal(
+    helpers.isConnectGrantExpired({ expiresAt: '2026-12-16T00:00:00Z' }, referenceNow),
+    true
+  )
+  assert.equal(
+    helpers.isConnectGrantExpired({ expiresAt: '2026-12-31T00:00:00Z' }, referenceNow),
+    false
+  )
+  assert.equal(helpers.isConnectGrantExpired({ expiresAt: 'not-a-date' }, referenceNow), false)
   assert.equal(notion.timeoutMs, 25_000)
   assert.equal(notion.maxResponseBytes, 524_288)
 
@@ -1065,7 +1092,7 @@ test('@archwayai/ui ConnectCatalogCard, ConnectCatalogGrid, ConnectConnectorIcon
         allowedTools: ['notion-search'],
         revision: 1,
         revoked: false,
-        expiresAt: '2026-12-31T00:00:00Z',
+        expiresAt: '2099-12-31T00:00:00Z',
       },
     ],
   })
@@ -1258,126 +1285,140 @@ test('@archwayai/ui ConnectCatalogCard, ConnectCatalogGrid, ConnectConnectorIcon
 test('@archwayai/ui ConnectManagePanel renders Permissions, Bot access, and Settings tabs across connector states', async () => {
   const connect = await import('../dist/connect.js')
 
-  const catalog = connect.buildConnectCatalog({
-    presets: [
-      {
-        id: 'notion',
-        slug: 'notion',
-        displayName: 'Notion MCP',
-        description: 'Official Notion MCP server.',
-        endpointUrl: 'https://mcp.notion.com/mcp',
-        trustClass: 'external_oauth',
-        authMode: 'oauth21_cimd',
-        allowedReadTools: ['notion-search', 'notion-fetch'],
-        allowedWriteTools: ['notion-create-pages'],
-        timeoutMs: 15_000,
-        maxResponseBytes: 262_144,
-      },
-      {
-        id: 'figma',
-        slug: 'figma',
-        displayName: 'Figma MCP',
-        description: 'Official Figma MCP server.',
-        endpointUrl: 'https://mcp.figma.com/mcp',
-        trustClass: 'external_oauth',
-        authMode: 'oauth21_cimd',
-        allowedReadTools: ['get_design_context'],
-        allowedWriteTools: [],
-        timeoutMs: 15_000,
-        maxResponseBytes: 262_144,
-      },
-      {
-        id: 'stripe',
-        slug: 'stripe',
-        displayName: 'Stripe MCP',
-        description: 'Official Stripe MCP server.',
-        endpointUrl: 'https://mcp.stripe.com',
-        trustClass: 'external_oauth',
-        authMode: 'oauth21_static',
-        allowedReadTools: ['list_customers'],
-        allowedWriteTools: [],
-        timeoutMs: 15_000,
-        maxResponseBytes: 262_144,
-      },
-      {
-        id: 'archway-rust-service',
-        slug: 'archway-rust-service',
-        displayName: 'Archway Rust Service',
-        description: 'Signed internal Rust MCP service endpoint.',
-        endpointUrl: '',
-        trustClass: 'internal_service',
-        authMode: 'service_hmac',
-        allowedReadTools: [],
-        allowedWriteTools: [],
-        timeoutMs: 15_000,
-        maxResponseBytes: 262_144,
-      },
-    ],
-    servers: [
-      {
-        serverId: 'srv_notion',
-        slug: 'notion',
-        displayName: 'Notion MCP',
-        endpointUrl: 'https://mcp.notion.com/mcp',
-        trustClass: 'external_oauth',
-        authMode: 'oauth21_cimd',
-        status: 'active',
-        allowedReadTools: ['notion-search', 'notion-fetch'],
-        allowedWriteTools: ['notion-create-pages'],
-        revision: 3,
-      },
-      {
-        serverId: 'srv_stripe',
-        slug: 'stripe',
-        displayName: 'Stripe MCP',
-        endpointUrl: 'https://mcp.stripe.com',
-        trustClass: 'external_oauth',
-        authMode: 'oauth21_static',
-        status: 'disabled',
-        allowedReadTools: ['list_customers'],
-        allowedWriteTools: [],
-        revision: 2,
-      },
-    ],
-    connections: [
-      {
-        connectionId: 'conn_notion_primary',
-        serverId: 'srv_notion',
-        subject: 'ops@example.com',
-        revision: 4,
-        status: 'verified',
-      },
-      {
-        connectionId: 'conn_notion_secondary',
-        serverId: 'srv_notion',
-        subject: 'team@example.com',
-        revision: 2,
-        status: 'verified',
-      },
-    ],
-    grants: [
-      {
-        grantId: 'grant_active',
-        botInstanceId: 'ops-bot',
-        connectionId: 'conn_notion_primary',
-        connectionRevision: 4,
-        allowedTools: ['notion-search', 'notion-fetch'],
-        revision: 1,
-        revoked: false,
-        expiresAt: '2026-12-31T00:00:00Z',
-      },
-      {
-        grantId: 'grant_superseded',
-        botInstanceId: 'stale-bot',
-        connectionId: 'conn_notion_primary',
-        connectionRevision: 3,
-        allowedTools: ['notion-search'],
-        revision: 1,
-        revoked: false,
-        expiresAt: '2026-12-31T00:00:00Z',
-      },
-    ],
-  })
+  const panelNow = '2026-12-16T00:00:00Z'
+  const catalog = connect.buildConnectCatalog(
+    {
+      presets: [
+        {
+          id: 'notion',
+          slug: 'notion',
+          displayName: 'Notion MCP',
+          description: 'Official Notion MCP server.',
+          endpointUrl: 'https://mcp.notion.com/mcp',
+          trustClass: 'external_oauth',
+          authMode: 'oauth21_cimd',
+          allowedReadTools: ['notion-search', 'notion-fetch'],
+          allowedWriteTools: ['notion-create-pages'],
+          timeoutMs: 15_000,
+          maxResponseBytes: 262_144,
+        },
+        {
+          id: 'figma',
+          slug: 'figma',
+          displayName: 'Figma MCP',
+          description: 'Official Figma MCP server.',
+          endpointUrl: 'https://mcp.figma.com/mcp',
+          trustClass: 'external_oauth',
+          authMode: 'oauth21_cimd',
+          allowedReadTools: ['get_design_context'],
+          allowedWriteTools: [],
+          timeoutMs: 15_000,
+          maxResponseBytes: 262_144,
+        },
+        {
+          id: 'stripe',
+          slug: 'stripe',
+          displayName: 'Stripe MCP',
+          description: 'Official Stripe MCP server.',
+          endpointUrl: 'https://mcp.stripe.com',
+          trustClass: 'external_oauth',
+          authMode: 'oauth21_static',
+          allowedReadTools: ['list_customers'],
+          allowedWriteTools: [],
+          timeoutMs: 15_000,
+          maxResponseBytes: 262_144,
+        },
+        {
+          id: 'archway-rust-service',
+          slug: 'archway-rust-service',
+          displayName: 'Archway Rust Service',
+          description: 'Signed internal Rust MCP service endpoint.',
+          endpointUrl: '',
+          trustClass: 'internal_service',
+          authMode: 'service_hmac',
+          allowedReadTools: [],
+          allowedWriteTools: [],
+          timeoutMs: 15_000,
+          maxResponseBytes: 262_144,
+        },
+      ],
+      servers: [
+        {
+          serverId: 'srv_notion',
+          slug: 'notion',
+          displayName: 'Notion MCP',
+          endpointUrl: 'https://mcp.notion.com/mcp',
+          trustClass: 'external_oauth',
+          authMode: 'oauth21_cimd',
+          status: 'active',
+          allowedReadTools: ['notion-search', 'notion-fetch'],
+          allowedWriteTools: ['notion-create-pages'],
+          revision: 3,
+        },
+        {
+          serverId: 'srv_stripe',
+          slug: 'stripe',
+          displayName: 'Stripe MCP',
+          endpointUrl: 'https://mcp.stripe.com',
+          trustClass: 'external_oauth',
+          authMode: 'oauth21_static',
+          status: 'disabled',
+          allowedReadTools: ['list_customers'],
+          allowedWriteTools: [],
+          revision: 2,
+        },
+      ],
+      connections: [
+        {
+          connectionId: 'conn_notion_primary',
+          serverId: 'srv_notion',
+          subject: 'ops@example.com',
+          revision: 4,
+          status: 'verified',
+        },
+        {
+          connectionId: 'conn_notion_secondary',
+          serverId: 'srv_notion',
+          subject: 'team@example.com',
+          revision: 2,
+          status: 'verified',
+        },
+      ],
+      grants: [
+        {
+          grantId: 'grant_active',
+          botInstanceId: 'ops-bot',
+          connectionId: 'conn_notion_primary',
+          connectionRevision: 4,
+          allowedTools: ['notion-search', 'notion-fetch'],
+          revision: 1,
+          revoked: false,
+          expiresAt: '2026-12-31T00:00:00Z',
+        },
+        {
+          grantId: 'grant_superseded',
+          botInstanceId: 'stale-bot',
+          connectionId: 'conn_notion_primary',
+          connectionRevision: 3,
+          allowedTools: ['notion-search'],
+          revision: 1,
+          revoked: false,
+          expiresAt: '2026-12-31T00:00:00Z',
+        },
+        {
+          grantId: 'grant_expired',
+          botInstanceId: 'expired-bot',
+          connectionId: 'conn_notion_primary',
+          connectionRevision: 4,
+          allowedTools: ['notion-search'],
+          revision: 1,
+          revoked: false,
+          expiresAt: '2026-01-01T00:00:00Z',
+        },
+      ],
+    },
+    { now: panelNow }
+  )
 
   const bySlug = new Map(catalog.map((item) => [item.slug, item]))
   const baseHandlers = {
@@ -1418,14 +1459,20 @@ test('@archwayai/ui ConnectManagePanel renders Permissions, Bot access, and Sett
       ...baseHandlers,
       connector: bySlug.get('notion')!,
       activeTab: 'bot_access',
+      now: panelNow,
     })
   )
   assert.match(botAccessHtml, />Bot grants</)
   assert.doesNotMatch(botAccessHtml, />Active bot grants</)
   assert.match(botAccessHtml, />Active</)
   assert.match(botAccessHtml, />Superseded</)
+  assert.match(botAccessHtml, />Expired</)
+  assert.match(botAccessHtml, /Expired Jan 1, 2026/)
   assert.match(botAccessHtml, /aria-label="Revoke grant for ops-bot"/)
   assert.match(botAccessHtml, /aria-label="Revoke grant for stale-bot"/)
+  assert.match(botAccessHtml, /aria-label="Revoke grant for expired-bot"/)
+  assert.match(botAccessHtml, /max-w-full break-all rounded bg-ds-subtle/)
+  assert.match(botAccessHtml, /max-w-full break-all rounded-full border/)
   assert.match(botAccessHtml, /Connected account/)
   assert.match(botAccessHtml, /ops@example\.com \(rev 4\)/)
   assert.match(botAccessHtml, /team@example\.com \(rev 2\)/)
