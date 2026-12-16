@@ -2,6 +2,8 @@
  * Pure, React-free, Server-Component-safe navigation and display helpers for `@archwayai/ui`.
  */
 
+export * from './connect-catalog.js'
+
 export interface ShellNavChild {
   readonly id: string
   readonly label: string
