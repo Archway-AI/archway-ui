@@ -1,6 +1,6 @@
 {
   "name": "@archwayai/ui",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Clean-room Apache-2.0 React 19 UI system: Archway New v3 tokens, Tailwind v4 bridge, Radix primitives, composable App Shell, CSP-safe persistence, and agent-first Decision UI components.",
   "keywords": [
     "archway",
@@ -73,6 +73,10 @@
     "./connect": {
       "types": "./dist/connect.d.ts",
       "import": "./dist/connect.js"
+    },
+    "./commerce": {
+      "types": "./dist/commerce.d.ts",
+      "import": "./dist/commerce.js"
     },
     "./styles.css": "./dist/styles.css",
     "./shell.css": "./dist/shell.css",

@@ -159,3 +159,46 @@ export function normalizeSafeConnectUrl(rawUrl: string | undefined): string | un
   if (isBlockedConnectHost(parsed.hostname)) return undefined
   return parsed.href
 }
+
+export function clampQuantity(value: number, min = 1, max = 99): number {
+  const safeMin = Number.isFinite(min) ? Math.trunc(min) : 1
+  const safeMax = Number.isFinite(max) ? Math.max(safeMin, Math.trunc(max)) : Math.max(safeMin, 99)
+  if (!Number.isFinite(value)) return safeMin
+  const truncated = Math.trunc(value)
+  if (truncated < safeMin) return safeMin
+  if (truncated > safeMax) return safeMax
+  return truncated
+}
+
+export function isSafeNavigationHref(rawHref: string | undefined): boolean {
+  if (typeof rawHref !== 'string') return false
+  const trimmed = rawHref.trim()
+  if (trimmed.length === 0 || trimmed !== rawHref) return false
+  for (let i = 0; i < trimmed.length; i += 1) {
+    const code = trimmed.charCodeAt(i)
+    if (code <= 0x20 || code === 0x7f || code === 0x5c) return false
+  }
+  if (trimmed.startsWith('/')) {
+    return !trimmed.startsWith('//')
+  }
+  try {
+    const parsed = new URL(trimmed)
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:'
+  } catch {
+    return false
+  }
+}
+
+export function formatRatingAriaLabel(rating: number, max = 5, count?: number): string {
+  const safeMax = Number.isFinite(max) && max > 0 ? Math.trunc(max) : 5
+  const clamped = Number.isFinite(rating) ? Math.min(safeMax, Math.max(0, rating)) : 0
+  const displayRating = Number.isInteger(clamped)
+    ? String(clamped)
+    : Number(clamped.toFixed(1)).toString()
+  const base = `${displayRating} out of ${safeMax} stars`
+  if (typeof count === 'number' && Number.isFinite(count) && count >= 0) {
+    const rounded = Math.trunc(count)
+    return `${base} based on ${rounded} ${rounded === 1 ? 'review' : 'reviews'}`
+  }
+  return base
+}

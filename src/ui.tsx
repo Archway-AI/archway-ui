@@ -1,6 +1,6 @@
 'use client'
 
-import type { ComponentProps } from 'react'
+import { useState, type ComponentProps, type ReactNode } from 'react'
 import {
   Checkbox as RadixCheckbox,
   Dialog as RadixDialog,
@@ -13,7 +13,8 @@ import {
   Tabs as RadixTabs,
   Tooltip as RadixTooltip,
 } from 'radix-ui'
-import { Check, ChevronDown, X } from 'lucide-react'
+import { Check, ChevronDown, Minus, X } from 'lucide-react'
+import { isSafeNavigationHref } from './helpers.js'
 import { cn } from './tokens.js'
 
 export type ButtonVariant = 'primary' | 'ink' | 'secondary' | 'ghost' | 'danger'
@@ -199,13 +200,18 @@ export function Checkbox({ className, ...props }: ComponentProps<typeof RadixChe
     <RadixCheckbox.Root
       data-slot="checkbox"
       className={cn(
-        'inline-flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border border-ds-line-strong bg-ds-card text-ds-on-brand data-[state=checked]:border-transparent data-[state=checked]:bg-ds-accent',
+        'group inline-flex size-[1.125rem] shrink-0 items-center justify-center rounded-[0.3125rem] border border-ds-line-strong bg-ds-card text-ds-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:pointer-events-none disabled:opacity-50 data-[state=checked]:border-transparent data-[state=checked]:bg-ds-accent data-[state=indeterminate]:border-transparent data-[state=indeterminate]:bg-ds-accent',
         className
       )}
       {...props}
     >
-      <RadixCheckbox.Indicator>
-        <Check className="size-3" strokeWidth={2.4} />
+      <RadixCheckbox.Indicator className="inline-flex items-center justify-center">
+        <Check className="size-3 group-data-[state=indeterminate]:hidden" strokeWidth={2.4} />
+        <Minus
+          data-indicator="indeterminate"
+          className="hidden size-3 group-data-[state=indeterminate]:block"
+          strokeWidth={2.4}
+        />
       </RadixCheckbox.Indicator>
     </RadixCheckbox.Root>
   )
@@ -423,5 +429,406 @@ export function ScrollArea({
         <RadixScrollArea.Thumb className="relative flex-1 rounded-full bg-ds-line-strong/40" />
       </RadixScrollArea.Scrollbar>
     </RadixScrollArea.Root>
+  )
+}
+
+export interface SelectFieldOption {
+  readonly value: string
+  readonly label: string
+  readonly disabled?: boolean
+}
+
+export interface SelectFieldProps {
+  readonly options: readonly SelectFieldOption[]
+  readonly value?: string
+  readonly defaultValue?: string
+  readonly onValueChange?: (value: string) => void
+  readonly placeholder?: string
+  readonly disabled?: boolean
+  readonly name?: string
+  readonly id?: string
+  readonly 'aria-label'?: string
+  readonly className?: string
+  readonly triggerClassName?: string
+}
+
+export function SelectField({
+  options,
+  value,
+  defaultValue,
+  onValueChange,
+  placeholder = 'Choose option...',
+  disabled = false,
+  name,
+  id,
+  'aria-label': ariaLabel,
+  className,
+  triggerClassName,
+}: SelectFieldProps) {
+  const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue)
+  const currentValue = value !== undefined ? value : uncontrolledValue
+  const selectedLabel = options.find((opt) => opt.value === currentValue)?.label
+  const handleValueChange = (nextValue: string) => {
+    if (value === undefined) {
+      setUncontrolledValue(nextValue)
+    }
+    onValueChange?.(nextValue)
+  }
+  return (
+    <div data-slot="select-field" className={cn('inline-flex w-full', className)}>
+      <Select
+        value={value}
+        defaultValue={defaultValue}
+        onValueChange={handleValueChange}
+        disabled={disabled}
+        name={name}
+      >
+        <SelectTrigger
+          id={id}
+          aria-label={ariaLabel}
+          className={cn(
+            'w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:pointer-events-none disabled:opacity-50',
+            triggerClassName
+          )}
+        >
+          <SelectValue placeholder={placeholder}>{selectedLabel}</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((opt) => (
+            <SelectItem key={opt.value} value={opt.value} disabled={opt.disabled}>
+              {opt.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  )
+}
+
+export type ToastTone = 'ink' | 'ok' | 'warn' | 'err'
+
+export interface ToastProps extends Omit<ComponentProps<'div'>, 'title'> {
+  readonly tone?: ToastTone
+  readonly title: ReactNode
+  readonly description?: ReactNode
+  readonly actionLabel?: string
+  readonly onAction?: () => void
+  readonly onDismiss?: () => void
+}
+
+export function Toast({
+  tone = 'ink',
+  title,
+  description,
+  actionLabel,
+  onAction,
+  onDismiss,
+  className,
+  ...props
+}: ToastProps) {
+  const toneClass: Record<
+    ToastTone,
+    { container: string; dot: string; sub: string; action: string; focus: string }
+  > = {
+    ink: {
+      container: 'border-ds-foreground bg-ds-foreground text-ds-card',
+      dot: 'bg-ds-accent',
+      sub: 'text-ds-card/75',
+      action: 'bg-ds-card/12 text-ds-card hover:bg-ds-card/20',
+      focus: 'focus-visible:outline-ds-card',
+    },
+    ok: {
+      container: 'border-ds-line bg-ds-card text-ds-foreground',
+      dot: 'bg-ds-success',
+      sub: 'text-ds-muted',
+      action: 'bg-ds-success-soft text-ds-success hover:opacity-90',
+      focus: 'focus-visible:outline-ds-foreground',
+    },
+    warn: {
+      container: 'border-ds-line bg-ds-card text-ds-foreground',
+      dot: 'bg-ds-warning-dot',
+      sub: 'text-ds-muted',
+      action: 'bg-ds-warning-soft text-ds-warning hover:opacity-90',
+      focus: 'focus-visible:outline-ds-foreground',
+    },
+    err: {
+      container: 'border-ds-line bg-ds-card text-ds-foreground',
+      dot: 'bg-ds-danger-dot',
+      sub: 'text-ds-muted',
+      action: 'bg-ds-danger-soft text-ds-danger hover:opacity-90',
+      focus: 'focus-visible:outline-ds-foreground',
+    },
+  }
+  const palette = toneClass[tone]
+  const isError = tone === 'err'
+
+  return (
+    <div
+      data-slot="toast"
+      data-tone={tone}
+      role={isError ? 'alert' : 'status'}
+      aria-live={isError ? 'assertive' : 'polite'}
+      className={cn(
+        'flex w-full max-w-md items-center gap-3 rounded-ds-md border px-4 py-3 shadow-lg',
+        palette.container,
+        className
+      )}
+      {...props}
+    >
+      <span aria-hidden="true" className={cn('size-2 shrink-0 rounded-full', palette.dot)} />
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className="text-[0.84375rem] font-semibold leading-snug">{title}</div>
+        {description ? (
+          <div className={cn('text-[0.78125rem] leading-snug', palette.sub)}>{description}</div>
+        ) : null}
+      </div>
+      {actionLabel ? (
+        <button
+          type="button"
+          onClick={onAction}
+          className={cn(
+            'shrink-0 rounded-ds-sm px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2',
+            palette.action,
+            palette.focus
+          )}
+        >
+          {actionLabel}
+        </button>
+      ) : null}
+      {onDismiss ? (
+        <button
+          type="button"
+          onClick={onDismiss}
+          aria-label="Dismiss notification"
+          className={cn(
+            'shrink-0 rounded-ds-sm p-1 transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2',
+            palette.sub,
+            palette.focus
+          )}
+        >
+          <X className="size-3.5" />
+        </button>
+      ) : null}
+    </div>
+  )
+}
+
+export interface EmptyStateProps extends Omit<ComponentProps<'div'>, 'title'> {
+  readonly eyebrow?: string
+  readonly title: ReactNode
+  readonly description?: ReactNode
+  readonly icon?: ReactNode
+  readonly primaryLabel?: string
+  readonly onPrimary?: () => void
+  readonly primaryHref?: string
+  readonly secondaryLabel?: string
+  readonly onSecondary?: () => void
+  readonly secondaryHref?: string
+}
+
+function renderAction(
+  label: string,
+  variant: ButtonVariant,
+  href: string | undefined,
+  onClick: (() => void) | undefined
+) {
+  if (href && isSafeNavigationHref(href)) {
+    const linkClass =
+      variant === 'primary'
+        ? 'bg-ds-accent text-ds-on-brand border-transparent hover:opacity-95'
+        : 'bg-ds-card text-ds-foreground border-ds-line-strong hover:bg-ds-hover'
+    return (
+      <a
+        href={href}
+        className={cn(
+          'inline-flex h-[1.9375rem] items-center justify-center rounded-ds-sm border px-3 text-[0.8125rem] font-medium whitespace-nowrap no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
+          linkClass
+        )}
+      >
+        {label}
+      </a>
+    )
+  }
+  return (
+    <Button variant={variant} size="sm" onClick={onClick}>
+      {label}
+    </Button>
+  )
+}
+
+export function EmptyState({
+  eyebrow,
+  title,
+  description,
+  icon,
+  primaryLabel,
+  onPrimary,
+  primaryHref,
+  secondaryLabel,
+  onSecondary,
+  secondaryHref,
+  children,
+  className,
+  ...props
+}: EmptyStateProps) {
+  return (
+    <div
+      data-slot="empty-state"
+      className={cn(
+        'flex flex-col items-center justify-center gap-3 rounded-ds-md border border-dashed border-ds-line bg-ds-card px-8 py-10 text-center',
+        className
+      )}
+      {...props}
+    >
+      <div
+        aria-hidden="true"
+        className="flex size-10 items-center justify-center rounded-[0.625rem] border border-ds-line bg-ds-subtle text-ds-accent"
+      >
+        {icon ?? <Check className="size-4" strokeWidth={2} />}
+      </div>
+      {eyebrow ? (
+        <div className="aui-mono text-[0.6875rem] tracking-[0.05em] text-ds-dim uppercase">
+          {eyebrow}
+        </div>
+      ) : null}
+      <div className="text-lg font-semibold tracking-tight text-ds-foreground">{title}</div>
+      {description ? (
+        <p className="max-w-sm text-[0.84375rem] leading-relaxed text-ds-muted">{description}</p>
+      ) : null}
+      {children}
+      {primaryLabel || secondaryLabel ? (
+        <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1.5">
+          {primaryLabel ? renderAction(primaryLabel, 'primary', primaryHref, onPrimary) : null}
+          {secondaryLabel
+            ? renderAction(secondaryLabel, 'secondary', secondaryHref, onSecondary)
+            : null}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+export type KpiCardDeltaTone = 'ok' | 'warn' | 'err' | 'neutral'
+
+export interface KpiCardProps extends ComponentProps<'div'> {
+  readonly label: string
+  readonly value: string | number | null | undefined
+  readonly unavailable?: boolean
+  readonly delta?: string
+  readonly deltaTone?: KpiCardDeltaTone
+  readonly caption?: string
+}
+
+export function KpiCard({
+  label,
+  value,
+  unavailable = false,
+  delta,
+  deltaTone = 'ok',
+  caption,
+  className,
+  ...props
+}: KpiCardProps) {
+  const isUnavailable = unavailable || value === null || value === undefined || value === ''
+  return (
+    <div
+      data-slot="kpi-card"
+      data-unavailable={isUnavailable ? 'true' : undefined}
+      className={cn(
+        'flex flex-col gap-2.5 rounded-ds-md border border-ds-line bg-ds-card px-5 py-[1.125rem] text-ds-foreground',
+        className
+      )}
+      {...props}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="truncate text-[0.8125rem] font-medium text-ds-muted">{label}</span>
+        {delta ? (
+          <Badge tone={deltaTone} className="aui-num shrink-0">
+            {delta}
+          </Badge>
+        ) : null}
+      </div>
+      <div className="aui-num text-[1.75rem] font-semibold leading-tight tracking-tight text-ds-foreground">
+        {isUnavailable ? (
+          <>
+            <span aria-hidden="true">-</span>
+            <span className="sr-only">Unavailable</span>
+          </>
+        ) : (
+          value
+        )}
+      </div>
+      {caption ? <div className="aui-num text-xs text-ds-dim">{caption}</div> : null}
+    </div>
+  )
+}
+
+export interface NavItemProps {
+  readonly label: string
+  readonly href?: string
+  readonly active?: boolean
+  readonly count?: number | string
+  readonly icon?: ReactNode
+  readonly onClick?: () => void
+  readonly className?: string
+}
+
+export function NavItem({
+  label,
+  href,
+  active = false,
+  count,
+  icon,
+  onClick,
+  className,
+}: NavItemProps) {
+  const hasCount = count !== undefined && count !== ''
+  const sharedClass = cn(
+    'aui-shell__nav-item w-full cursor-pointer border-0 bg-transparent text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
+    className
+  )
+  const inner = (
+    <>
+      {icon ? <span className="shrink-0">{icon}</span> : null}
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {hasCount ? (
+        <span
+          className={cn(
+            'aui-num shrink-0 rounded-full px-1.5 py-0.5 text-[0.71875rem] font-medium leading-none',
+            active ? 'bg-ds-accent-soft text-ds-accent' : 'bg-ds-hover text-ds-muted'
+          )}
+        >
+          {count}
+        </span>
+      ) : null}
+    </>
+  )
+
+  if (href && isSafeNavigationHref(href)) {
+    return (
+      <a
+        data-slot="nav-item"
+        data-active={active ? 'true' : undefined}
+        aria-current={active ? 'page' : undefined}
+        href={href}
+        onClick={onClick}
+        className={sharedClass}
+      >
+        {inner}
+      </a>
+    )
+  }
+
+  return (
+    <button
+      type="button"
+      data-slot="nav-item"
+      data-active={active ? 'true' : undefined}
+      aria-current={active ? 'page' : undefined}
+      onClick={onClick}
+      className={sharedClass}
+    >
+      {inner}
+    </button>
   )
 }
