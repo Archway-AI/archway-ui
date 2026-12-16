@@ -4,6 +4,19 @@ All notable changes to `@archwayai/ui` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0] - 2026-12-16
+
+### Added
+
+- Expanded `CONNECT_BRAND_ICONS` across `@archwayai/ui/helpers`, `@archwayai/ui/connect`, and `@archwayai/ui` for Connect Wave 2.5A (70 verified connectors) and upcoming Wave 2.5B connectors:
+  - Added active CC0-1.0 Simple Icons monochrome SVG paths for TikTok / TikTok Ads, Meta / Meta Ads, Railway, Clerk, ElevenLabs, DigitalOcean, Upstash, ClickHouse, Robinhood, Grafana, PagerDuty, GitLab, Algolia, ClickUp, New Relic, Databricks, Cloudflare Browser / Workers, BigQuery (`bigquery` / `googlebigquery`), Google Ads, Google Analytics, Google Cloud, Google Docs, Google Sheets, Google Slides, YouTube, Pinterest, and X.
+  - Added clean-room branded monograms for Triple Whale, Northbeam, ShipBob, Recharge, Skio, Loop Returns, Attentive, Postscript, Yotpo, Firecrawl, Higgsfield, Link by Stripe, Shop, DataForSEO, Fullstory, Gusto, Honeycomb, LaunchDarkly, Semgrep, Sanity, and Twilio (keeping Slack on its clean-room monogram).
+- Hardened `CONNECT_BRAND_ICONS` with prototype-free (`Object.create(null)`) deeply frozen entries and expanded `KNOWN_SLUG_DOMAIN_CATEGORIES` / compact `KNOWN_SLUG_KEYWORDS` across all 70 Wave 2.5A connector presets.
+
+### Changed
+
+- Realigned fallback domain categories in `resolveConnectDomainCategory` to match canonical Connect Wave 2.5A preset metadata: `neon` and `supabase` moved from `analytics_data` to `engineering_cloud`, and `context7` and `atlassian` moved from `engineering_cloud` to `knowledge_docs`.
+
 ## [0.7.0] - 2026-12-16
 
 ### Added
