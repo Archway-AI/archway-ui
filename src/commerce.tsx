@@ -87,8 +87,10 @@ export function QuantityStepper({
   ...props
 }: QuantityStepperProps) {
   const safeValue = clampQuantity(quantity, min, max)
-  const atMin = disabled || safeValue <= min
-  const atMax = disabled || safeValue >= max
+  const prevValue = clampQuantity(safeValue - 1, min, max)
+  const nextValue = clampQuantity(safeValue + 1, min, max)
+  const atMin = disabled || prevValue === safeValue
+  const atMax = disabled || nextValue === safeValue
   const cellClass = compact ? 'h-7 w-7' : 'h-[2.125rem] w-[2.125rem]'
   const suffix = itemLabel ? ` for ${itemLabel}` : ''
 
@@ -106,7 +108,7 @@ export function QuantityStepper({
         type="button"
         disabled={atMin}
         aria-label={`Decrease quantity${suffix}`}
-        onClick={() => onChange?.(clampQuantity(safeValue - 1, min, max))}
+        onClick={() => onChange?.(prevValue)}
         className={cn(
           'inline-flex items-center justify-center text-ds-muted transition-colors hover:bg-ds-hover hover:text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ds-foreground disabled:pointer-events-none disabled:opacity-40',
           cellClass
@@ -127,7 +129,7 @@ export function QuantityStepper({
         type="button"
         disabled={atMax}
         aria-label={`Increase quantity${suffix}`}
-        onClick={() => onChange?.(clampQuantity(safeValue + 1, min, max))}
+        onClick={() => onChange?.(nextValue)}
         className={cn(
           'inline-flex items-center justify-center text-ds-foreground transition-colors hover:bg-ds-hover focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ds-foreground disabled:pointer-events-none disabled:opacity-40',
           cellClass

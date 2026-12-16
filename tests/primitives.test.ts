@@ -60,6 +60,13 @@ test('@archwayai/ui Checkbox supports indeterminate state and SelectField render
   assert.match(indetHtml, /aria-checked="mixed"/)
   assert.match(indetHtml, /data-indicator="indeterminate"/)
 
+  const uncontrolledIndetHtml = renderToStaticMarkup(
+    h(Checkbox, { defaultChecked: 'indeterminate', 'aria-label': 'Uncontrolled mixed' })
+  )
+  assert.match(uncontrolledIndetHtml, /data-state="indeterminate"/)
+  assert.match(uncontrolledIndetHtml, /data-indicator="indeterminate"/)
+  assert.match(uncontrolledIndetHtml, /group-data-\[state=indeterminate\]:block/)
+
   const SelectField = ui.SelectField as React.ComponentType<Record<string, unknown>>
   assert.equal(typeof SelectField, 'function')
   const selectHtml = renderToStaticMarkup(
@@ -100,6 +107,7 @@ test('@archwayai/ui Toast renders ink/ok/warn/err tones with accessible live reg
   assert.match(inkHtml, /Refund \$24\.00 approved/)
   assert.match(inkHtml, /Undo/)
   assert.match(inkHtml, /aria-label="Dismiss notification"/)
+  assert.match(inkHtml, /focus-visible:outline-ds-card/)
 
   const errHtml = renderToStaticMarkup(
     h(Toast, {
@@ -177,8 +185,8 @@ test('@archwayai/ui KpiCard enforces tabular-nums sans figures and unavailable-i
     })
   )
   assert.match(unavailableHtml, /data-unavailable="true"/)
-  assert.match(unavailableHtml, /aria-label="Unavailable"/)
-  assert.match(unavailableHtml, />-</)
+  assert.match(unavailableHtml, /<span aria-hidden="true">-<\/span>/)
+  assert.match(unavailableHtml, /<span class="sr-only">Unavailable<\/span>/)
   assert.doesNotMatch(unavailableHtml, />0%?</)
 })
 
@@ -258,6 +266,14 @@ test('@archwayai/ui/commerce exports client-only RatingStars, QuantityStepper, P
   )
   assert.match(
     maxQtyHtml,
+    /<button[^>]*disabled=""[^>]*aria-label="Increase quantity for Stoneware Mug"/
+  )
+
+  const fractionalMaxHtml = renderToStaticMarkup(
+    h(QuantityStepper, { quantity: 2, min: 1, max: 2.5, itemLabel: 'Stoneware Mug' })
+  )
+  assert.match(
+    fractionalMaxHtml,
     /<button[^>]*disabled=""[^>]*aria-label="Increase quantity for Stoneware Mug"/
   )
 

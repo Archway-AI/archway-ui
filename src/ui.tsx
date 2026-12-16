@@ -1,6 +1,6 @@
 'use client'
 
-import type { ComponentProps, ReactNode } from 'react'
+import { useState, type ComponentProps, type ReactNode } from 'react'
 import {
   Checkbox as RadixCheckbox,
   Dialog as RadixDialog,
@@ -195,28 +195,23 @@ export function Switch({ className, ...props }: ComponentProps<typeof RadixSwitc
   )
 }
 
-export function Checkbox({
-  className,
-  checked,
-  ...props
-}: ComponentProps<typeof RadixCheckbox.Root>) {
-  const isIndeterminate = checked === 'indeterminate'
+export function Checkbox({ className, ...props }: ComponentProps<typeof RadixCheckbox.Root>) {
   return (
     <RadixCheckbox.Root
       data-slot="checkbox"
-      checked={checked}
       className={cn(
-        'inline-flex size-[1.125rem] shrink-0 items-center justify-center rounded-[0.3125rem] border border-ds-line-strong bg-ds-card text-ds-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:pointer-events-none disabled:opacity-50 data-[state=checked]:border-transparent data-[state=checked]:bg-ds-accent data-[state=indeterminate]:border-transparent data-[state=indeterminate]:bg-ds-accent',
+        'group inline-flex size-[1.125rem] shrink-0 items-center justify-center rounded-[0.3125rem] border border-ds-line-strong bg-ds-card text-ds-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:pointer-events-none disabled:opacity-50 data-[state=checked]:border-transparent data-[state=checked]:bg-ds-accent data-[state=indeterminate]:border-transparent data-[state=indeterminate]:bg-ds-accent',
         className
       )}
       {...props}
     >
-      <RadixCheckbox.Indicator data-indicator={isIndeterminate ? 'indeterminate' : 'checked'}>
-        {isIndeterminate ? (
-          <Minus className="size-3" strokeWidth={2.4} />
-        ) : (
-          <Check className="size-3" strokeWidth={2.4} />
-        )}
+      <RadixCheckbox.Indicator className="inline-flex items-center justify-center">
+        <Check className="size-3 group-data-[state=indeterminate]:hidden" strokeWidth={2.4} />
+        <Minus
+          data-indicator="indeterminate"
+          className="hidden size-3 group-data-[state=indeterminate]:block"
+          strokeWidth={2.4}
+        />
       </RadixCheckbox.Indicator>
     </RadixCheckbox.Root>
   )
@@ -470,13 +465,21 @@ export function SelectField({
   className,
   triggerClassName,
 }: SelectFieldProps) {
-  const selectedLabel = options.find((opt) => opt.value === (value ?? defaultValue))?.label
+  const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue)
+  const currentValue = value !== undefined ? value : uncontrolledValue
+  const selectedLabel = options.find((opt) => opt.value === currentValue)?.label
+  const handleValueChange = (nextValue: string) => {
+    if (value === undefined) {
+      setUncontrolledValue(nextValue)
+    }
+    onValueChange?.(nextValue)
+  }
   return (
     <div data-slot="select-field" className={cn('inline-flex w-full', className)}>
       <Select
         value={value}
         defaultValue={defaultValue}
-        onValueChange={onValueChange}
+        onValueChange={handleValueChange}
         disabled={disabled}
         name={name}
       >
@@ -525,31 +528,35 @@ export function Toast({
 }: ToastProps) {
   const toneClass: Record<
     ToastTone,
-    { container: string; dot: string; sub: string; action: string }
+    { container: string; dot: string; sub: string; action: string; focus: string }
   > = {
     ink: {
       container: 'border-ds-foreground bg-ds-foreground text-ds-card',
       dot: 'bg-ds-accent',
       sub: 'text-ds-card/75',
       action: 'bg-ds-card/12 text-ds-card hover:bg-ds-card/20',
+      focus: 'focus-visible:outline-ds-card',
     },
     ok: {
       container: 'border-ds-line bg-ds-card text-ds-foreground',
       dot: 'bg-ds-success',
       sub: 'text-ds-muted',
       action: 'bg-ds-success-soft text-ds-success hover:opacity-90',
+      focus: 'focus-visible:outline-ds-foreground',
     },
     warn: {
       container: 'border-ds-line bg-ds-card text-ds-foreground',
       dot: 'bg-ds-warning-dot',
       sub: 'text-ds-muted',
       action: 'bg-ds-warning-soft text-ds-warning hover:opacity-90',
+      focus: 'focus-visible:outline-ds-foreground',
     },
     err: {
       container: 'border-ds-line bg-ds-card text-ds-foreground',
       dot: 'bg-ds-danger-dot',
       sub: 'text-ds-muted',
       action: 'bg-ds-danger-soft text-ds-danger hover:opacity-90',
+      focus: 'focus-visible:outline-ds-foreground',
     },
   }
   const palette = toneClass[tone]
@@ -580,8 +587,9 @@ export function Toast({
           type="button"
           onClick={onAction}
           className={cn(
-            'shrink-0 rounded-ds-sm px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
-            palette.action
+            'shrink-0 rounded-ds-sm px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2',
+            palette.action,
+            palette.focus
           )}
         >
           {actionLabel}
@@ -593,8 +601,9 @@ export function Toast({
           onClick={onDismiss}
           aria-label="Dismiss notification"
           className={cn(
-            'shrink-0 rounded-ds-sm p-1 transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
-            palette.sub
+            'shrink-0 rounded-ds-sm p-1 transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2',
+            palette.sub,
+            palette.focus
           )}
         >
           <X className="size-3.5" />
@@ -739,11 +748,15 @@ export function KpiCard({
           </Badge>
         ) : null}
       </div>
-      <div
-        aria-label={isUnavailable ? 'Unavailable' : undefined}
-        className="aui-num text-[1.75rem] font-semibold leading-tight tracking-tight text-ds-foreground"
-      >
-        {isUnavailable ? '-' : value}
+      <div className="aui-num text-[1.75rem] font-semibold leading-tight tracking-tight text-ds-foreground">
+        {isUnavailable ? (
+          <>
+            <span aria-hidden="true">-</span>
+            <span className="sr-only">Unavailable</span>
+          </>
+        ) : (
+          value
+        )}
       </div>
       {caption ? <div className="aui-num text-xs text-ds-dim">{caption}</div> : null}
     </div>
