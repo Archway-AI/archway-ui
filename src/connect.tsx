@@ -65,6 +65,7 @@ export interface ConnectConnectorListProps {
 
 const TRUST_LABEL: Record<ConnectTrustClass, string> = {
   external_oauth: 'External OAuth 2.1',
+  external_api_key: 'Vaulted API key',
   internal_service: 'Internal Rust rmcp',
 }
 
@@ -72,6 +73,7 @@ const AUTH_MODE_LABEL: Record<ConnectAuthMode, string> = {
   oauth21_cimd: 'OAuth 2.1 · CIMD',
   oauth21_dcr: 'OAuth 2.1 · DCR',
   oauth21_static: 'OAuth 2.1 · Static client',
+  api_key_bearer: 'API key · Vaulted Bearer',
   service_hmac: 'Service HMAC',
 }
 
@@ -164,7 +166,9 @@ export function ConnectConnectorList({
             const isBusy = busyServerId === connector.serverId
             const isRevoked = connector.status === 'revoked'
             const isActive = connector.status === 'active'
-            const isExternal = connector.trustClass === 'external_oauth'
+            const isExternal =
+              connector.trustClass === 'external_oauth' ||
+              connector.trustClass === 'external_api_key'
             const needsInternalConnect =
               !isExternal &&
               (connector.connectionStatus === 'not_connected' ||
