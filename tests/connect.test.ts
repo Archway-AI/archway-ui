@@ -1690,7 +1690,7 @@ test('@archwayai/ui Connect vendor brand icons resolve all Wave 1 presets, handl
   assert.equal(helpers.resolveConnectBrandIcon('google_calendar-mcp')?.title, 'Google Calendar')
   assert.equal(helpers.resolveConnectBrandIcon('google-drive')?.title, 'Google Drive')
 
-  // Registry is frozen and every colored icon meets >= 3.0:1 graphical contrast on light (#FFFFFF) and dark (#1C1917).
+  // Registry is frozen and every colored icon meets >= 3.0:1 graphical contrast on light (#FFFFFF) and dark (#16161A).
   assert.equal(Object.isFrozen(helpers.CONNECT_BRAND_ICONS), true)
   const relLuminance = (hex: string): number => {
     const n = Number.parseInt(hex.slice(1), 16)
@@ -1712,7 +1712,7 @@ test('@archwayai/ui Connect vendor brand icons resolve all Wave 1 presets, handl
         `expected ${slug} (${spec.color}) >= 3.0:1 contrast on light card`
       )
       assert.ok(
-        contrastRatio(spec.color, '#1C1917') >= 3.0,
+        contrastRatio(spec.color, '#16161A') >= 3.0,
         `expected ${slug} (${spec.color}) >= 3.0:1 contrast on dark card`
       )
     }
@@ -2748,7 +2748,7 @@ test('@archwayai/ui Wave 2.5B auth modes, custom endpoints, static OAuth setup h
     )
   }
 
-  // Verify WCAG >= 3.0:1 dual-mode contrast on #FFFFFF and #1C1917 for every tinted icon color.
+  // Verify WCAG >= 3.0:1 dual-mode contrast on #FFFFFF and #16161A for every tinted icon color.
   function hexLuminance(hex: string): number {
     const r = parseInt(hex.slice(1, 3), 16) / 255
     const g = parseInt(hex.slice(3, 5), 16) / 255
@@ -2768,7 +2768,7 @@ test('@archwayai/ui Wave 2.5B auth modes, custom endpoints, static OAuth setup h
         `light contrast < 3.0 for ${key} (${spec.color})`
       )
       assert.ok(
-        contrastRatio(spec.color, '#1C1917') >= 3.0,
+        contrastRatio(spec.color, '#16161A') >= 3.0,
         `dark contrast < 3.0 for ${key} (${spec.color})`
       )
     }
