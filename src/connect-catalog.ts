@@ -346,6 +346,7 @@ const KNOWN_SLUG_DOMAIN_CATEGORIES: ReadonlyMap<string, ConnectDomainCategory> =
   ['square', 'commerce_payments'],
   ['ramp', 'commerce_payments'],
   ['shopify', 'commerce_payments'],
+  ['shopifyadmin', 'commerce_payments'],
   ['shopifystorefront', 'commerce_payments'],
   ['shop', 'commerce_payments'],
   ['shipbob', 'commerce_payments'],
@@ -371,6 +372,8 @@ const KNOWN_SLUG_DOMAIN_CATEGORIES: ReadonlyMap<string, ConnectDomainCategory> =
   ['ahrefs', 'marketing_crm'],
   ['googleads', 'marketing_crm'],
   ['googlesearchconsole', 'marketing_crm'],
+  ['youtube', 'marketing_crm'],
+  ['pinterestads', 'marketing_crm'],
   ['twilio', 'marketing_crm'],
   // Analytics & Data
   ['posthog', 'analytics_data'],
@@ -571,6 +574,15 @@ const KNOWN_SLUG_KEYWORDS: ReadonlyMap<string, readonly string[]> = new Map([
   ['browserbase', ['browser', 'stagehand', 'headless', 'automation', 'web']],
   ['tinybird', ['tinybird', 'clickhouse', 'realtime', 'sql', 'analytics', 'pipes']],
   ['shopifystorefront', ['shopify', 'ecommerce', 'storefront', 'ucp', 'catalog', 'products']],
+  [
+    'shopifyadmin',
+    ['shopify', 'admin', 'orders', 'products', 'inventory', 'customers', 'ecommerce'],
+  ],
+  ['youtube', ['youtube', 'google', 'video', 'creator', 'analytics', 'channel', 'social']],
+  [
+    'pinterestads',
+    ['pinterest', 'ads', 'paid social', 'campaigns', 'roas', 'ecommerce', 'shopify'],
+  ],
   ['okendo', ['okendo', 'reviews', 'ugc', 'loyalty', 'ecommerce', 'shopify']],
   ['databricks', ['databricks', 'lakehouse', 'sql', 'unity catalog', 'warehouse']],
   ['archwayrustservice', ['rust', 'rmcp', 'internal', 'compute', 'commerce', 'analytics']],
