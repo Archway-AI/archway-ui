@@ -116,6 +116,7 @@ test('@archwayai/ui builds cleanly with Apache-2.0 metadata, export integrity, a
   assert.match(darkBlock, /--ds-rail:\s*#111114/)
   assert.match(darkBlock, /--ds-card:\s*#16161a/)
   assert.match(darkBlock, /--ds-line:\s*rgb\(250 250 249 \/ 0\.1\)/)
+  assert.match(darkBlock, /--ds-line-strong:\s*#70707a/)
   assert.doesNotMatch(
     darkBlock,
     /#(?:0c0a09|141210|1c1917|24211f|292524|3f3f46|857d77)/i,
@@ -133,6 +134,7 @@ test('@archwayai/ui builds cleanly with Apache-2.0 metadata, export integrity, a
   assert.equal(dark.tokens['--color-muted'], '#D4D4D8')
   assert.equal(dark.tokens['--color-dim'], '#A1A1AA')
   assert.equal(dark.tokens['--color-rule'], 'rgb(250 250 249 / 10%)')
+  assert.equal(dark.tokens['--color-rule-2'], '#70707A')
   assert.equal(dark.tokens['--color-accent'], '#5EEAD4')
 })
 

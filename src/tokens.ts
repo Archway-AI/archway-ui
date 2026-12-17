@@ -49,7 +49,7 @@ export const ARCHWAY_V3_DARK_TOKENS = Object.freeze({
   '--color-muted': '#D4D4D8',
   '--color-dim': '#A1A1AA',
   '--color-rule': 'rgb(250 250 249 / 10%)',
-  '--color-rule-2': '#666670',
+  '--color-rule-2': '#70707A',
   '--color-accent': '#5EEAD4',
   '--color-accent-soft': 'rgb(94 234 212 / 14%)',
   '--color-ok': '#86EFAC',
