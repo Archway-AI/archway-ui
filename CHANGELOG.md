@@ -4,6 +4,14 @@ All notable changes to `@archwayai/ui` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.0] - 2026-12-17
+
+### Added
+
+- Support for Connect Wave 2.5C native virtual MCP adapters (`shopify-admin`, `youtube`, `pinterest-ads` — 104 total verified connectors) across `@archwayai/ui/helpers`, `@archwayai/ui/connect`, and `@archwayai/ui`:
+  - Added `shopifyadmin` and `pinterestads` entries to `CONNECT_BRAND_ICONS` (joining existing `youtube` CC0-1.0 SVG mark, all WCAG >= 3.0:1 verified in both light and dark modes).
+  - Added `shopifyadmin`, `youtube`, and `pinterestads` domain categories and search keywords to `KNOWN_SLUG_DOMAIN_CATEGORIES` and `KNOWN_SLUG_KEYWORDS`.
+
 ## [0.9.1] - 2026-12-16
 
 ### Changed

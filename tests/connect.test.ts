@@ -2964,4 +2964,22 @@ test('@archwayai/ui Wave 2.5B auth modes, custom endpoints, static OAuth setup h
   )
   assert.match(listHtml, /Vaulted API key/)
   assert.match(listHtml, /API key · Vaulted Bearer/)
+
+  // Wave 2.5C native adapter brand icons and domain taxonomy
+  for (const [slug, expectedCategory, expectedTitle] of [
+    ['shopify-admin', 'commerce_payments', 'Shopify Admin'],
+    ['youtube', 'marketing_crm', 'YouTube'],
+    ['pinterest-ads', 'marketing_crm', 'Pinterest Ads'],
+  ] as const) {
+    const icon = helpers.resolveConnectBrandIcon(slug)
+    assert.ok(icon?.path, `expected CC0 SVG path icon for ${slug}`)
+    assert.equal(icon.title, expectedTitle)
+    assert.equal(
+      helpers.resolveConnectDomainCategory(
+        slug,
+        slug === 'shopify-admin' ? 'external_api_key' : 'external_oauth'
+      ),
+      expectedCategory
+    )
+  }
 })
