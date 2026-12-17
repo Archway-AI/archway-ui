@@ -4,6 +4,15 @@ All notable changes to `@archwayai/ui` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.1] - 2026-12-16
+
+### Changed
+
+- Replaced the warm brown-tinted Stone-900 dark mode surfaces (`#0C0A09` / `#141210` / `#1C1917` / `#24211F` / `#292524`, solid `#3F3F46` hairlines, and `#857D77` field borders) across `styles/styles.css`, `src/tokens.ts`, and `dist/tokens/archway.dark.json` with Archway New v3's neutral Obsidian / Carbon dark palette:
+  - Ground `#09090B`, Rail `#111114`, Surface / Card `#16161A`, Overlay `#1A1A1F`, Subtle / Surface Strong `#1C1C21`, Hover `#24242B`.
+  - Neutral muted/dim inks (`#D4D4D8`, `#A1A1AA`), translucent hairlines (`rgb(250 250 249 / 0.1)` and `rgb(250 250 249 / 0.06)`), WCAG-AA field border (`#70707A`, >= 3.0:1 across card, subtle, and hover surfaces), obsidian dark shadows, and `#09090B` `--ds-on-brand` across teal, ink, and violet dark presets.
+  - Light mode Warm Stone palette (`#F8F7F5` ground, `#F3F2EF` rail, `#FFFFFF` card, `#1C1917` ink) remains unchanged.
+
 ## [0.9.0] - 2026-12-16
 
 ### Added
