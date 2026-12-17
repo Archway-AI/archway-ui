@@ -4,6 +4,16 @@ All notable changes to `@archwayai/ui` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.0] - 2026-12-16
+
+### Added
+
+- Support for Connect Wave 2.5B auth modes and 101 live-verified connector presets across `@archwayai/ui/helpers`, `@archwayai/ui/connect`, and `@archwayai/ui`:
+  - Extended `ConnectTrustClass` (`external_api_key`), `ConnectAuthMode` (`api_key_bearer`), `ConnectCanaryPreset` (`staticOAuthProvider`, `staticOAuthConfigured`, `requiresCustomEndpoint`, `endpointPlaceholder`), `ConnectServerRecord` (`oauthStaticProvider`), and `ConnectCatalogItem`.
+  - Added `ConnectApiKeyInput` and optional `onConnectApiKey` callback on `<ConnectManagePanel />` and `<ConnectManageDrawer />` for masked one-time API key vaulting and inline per-account key rotation (clearing key input immediately on submit, cancel, or unmount).
+  - Added gateway app-setup status badges (`App setup required`) for unconfigured `oauth21_static` presets and `Configure` action labels for `requiresCustomEndpoint` connectors.
+  - Expanded `CONNECT_BRAND_ICONS`, `KNOWN_SLUG_DOMAIN_CATEGORIES`, and `KNOWN_SLUG_KEYWORDS` for all 31 Wave 2.5B connectors (Ahrefs, 21 official Google Workspace / Ads / Analytics / Commerce / Cloud / Maps MCPs, GitHub, Slack, HubSpot, Browser Use, Browserbase, Tinybird, Shopify Storefront, Okendo, and Databricks) using active CC0-1.0 SVG paths and WCAG-verified clean-room monograms.
+
 ## [0.8.0] - 2026-12-16
 
 ### Added

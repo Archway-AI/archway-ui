@@ -2691,3 +2691,277 @@ test('@archwayai/ui Wave 2.5A brand icons, categories, and keyword coverage matc
     }
   }
 })
+
+test('@archwayai/ui Wave 2.5B auth modes, custom endpoints, static OAuth setup hints, and all 31 new presets', async () => {
+  const helpers = await import('../dist/helpers.js')
+  const connect = await import('../dist/connect.js')
+
+  const wave25bPresets: ReadonlyArray<
+    readonly [string, 'external_oauth' | 'external_api_key', string]
+  > = [
+    ['ahrefs', 'external_oauth', 'marketing_crm'],
+    ['gmail', 'external_oauth', 'knowledge_docs'],
+    ['google-drive', 'external_oauth', 'knowledge_docs'],
+    ['google-calendar', 'external_oauth', 'knowledge_docs'],
+    ['google-docs', 'external_oauth', 'knowledge_docs'],
+    ['google-sheets', 'external_oauth', 'knowledge_docs'],
+    ['google-slides', 'external_oauth', 'design_content'],
+    ['google-chat', 'external_oauth', 'knowledge_docs'],
+    ['google-tasks', 'external_oauth', 'knowledge_docs'],
+    ['google-workspace', 'external_oauth', 'knowledge_docs'],
+    ['google-ads', 'external_oauth', 'marketing_crm'],
+    ['google-analytics', 'external_oauth', 'analytics_data'],
+    ['google-bigquery', 'external_oauth', 'analytics_data'],
+    ['google-search-console', 'external_oauth', 'marketing_crm'],
+    ['google-merchant', 'external_oauth', 'commerce_payments'],
+    ['google-maps', 'external_oauth', 'other'],
+    ['google-compute', 'external_oauth', 'engineering_cloud'],
+    ['google-gke', 'external_oauth', 'engineering_cloud'],
+    ['google-cloud-run', 'external_oauth', 'engineering_cloud'],
+    ['google-cloud-storage', 'external_oauth', 'engineering_cloud'],
+    ['google-cloud-logging', 'external_oauth', 'engineering_cloud'],
+    ['google-cloud-monitoring', 'external_oauth', 'engineering_cloud'],
+    ['github-mcp', 'external_oauth', 'engineering_cloud'],
+    ['slack-mcp', 'external_oauth', 'knowledge_docs'],
+    ['hubspot', 'external_oauth', 'marketing_crm'],
+    ['browser-use', 'external_api_key', 'automation_research'],
+    ['browserbase', 'external_api_key', 'automation_research'],
+    ['tinybird', 'external_api_key', 'analytics_data'],
+    ['shopify-storefront', 'external_api_key', 'commerce_payments'],
+    ['okendo-mcp', 'external_api_key', 'marketing_crm'],
+    ['databricks', 'external_api_key', 'analytics_data'],
+  ]
+
+  assert.equal(wave25bPresets.length, 31)
+  for (const [slug, trustClass, expectedCategory] of wave25bPresets) {
+    assert.equal(
+      helpers.resolveConnectDomainCategory(slug, trustClass),
+      expectedCategory,
+      `expected category ${expectedCategory} for ${slug}`
+    )
+    const icon = helpers.resolveConnectBrandIcon(slug)
+    assert.ok(icon, `expected brand icon for Wave 2.5B preset ${slug}`)
+    assert.ok(
+      (typeof icon.path === 'string' && icon.path.length > 0) ||
+        (typeof icon.monogram === 'string' && icon.monogram.length > 0),
+      `expected SVG path or monogram for ${slug}`
+    )
+  }
+
+  // Verify WCAG >= 3.0:1 dual-mode contrast on #FFFFFF and #1C1917 for every tinted icon color.
+  function hexLuminance(hex: string): number {
+    const r = parseInt(hex.slice(1, 3), 16) / 255
+    const g = parseInt(hex.slice(3, 5), 16) / 255
+    const b = parseInt(hex.slice(5, 7), 16) / 255
+    const lin = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+  }
+  function contrastRatio(a: string, b: string): number {
+    const la = hexLuminance(a)
+    const lb = hexLuminance(b)
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
+  }
+  for (const [key, spec] of Object.entries(helpers.CONNECT_BRAND_ICONS)) {
+    if (spec.color) {
+      assert.ok(
+        contrastRatio(spec.color, '#FFFFFF') >= 3.0,
+        `light contrast < 3.0 for ${key} (${spec.color})`
+      )
+      assert.ok(
+        contrastRatio(spec.color, '#1C1917') >= 3.0,
+        `dark contrast < 3.0 for ${key} (${spec.color})`
+      )
+    }
+  }
+
+  // Catalog rendering for unconfigured static OAuth, custom-endpoint, and vaulted API-key connectors.
+  const catalog = helpers.buildConnectCatalog({
+    presets: [
+      {
+        id: 'gmail',
+        slug: 'gmail',
+        displayName: 'Gmail MCP',
+        description: 'Search threads and read messages.',
+        endpointUrl: 'https://gmailmcp.googleapis.com/mcp/v1',
+        trustClass: 'external_oauth',
+        authMode: 'oauth21_static',
+        staticOAuthProvider: 'google',
+        staticOAuthConfigured: false,
+        allowedReadTools: [],
+        allowedWriteTools: [],
+        timeoutMs: 15_000,
+        maxResponseBytes: 1_048_576,
+      },
+      {
+        id: 'shopify-storefront',
+        slug: 'shopify-storefront',
+        displayName: 'Shopify Storefront MCP',
+        description: 'Search catalog products and storefront UCP tools.',
+        endpointUrl: '',
+        trustClass: 'external_api_key',
+        authMode: 'api_key_bearer',
+        requiresCustomEndpoint: true,
+        endpointPlaceholder: 'https://your-store.myshopify.com/api/ucp/mcp',
+        allowedReadTools: [],
+        allowedWriteTools: [],
+        timeoutMs: 15_000,
+        maxResponseBytes: 1_048_576,
+      },
+      {
+        id: 'browser-use',
+        slug: 'browser-use',
+        displayName: 'Browser Use MCP',
+        description: 'Run managed cloud browser research.',
+        endpointUrl: 'https://api.browser-use.com/v3/mcp',
+        trustClass: 'external_api_key',
+        authMode: 'api_key_bearer',
+        allowedReadTools: [],
+        allowedWriteTools: [],
+        timeoutMs: 15_000,
+        maxResponseBytes: 1_048_576,
+      },
+    ],
+    servers: [
+      {
+        serverId: 'srv_bu',
+        slug: 'browser-use',
+        displayName: 'Browser Use MCP',
+        endpointUrl: 'https://api.browser-use.com/v3/mcp',
+        trustClass: 'external_api_key',
+        authMode: 'api_key_bearer',
+        status: 'active',
+        revision: 1,
+        allowedReadTools: ['list_tasks'],
+        allowedWriteTools: [],
+      },
+    ],
+    connections: [
+      {
+        connectionId: 'conn_bu',
+        serverId: 'srv_bu',
+        subject: 'mike@archwayai.com',
+        accountLabel: 'Prod Key',
+        accountSlug: 'prod-key',
+        revision: 1,
+        status: 'verified',
+      },
+    ],
+    grants: [],
+  })
+
+  const gmailItem = catalog.find((i) => i.slug === 'gmail')!
+  const shopifyItem = catalog.find((i) => i.slug === 'shopify-storefront')!
+  const browserUseItem = catalog.find((i) => i.slug === 'browser-use')!
+
+  const gmailCardHtml = renderToStaticMarkup(
+    h(connect.ConnectCatalogCard, { item: gmailItem, onConnect: () => {} })
+  )
+  assert.match(gmailCardHtml, /App setup required/)
+
+  const shopifyCardHtml = renderToStaticMarkup(
+    h(connect.ConnectCatalogCard, { item: shopifyItem, onConnect: () => {} })
+  )
+  assert.match(shopifyCardHtml, /Configure/)
+
+  const buPanelHtml = renderToStaticMarkup(
+    h(connect.ConnectManagePanel, {
+      profileId: 'archwayai',
+      connector: browserUseItem,
+      activeTab: 'settings',
+      onTabChange: () => {},
+      botInstances: ['merlin'],
+      busy: false,
+      granting: false,
+      onConnect: () => {},
+      onConnectApiKey: () => true,
+      onDisconnect: () => {},
+      onSavePolicy: () => true,
+      onRemoveServer: () => true,
+      onGrantBot: () => true,
+      onRevokeGrant: () => {},
+    })
+  )
+  assert.match(buPanelHtml, /API key · Vaulted Bearer/)
+  assert.match(buPanelHtml, /Rotate key/)
+
+  // Verify SettingsPanel SSR for unconfigured static OAuth setup hint, custom endpoint placeholder, and legacy host without onConnectApiKey.
+  const gmailSettingsHtml = renderToStaticMarkup(
+    h(connect.ConnectManagePanel, {
+      profileId: 'archwayai',
+      connector: gmailItem,
+      activeTab: 'settings',
+      onTabChange: () => {},
+      botInstances: ['merlin'],
+      busy: false,
+      granting: false,
+      onConnect: () => {},
+      onDisconnect: () => {},
+      onSavePolicy: () => true,
+      onRemoveServer: () => true,
+      onGrantBot: () => true,
+      onRevokeGrant: () => {},
+    })
+  )
+  assert.match(gmailSettingsHtml, /Configure the.*google.*OAuth app credentials/s)
+
+  const shopifySettingsHtml = renderToStaticMarkup(
+    h(connect.ConnectManagePanel, {
+      profileId: 'archwayai',
+      connector: shopifyItem,
+      activeTab: 'settings',
+      onTabChange: () => {},
+      botInstances: ['merlin'],
+      busy: false,
+      granting: false,
+      onConnect: () => {},
+      onDisconnect: () => {},
+      onSavePolicy: () => true,
+      onRemoveServer: () => true,
+      onGrantBot: () => true,
+      onRevokeGrant: () => {},
+    })
+  )
+  assert.match(shopifySettingsHtml, /https:\/\/your-store\.myshopify\.com\/api\/ucp\/mcp/)
+  assert.match(shopifySettingsHtml, /Configure/)
+
+  const buLegacyPanelHtml = renderToStaticMarkup(
+    h(connect.ConnectManagePanel, {
+      profileId: 'archwayai',
+      connector: browserUseItem,
+      activeTab: 'settings',
+      onTabChange: () => {},
+      botInstances: ['merlin'],
+      busy: false,
+      granting: false,
+      onConnect: () => {},
+      onAddAccount: () => true,
+      onDisconnect: () => {},
+      onSavePolicy: () => true,
+      onRemoveServer: () => true,
+      onGrantBot: () => true,
+      onRevokeGrant: () => {},
+    })
+  )
+  assert.doesNotMatch(buLegacyPanelHtml, /Add account/)
+
+  const listHtml = renderToStaticMarkup(
+    h(connect.ConnectConnectorList, {
+      connectors: [
+        {
+          serverId: 'srv_bu',
+          slug: 'browser-use',
+          displayName: 'Browser Use MCP',
+          endpointUrl: 'https://api.browser-use.com/v3/mcp',
+          trustClass: 'external_api_key',
+          authMode: 'api_key_bearer',
+          status: 'active',
+          allowedReadTools: ['list_tasks'],
+          allowedWriteTools: [],
+          connectionStatus: 'verified',
+        },
+      ],
+    })
+  )
+  assert.match(listHtml, /Vaulted API key/)
+  assert.match(listHtml, /API key · Vaulted Bearer/)
+})

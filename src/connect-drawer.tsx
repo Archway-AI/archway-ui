@@ -84,6 +84,16 @@ export interface ConnectAddAccountInput {
   readonly accountSlug?: string
 }
 
+export interface ConnectApiKeyInput {
+  readonly apiKey: string
+  readonly accountLabel?: string
+  readonly accountSlug?: string
+  readonly reconnect?: {
+    readonly connectionId: string
+    readonly expectedRevision: number
+  }
+}
+
 export interface ConnectRenameConnectionInput {
   readonly accountLabel: string
   readonly upstreamAccountId?: string | null
@@ -141,6 +151,10 @@ export interface ConnectManagePanelProps {
   readonly renderIcon?: (item: ConnectCatalogItem) => ReactNode
   readonly onClose?: () => void
   readonly onConnect: (connector: ConnectCatalogItem) => void | Promise<void>
+  readonly onConnectApiKey?: (
+    connector: ConnectCatalogItem,
+    input: ConnectApiKeyInput
+  ) => boolean | Promise<boolean>
   readonly onAddAccount?: (
     connector: ConnectCatalogItem,
     input: ConnectAddAccountInput
@@ -186,6 +200,7 @@ const AUTH_MODE_LABELS: ReadonlyMap<string, string> = new Map([
   ['oauth21_cimd', 'OAuth 2.1 · CIMD'],
   ['oauth21_dcr', 'OAuth 2.1 · DCR'],
   ['oauth21_static', 'OAuth 2.1 · Static client'],
+  ['api_key_bearer', 'API key · Vaulted Bearer'],
   ['service_hmac', 'Service HMAC'],
 ])
 
@@ -233,6 +248,27 @@ function sameToolSet(a: readonly string[], b: readonly string[]): boolean {
 function formatTimeoutSeconds(timeoutMs: number): string {
   const seconds = timeoutMs / 1000
   return Number.isInteger(seconds) ? String(seconds) : String(Number(seconds.toFixed(1)))
+}
+
+function isVisibleAsciiApiKey(value: string): boolean {
+  if (value.length < 8 || value.length > 4096) return false
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i)
+    if (code < 0x21 || code > 0x7e) return false
+  }
+  return true
+}
+
+function formatEndpointFallback(connector: ConnectCatalogItem): string {
+  if (connector.endpointUrl) return connector.endpointUrl
+  if (connector.endpointPlaceholder) {
+    return `Configured during setup (${connector.endpointPlaceholder})`
+  }
+  return 'Configured during service setup'
+}
+
+function isCustomEndpointSetup(connector: ConnectCatalogItem): boolean {
+  return connector.requiresCustomEndpoint && !connector.server
 }
 
 export function ConnectConnectorIcon({ slug, category, className }: ConnectConnectorIconProps) {
@@ -369,6 +405,11 @@ export function ConnectCatalogCard({
             ) : item.state === 'disabled' ? (
               <Badge tone="neutral">Disabled</Badge>
             ) : null}
+            {item.authMode === 'oauth21_static' &&
+            item.staticOAuthConfigured === false &&
+            item.state !== 'connected' ? (
+              <Badge tone="neutral">App setup required</Badge>
+            ) : null}
             {item.state === 'connected' && reauthCount > 0 ? (
               <Badge tone="warn">
                 {reauthCount} {reauthCount === 1 ? 'needs reconnect' : 'need reconnect'}
@@ -448,10 +489,22 @@ export function ConnectCatalogCard({
               variant="ink"
               size="sm"
               disabled={busy || !onConnect}
-              aria-label={`${item.state === 'reauth_required' ? 'Reconnect' : 'Connect'} ${item.displayName}`}
+              aria-label={`${
+                item.state === 'reauth_required'
+                  ? 'Reconnect'
+                  : item.requiresCustomEndpoint && !item.server
+                    ? 'Configure'
+                    : 'Connect'
+              } ${item.displayName}`}
               onClick={() => void onConnect?.(item)}
             >
-              {busy ? 'Connecting…' : item.state === 'reauth_required' ? 'Reconnect' : 'Connect'}
+              {busy
+                ? 'Connecting…'
+                : item.state === 'reauth_required'
+                  ? 'Reconnect'
+                  : item.requiresCustomEndpoint && !item.server
+                    ? 'Configure'
+                    : 'Connect'}
             </Button>
             <Button
               variant="ghost"
@@ -1348,7 +1401,7 @@ function PermissionsPanel({
             <div className="flex flex-col gap-1">
               <span className="font-medium text-ds-muted">Endpoint</span>
               <code className="aui-mono break-all text-ds-foreground">
-                {connector.endpointUrl || 'Configured during service setup'}
+                {formatEndpointFallback(connector)}
               </code>
             </div>
 
@@ -1447,7 +1500,11 @@ function PermissionsPanel({
               onClick={() => void onConnect(connector)}
             >
               <Link2 className="size-3.5" aria-hidden="true" />
-              {busy ? 'Connecting…' : `Connect ${connector.displayName}`}
+              {busy
+                ? 'Connecting…'
+                : isCustomEndpointSetup(connector)
+                  ? `Configure ${connector.displayName}`
+                  : `Connect ${connector.displayName}`}
             </Button>
           </>
         )}
@@ -1838,7 +1895,9 @@ function BotAccessPanel({
                   ? 'Connecting…'
                   : connector.state === 'reauth_required'
                     ? `Reconnect ${connector.displayName}`
-                    : `Connect ${connector.displayName}`}
+                    : isCustomEndpointSetup(connector)
+                      ? `Configure ${connector.displayName}`
+                      : `Connect ${connector.displayName}`}
               </Button>
             )
           ) : null}
@@ -1852,6 +1911,10 @@ interface SettingsPanelProps {
   readonly connector: ConnectCatalogItem
   readonly busy: boolean
   readonly onConnect: (connector: ConnectCatalogItem) => void | Promise<void>
+  readonly onConnectApiKey?: (
+    connector: ConnectCatalogItem,
+    input: ConnectApiKeyInput
+  ) => boolean | Promise<boolean>
   readonly onAddAccount?: (
     connector: ConnectCatalogItem,
     input: ConnectAddAccountInput
@@ -1883,6 +1946,7 @@ function SettingsPanel({
   connector,
   busy,
   onConnect,
+  onConnectApiKey,
   onAddAccount,
   onRenameConnection,
   onReconnectConnection,
@@ -1903,22 +1967,37 @@ function SettingsPanel({
   const [newAccountLabel, setNewAccountLabel] = useState('')
   const [newAccountSlug, setNewAccountSlug] = useState('')
   const [newAccountSlugTouched, setNewAccountSlugTouched] = useState(false)
+  const [newApiKey, setNewApiKey] = useState('')
   const [addAccountError, setAddAccountError] = useState<string | null>(null)
+  const [rotatingConnId, setRotatingConnId] = useState<string | null>(null)
+  const [rotateApiKey, setRotateApiKey] = useState('')
+  const [rotateKeyError, setRotateKeyError] = useState<string | null>(null)
+
+  useEffect(() => {
+    return () => {
+      setNewApiKey('')
+      setRotateApiKey('')
+    }
+  }, [])
 
   const badge = STATE_BADGE[connector.state]
   const isInternalTemplate = isInternalServiceTemplate(connector) && Boolean(onConfigureInternal)
+  const isApiKeyConnector = connector.authMode === 'api_key_bearer'
   const isEnabled = connector.server?.status === 'active'
   const activeAccounts = connector.connections.filter((c) => c.status !== 'revoked')
   const canDisconnect =
     Boolean(connector.connection) &&
     (connector.state === 'connected' || connector.state === 'reauth_required')
   const canAddAdditionalAccount =
-    Boolean(onAddAccount) &&
+    (isApiKeyConnector ? Boolean(onConnectApiKey) : Boolean(onAddAccount)) &&
     Boolean(connector.server) &&
     connector.state !== 'disabled' &&
     !isInternalTemplate
 
   function beginRename(conn: ConnectConnectionRecord) {
+    setRotatingConnId(null)
+    setRotateApiKey('')
+    setRotateKeyError(null)
     setEditingConnId(conn.connectionId)
     setRenameLabel(formatConnectAccountLabel(conn))
     setRenameUpstreamId(conn.upstreamAccountId ?? '')
@@ -1955,7 +2034,7 @@ function SettingsPanel({
 
   async function submitAddAccount(event: FormEvent) {
     event.preventDefault()
-    if (!onAddAccount || busy) return
+    if (busy) return
     const trimmedLabel = newAccountLabel.trim()
     if (!trimmedLabel) {
       setAddAccountError('Enter an account label (for example, "Magic Story Prod").')
@@ -1979,6 +2058,31 @@ function SettingsPanel({
       setAddAccountError(`An active account with slug "${effectiveSlug}" is already connected.`)
       return
     }
+    if (isApiKeyConnector) {
+      if (!onConnectApiKey) return
+      const keyValue = newApiKey.trim()
+      if (!isVisibleAsciiApiKey(keyValue)) {
+        setAddAccountError(
+          'Enter a valid API key (8 to 4096 visible ASCII characters without spaces).'
+        )
+        return
+      }
+      setAddAccountError(null)
+      setNewApiKey('')
+      const ok = await onConnectApiKey(connector, {
+        apiKey: keyValue,
+        accountLabel: trimmedLabel,
+        accountSlug: effectiveSlug,
+      })
+      if (ok) {
+        setAddingAccount(false)
+        setNewAccountLabel('')
+        setNewAccountSlug('')
+        setNewAccountSlugTouched(false)
+      }
+      return
+    }
+    if (!onAddAccount) return
     setAddAccountError(null)
     const ok = await onAddAccount(connector, {
       accountLabel: trimmedLabel,
@@ -1989,6 +2093,30 @@ function SettingsPanel({
       setNewAccountLabel('')
       setNewAccountSlug('')
       setNewAccountSlugTouched(false)
+    }
+  }
+
+  async function submitRotateApiKey(event: FormEvent, conn: ConnectConnectionRecord) {
+    event.preventDefault()
+    if (!onConnectApiKey || busy) return
+    const keyValue = rotateApiKey.trim()
+    if (!isVisibleAsciiApiKey(keyValue)) {
+      setRotateKeyError(
+        'Enter a valid API key (8 to 4096 visible ASCII characters without spaces).'
+      )
+      return
+    }
+    setRotateKeyError(null)
+    setRotateApiKey('')
+    const ok = await onConnectApiKey(connector, {
+      apiKey: keyValue,
+      reconnect: {
+        connectionId: conn.connectionId,
+        expectedRevision: conn.revision,
+      },
+    })
+    if (ok) {
+      setRotatingConnId(null)
     }
   }
 
@@ -2051,9 +2179,18 @@ function SettingsPanel({
         <div className="flex flex-col gap-1 border-t border-ds-line pt-2.5">
           <span className="text-ds-muted">Endpoint</span>
           <code className="aui-mono break-all text-ds-foreground">
-            {connector.endpointUrl || 'Configured during service setup'}
+            {formatEndpointFallback(connector)}
           </code>
         </div>
+        {connector.authMode === 'oauth21_static' && connector.staticOAuthConfigured === false ? (
+          <p className="border-t border-ds-line pt-2.5 text-xs text-ds-muted">
+            Configure the{' '}
+            <code className="aui-mono text-ds-foreground">
+              {connector.staticOAuthProvider ?? 'static'}
+            </code>{' '}
+            OAuth app credentials on the Connect gateway before authorizing this connector.
+          </p>
+        ) : null}
       </section>
 
       <section className="flex flex-col gap-3">
@@ -2123,6 +2260,28 @@ function SettingsPanel({
                 />
               </div>
             </div>
+            {isApiKeyConnector ? (
+              <div className="flex flex-col gap-1">
+                <Label htmlFor={`${idPrefix}-add-acct-apikey`}>API key (vaulted once)</Label>
+                <Input
+                  id={`${idPrefix}-add-acct-apikey`}
+                  type="password"
+                  required
+                  minLength={8}
+                  maxLength={4096}
+                  autoComplete="off"
+                  spellCheck={false}
+                  disabled={busy}
+                  value={newApiKey}
+                  onChange={(e) => {
+                    setNewApiKey(e.target.value)
+                    setAddAccountError(null)
+                  }}
+                  placeholder="Paste API key or Bearer token…"
+                  className="aui-mono h-8 text-xs"
+                />
+              </div>
+            ) : null}
             {addAccountError ? (
               <p role="alert" className="text-xs font-medium text-ds-danger">
                 {addAccountError}
@@ -2131,7 +2290,7 @@ function SettingsPanel({
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="ink" size="sm" type="submit" disabled={busy}>
                 <Link2 className="size-3.5" aria-hidden="true" />
-                {busy ? 'Connecting…' : 'Connect account'}
+                {busy ? 'Saving…' : isApiKeyConnector ? 'Vault API key' : 'Connect account'}
               </Button>
               <Button
                 variant="ghost"
@@ -2143,6 +2302,7 @@ function SettingsPanel({
                   setNewAccountLabel('')
                   setNewAccountSlug('')
                   setNewAccountSlugTouched(false)
+                  setNewApiKey('')
                   setAddAccountError(null)
                 }}
               >
@@ -2164,12 +2324,16 @@ function SettingsPanel({
               const label = formatConnectAccountLabel(conn)
               const slug = conn.accountSlug ?? 'default'
               const isEditing = editingConnId === conn.connectionId
+              const isRotatingKey = rotatingConnId === conn.connectionId
               const isConnVerified = conn.status === 'verified'
               const isPrimaryConn =
                 activeAccounts.length === 1 ||
                 conn.connectionId === connector.connection?.connectionId
               const canReconnectRow =
-                connector.state !== 'disabled' && (Boolean(onReconnectConnection) || isPrimaryConn)
+                connector.state !== 'disabled' &&
+                (isApiKeyConnector
+                  ? Boolean(onConnectApiKey) || Boolean(onReconnectConnection) || isPrimaryConn
+                  : Boolean(onReconnectConnection) || isPrimaryConn)
               const canDisconnectRow =
                 connector.state !== 'disabled' &&
                 (Boolean(onDisconnectConnection) || (canDisconnect && isPrimaryConn))
@@ -2236,6 +2400,58 @@ function SettingsPanel({
                         </Button>
                       </div>
                     </form>
+                  ) : isRotatingKey && isApiKeyConnector && onConnectApiKey ? (
+                    <form
+                      data-slot="connect-rotate-api-key-form"
+                      onSubmit={(e) => void submitRotateApiKey(e, conn)}
+                      className="flex flex-col gap-2.5"
+                    >
+                      <div className="flex flex-col gap-1">
+                        <Label htmlFor={`${idPrefix}-rotate-${conn.connectionId}`}>
+                          New API key for {label}
+                        </Label>
+                        <Input
+                          id={`${idPrefix}-rotate-${conn.connectionId}`}
+                          type="password"
+                          required
+                          minLength={8}
+                          maxLength={4096}
+                          autoComplete="off"
+                          spellCheck={false}
+                          disabled={busy}
+                          value={rotateApiKey}
+                          onChange={(e) => {
+                            setRotateApiKey(e.target.value)
+                            setRotateKeyError(null)
+                          }}
+                          placeholder="Paste replacement API key…"
+                          className="aui-mono h-8 text-xs"
+                        />
+                      </div>
+                      {rotateKeyError ? (
+                        <p role="alert" className="text-xs font-medium text-ds-danger">
+                          {rotateKeyError}
+                        </p>
+                      ) : null}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button variant="ink" size="sm" type="submit" disabled={busy}>
+                          {busy ? 'Rotating…' : 'Save rotated key'}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          type="button"
+                          disabled={busy}
+                          onClick={() => {
+                            setRotatingConnId(null)
+                            setRotateApiKey('')
+                            setRotateKeyError(null)
+                          }}
+                        >
+                          Cancel
+                        </Button>
+                      </div>
+                    </form>
                   ) : (
                     <>
                       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -2294,14 +2510,21 @@ function SettingsPanel({
                               size="sm"
                               type="button"
                               disabled={busy}
-                              aria-label={`Reconnect ${label}`}
-                              onClick={() =>
+                              aria-label={`${isApiKeyConnector ? 'Rotate key for' : 'Reconnect'} ${label}`}
+                              onClick={() => {
+                                if (isApiKeyConnector && onConnectApiKey) {
+                                  setEditingConnId(null)
+                                  setRotatingConnId(conn.connectionId)
+                                  setRotateApiKey('')
+                                  setRotateKeyError(null)
+                                  return
+                                }
                                 void (onReconnectConnection
                                   ? onReconnectConnection(connector, conn)
                                   : onConnect(connector))
-                              }
+                              }}
                             >
-                              Reconnect
+                              {isApiKeyConnector ? 'Rotate key' : 'Reconnect'}
                             </Button>
                           ) : null}
                           {canDisconnectRow ? (
@@ -2351,7 +2574,9 @@ function SettingsPanel({
                   ? 'Connecting…'
                   : connector.category === 'internal_service'
                     ? 'Connect service'
-                    : 'Connect'}
+                    : isCustomEndpointSetup(connector)
+                      ? 'Configure'
+                      : 'Connect'}
               </Button>
             )}
           </div>
@@ -2450,6 +2675,7 @@ function ConnectManageContent({
   renderIcon,
   onClose,
   onConnect,
+  onConnectApiKey,
   onAddAccount,
   onRenameConnection,
   onReconnectConnection,
@@ -2606,6 +2832,7 @@ function ConnectManageContent({
             connector={connector}
             busy={busy}
             onConnect={onConnect}
+            onConnectApiKey={onConnectApiKey}
             onAddAccount={onAddAccount}
             onRenameConnection={onRenameConnection}
             onReconnectConnection={onReconnectConnection}

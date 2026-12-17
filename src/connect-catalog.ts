@@ -1,5 +1,6 @@
-export type ConnectTrustClass = 'external_oauth' | 'internal_service'
-export type ConnectAuthMode = 'oauth21_cimd' | 'oauth21_dcr' | 'oauth21_static' | 'service_hmac'
+export type ConnectTrustClass = 'external_oauth' | 'external_api_key' | 'internal_service'
+export type ConnectAuthMode =
+  'oauth21_cimd' | 'oauth21_dcr' | 'oauth21_static' | 'api_key_bearer' | 'service_hmac'
 export type ConnectServerStatus = 'active' | 'disabled' | 'revoked'
 export type ConnectConnectionStatus = 'verified' | 'reauth_required' | 'revoked' | 'not_connected'
 
@@ -38,6 +39,10 @@ export interface ConnectCanaryPreset {
   readonly endpointUrl: string
   readonly trustClass: ConnectTrustClass
   readonly authMode: ConnectAuthMode
+  readonly staticOAuthProvider?: string
+  readonly staticOAuthConfigured?: boolean
+  readonly requiresCustomEndpoint?: boolean
+  readonly endpointPlaceholder?: string
   readonly domainCategory?: ConnectDomainCategory
   readonly tags?: readonly string[]
   readonly scopes?: readonly string[]
@@ -65,6 +70,7 @@ export interface ConnectServerRecord {
   readonly scopes?: readonly string[]
   readonly oauthIssuerUrl?: string | null
   readonly oauthClientId?: string | null
+  readonly oauthStaticProvider?: string | null
 }
 
 export interface ConnectConnectionRecord {
@@ -247,6 +253,10 @@ export interface ConnectCatalogItem {
   readonly endpointUrl: string
   readonly authMode: ConnectAuthMode
   readonly trustClass: ConnectTrustClass
+  readonly staticOAuthProvider?: string | null
+  readonly staticOAuthConfigured?: boolean
+  readonly requiresCustomEndpoint: boolean
+  readonly endpointPlaceholder?: string
   readonly timeoutMs: number
   readonly maxResponseBytes: number
 }
@@ -336,12 +346,14 @@ const KNOWN_SLUG_DOMAIN_CATEGORIES: ReadonlyMap<string, ConnectDomainCategory> =
   ['square', 'commerce_payments'],
   ['ramp', 'commerce_payments'],
   ['shopify', 'commerce_payments'],
+  ['shopifystorefront', 'commerce_payments'],
   ['shop', 'commerce_payments'],
   ['shipbob', 'commerce_payments'],
   ['recharge', 'commerce_payments'],
   ['skio', 'commerce_payments'],
   ['loopreturns', 'commerce_payments'],
   ['robinhood', 'commerce_payments'],
+  ['googlemerchant', 'commerce_payments'],
   // Marketing & CRM
   ['klaviyo', 'marketing_crm'],
   ['attio', 'marketing_crm'],
@@ -354,7 +366,11 @@ const KNOWN_SLUG_DOMAIN_CATEGORIES: ReadonlyMap<string, ConnectDomainCategory> =
   ['attentive', 'marketing_crm'],
   ['postscript', 'marketing_crm'],
   ['yotpo', 'marketing_crm'],
+  ['okendo', 'marketing_crm'],
   ['dataforseo', 'marketing_crm'],
+  ['ahrefs', 'marketing_crm'],
+  ['googleads', 'marketing_crm'],
+  ['googlesearchconsole', 'marketing_crm'],
   ['twilio', 'marketing_crm'],
   // Analytics & Data
   ['posthog', 'analytics_data'],
@@ -364,8 +380,10 @@ const KNOWN_SLUG_DOMAIN_CATEGORIES: ReadonlyMap<string, ConnectDomainCategory> =
   ['northbeam', 'analytics_data'],
   ['fullstory', 'analytics_data'],
   ['clickhouse', 'analytics_data'],
+  ['tinybird', 'analytics_data'],
   ['bigquery', 'analytics_data'],
   ['googlebigquery', 'analytics_data'],
+  ['googleanalytics', 'analytics_data'],
   ['snowflake', 'analytics_data'],
   ['databricks', 'analytics_data'],
   // Support & CX
@@ -397,6 +415,12 @@ const KNOWN_SLUG_DOMAIN_CATEGORIES: ReadonlyMap<string, ConnectDomainCategory> =
   ['algolia', 'engineering_cloud'],
   ['newrelic', 'engineering_cloud'],
   ['jira', 'engineering_cloud'],
+  ['googlecompute', 'engineering_cloud'],
+  ['googlegke', 'engineering_cloud'],
+  ['googlecloudrun', 'engineering_cloud'],
+  ['googlecloudstorage', 'engineering_cloud'],
+  ['googlecloudlogging', 'engineering_cloud'],
+  ['googlecloudmonitoring', 'engineering_cloud'],
   // Knowledge & Docs
   ['notion', 'knowledge_docs'],
   ['granola', 'knowledge_docs'],
@@ -413,6 +437,11 @@ const KNOWN_SLUG_DOMAIN_CATEGORIES: ReadonlyMap<string, ConnectDomainCategory> =
   ['gmail', 'knowledge_docs'],
   ['googlecalendar', 'knowledge_docs'],
   ['googledrive', 'knowledge_docs'],
+  ['googledocs', 'knowledge_docs'],
+  ['googlesheets', 'knowledge_docs'],
+  ['googlechat', 'knowledge_docs'],
+  ['googletasks', 'knowledge_docs'],
+  ['googleworkspace', 'knowledge_docs'],
   ['docusign', 'knowledge_docs'],
   // Design & Content
   ['figma', 'design_content'],
@@ -423,15 +452,19 @@ const KNOWN_SLUG_DOMAIN_CATEGORIES: ReadonlyMap<string, ConnectDomainCategory> =
   ['elevenlabs', 'design_content'],
   ['higgsfield', 'design_content'],
   ['sanity', 'design_content'],
+  ['googleslides', 'design_content'],
   // Automation & Research
   ['zapier', 'automation_research'],
   ['exa', 'automation_research'],
   ['firecrawl', 'automation_research'],
   ['cloudflarebrowser', 'automation_research'],
+  ['browseruse', 'automation_research'],
+  ['browserbase', 'automation_research'],
   ['make', 'automation_research'],
   ['n8n', 'automation_research'],
   // Other
   ['gusto', 'other'],
+  ['googlemaps', 'other'],
 ])
 
 const KNOWN_SLUG_KEYWORDS: ReadonlyMap<string, readonly string[]> = new Map([
@@ -511,6 +544,35 @@ const KNOWN_SLUG_KEYWORDS: ReadonlyMap<string, readonly string[]> = new Map([
   ['algolia', ['search', 'indexing', 'catalog search', 'ecommerce']],
   ['twilio', ['sms', 'voice', 'messaging', 'communications']],
   ['newrelic', ['observability', 'apm', 'nrql', 'metrics', 'alerts']],
+  ['ahrefs', ['seo', 'backlinks', 'keywords', 'organic', 'search', 'marketing']],
+  ['gmail', ['google', 'google workspace', 'email', 'inbox', 'messages']],
+  ['googledrive', ['google', 'google workspace', 'drive', 'files', 'storage']],
+  ['googlecalendar', ['google', 'google workspace', 'calendar', 'events', 'meetings']],
+  ['googledocs', ['google', 'google workspace', 'documents', 'docs', 'writing']],
+  ['googlesheets', ['google', 'google workspace', 'spreadsheets', 'sheets', 'tables']],
+  ['googleslides', ['google', 'google workspace', 'slides', 'presentations', 'decks']],
+  ['googlechat', ['google', 'google workspace', 'chat', 'messaging', 'spaces']],
+  ['googletasks', ['google', 'google workspace', 'tasks', 'todos', 'productivity']],
+  ['googleworkspace', ['google', 'google workspace', 'gmail', 'drive', 'calendar']],
+  ['googleads', ['google', 'ads', 'paid search', 'ppc', 'roas', 'campaigns']],
+  ['googleanalytics', ['google', 'ga4', 'analytics', 'traffic', 'attribution']],
+  ['googlebigquery', ['google', 'bigquery', 'warehouse', 'sql', 'bi', 'gcp']],
+  ['googlesearchconsole', ['google', 'seo', 'search console', 'organic', 'indexing']],
+  ['googlemerchant', ['google', 'merchant center', 'shopping', 'product feeds', 'ecommerce']],
+  ['googlemaps', ['google', 'maps', 'places', 'geo', 'routing', 'location']],
+  ['googlecompute', ['google', 'gcp', 'compute', 'vms', 'cloud', 'infrastructure']],
+  ['googlegke', ['google', 'gcp', 'gke', 'kubernetes', 'containers', 'cloud']],
+  ['googlecloudrun', ['google', 'gcp', 'cloud run', 'serverless', 'deployments']],
+  ['googlecloudstorage', ['google', 'gcp', 'gcs', 'buckets', 'object storage']],
+  ['googlecloudlogging', ['google', 'gcp', 'logging', 'observability', 'logs']],
+  ['googlecloudmonitoring', ['google', 'gcp', 'monitoring', 'metrics', 'alerts']],
+  ['slack', ['slack', 'chat', 'channels', 'messages', 'team', 'collaboration']],
+  ['browseruse', ['browser', 'automation', 'web', 'agents', 'scraping', 'research']],
+  ['browserbase', ['browser', 'stagehand', 'headless', 'automation', 'web']],
+  ['tinybird', ['tinybird', 'clickhouse', 'realtime', 'sql', 'analytics', 'pipes']],
+  ['shopifystorefront', ['shopify', 'ecommerce', 'storefront', 'ucp', 'catalog', 'products']],
+  ['okendo', ['okendo', 'reviews', 'ugc', 'loyalty', 'ecommerce', 'shopify']],
+  ['databricks', ['databricks', 'lakehouse', 'sql', 'unity catalog', 'warehouse']],
   ['archwayrustservice', ['rust', 'rmcp', 'internal', 'compute', 'commerce', 'analytics']],
 ])
 
@@ -764,6 +826,12 @@ function buildCatalogItem(
     endpointUrl: server?.endpointUrl ?? preset?.endpointUrl ?? '',
     authMode,
     trustClass,
+    staticOAuthProvider: server?.oauthStaticProvider ?? preset?.staticOAuthProvider ?? null,
+    ...(preset?.staticOAuthConfigured !== undefined
+      ? { staticOAuthConfigured: preset.staticOAuthConfigured }
+      : {}),
+    requiresCustomEndpoint: preset?.requiresCustomEndpoint === true,
+    ...(preset?.endpointPlaceholder ? { endpointPlaceholder: preset.endpointPlaceholder } : {}),
     timeoutMs: server?.timeoutMs ?? preset?.timeoutMs ?? DEFAULT_TIMEOUT_MS,
     maxResponseBytes:
       server?.maxResponseBytes ?? preset?.maxResponseBytes ?? DEFAULT_MAX_RESPONSE_BYTES,
