@@ -2983,3 +2983,353 @@ test('@archwayai/ui Wave 2.5B auth modes, custom endpoints, static OAuth setup h
     )
   }
 })
+
+test('@archwayai/ui Wave 2.5D/2.5E/2.5E-2 brand icons, domain categories, keywords, and catalog grid cover all 33 new presets', async () => {
+  const helpers = await import('../dist/helpers.js')
+  const connect = await import('../dist/connect.js')
+
+  const wave25dePresets: ReadonlyArray<
+    readonly [string, 'external_oauth' | 'external_api_key', string, readonly string[]]
+  > = [
+    ['tapcart', 'external_oauth', 'commerce_payments', ['tapcart', 'mobile-app', 'push']],
+    ['builder-cms', 'external_oauth', 'design_content', ['builder', 'cms', 'landing-pages']],
+    ['builder-code', 'external_oauth', 'design_content', ['builder', 'design-system', 'code']],
+    ['loyaltylion', 'external_oauth', 'marketing_crm', ['loyaltylion', 'loyalty', 'rewards']],
+    ['shiphero', 'external_oauth', 'commerce_payments', ['shiphero', 'wms', '3pl']],
+    ['fairing', 'external_oauth', 'analytics_data', ['fairing', 'surveys', 'post-purchase']],
+    ['sourcemedium', 'external_oauth', 'analytics_data', ['sourcemedium', 'warehouse', 'bi']],
+    ['grin', 'external_oauth', 'marketing_crm', ['grin', 'creator', 'influencer']],
+    ['xero', 'external_oauth', 'commerce_payments', ['xero', 'accounting', 'pnl']],
+    ['braze', 'external_oauth', 'marketing_crm', ['braze', 'lifecycle', 'push']],
+    ['richpanel', 'external_oauth', 'support_cx', ['richpanel', 'helpdesk', 'tickets']],
+    ['replo', 'external_oauth', 'design_content', ['replo', 'landing-pages', 'cro']],
+    ['pagefly', 'external_oauth', 'design_content', ['pagefly', 'landing-pages', 'cro']],
+    ['kustomer', 'external_oauth', 'support_cx', ['kustomer', 'helpdesk', 'cx']],
+    ['junip', 'external_oauth', 'marketing_crm', ['junip', 'reviews', 'ugc']],
+    ['shippo', 'external_oauth', 'commerce_payments', ['shippo', 'carriers', 'labels']],
+    [
+      'aftership',
+      'external_oauth',
+      'commerce_payments',
+      ['aftership', 'tracking', 'post-purchase'],
+    ],
+    ['omnisend', 'external_oauth', 'marketing_crm', ['omnisend', 'campaigns', 'automations']],
+    ['polar-analytics', 'external_oauth', 'analytics_data', ['polar-analytics', 'mer', 'cac']],
+    ['knocommerce', 'external_oauth', 'analytics_data', ['knocommerce', 'surveys', 'attribution']],
+    ['avalara-avatax', 'external_oauth', 'commerce_payments', ['avalara', 'avatax', 'tax']],
+    [
+      'avalara-returns',
+      'external_oauth',
+      'commerce_payments',
+      ['avalara', 'tax-returns', 'filings'],
+    ],
+    ['superfiliate', 'external_oauth', 'marketing_crm', ['superfiliate', 'affiliate', 'referrals']],
+    ['intelligems', 'external_oauth', 'analytics_data', ['intelligems', 'ab-testing', 'pricing']],
+    ['rebuy', 'external_api_key', 'commerce_payments', ['rebuy', 'smart-cart', 'upsell']],
+    ['shipstation', 'external_api_key', 'commerce_payments', ['shipstation', 'shipping', 'labels']],
+    ['smile', 'external_api_key', 'marketing_crm', ['smile', 'loyalty', 'vip']],
+    ['judgeme', 'external_api_key', 'marketing_crm', ['judgeme', 'reviews', 'social-proof']],
+    [
+      'loop-subscriptions',
+      'external_api_key',
+      'commerce_payments',
+      ['loop', 'subscriptions', 'churn'],
+    ],
+    [
+      'shopify-admin-oauth',
+      'external_oauth',
+      'commerce_payments',
+      ['shopify', 'admin', 'oauth', 'inventory'],
+    ],
+    [
+      'quickbooks',
+      'external_oauth',
+      'commerce_payments',
+      ['quickbooks', 'intuit', 'balance-sheet'],
+    ],
+    ['impact', 'external_api_key', 'marketing_crm', ['impact', 'affiliate', 'promo-codes']],
+    [
+      'cin7-core',
+      'external_api_key',
+      'commerce_payments',
+      ['cin7', 'dear', 'erp', 'purchase-orders'],
+    ],
+  ]
+
+  assert.equal(wave25dePresets.length, 33)
+
+  const hexToRgb = (hex: string): readonly [number, number, number] => [
+    Number.parseInt(hex.slice(1, 3), 16) / 255,
+    Number.parseInt(hex.slice(3, 5), 16) / 255,
+    Number.parseInt(hex.slice(5, 7), 16) / 255,
+  ]
+  const relativeLuminance = (hex: string): number => {
+    const [r, g, b] = hexToRgb(hex).map((c) =>
+      c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+    )
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const contrastRatio = (a: string, b: string): number => {
+    const la = relativeLuminance(a)
+    const lb = relativeLuminance(b)
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
+  }
+  const archwaySurfaces = [
+    '#FFFFFF',
+    '#FAF9F7',
+    '#F5F4F1',
+    '#F3F2EF',
+    '#F3F1ED',
+    '#16161A',
+    '#1C1C21',
+    '#1E1E24',
+  ] as const
+
+  for (const [slug, trustClass, expectedCategory] of wave25dePresets) {
+    const resolvedCategory = helpers.resolveConnectDomainCategory(slug, trustClass)
+    assert.notEqual(resolvedCategory, 'other', `expected non-other category for ${slug}`)
+    assert.equal(
+      resolvedCategory,
+      expectedCategory,
+      `expected category ${expectedCategory} for ${slug}`
+    )
+
+    const icon = helpers.resolveConnectBrandIcon(slug)
+    assert.ok(icon, `expected ConnectBrandIconSpec for ${slug}`)
+    assert.ok(icon.title.length > 0, `expected non-empty icon title for ${slug}`)
+    assert.ok(
+      (typeof icon.path === 'string' && icon.path.length > 0) ||
+        (typeof icon.monogram === 'string' && icon.monogram.length > 0),
+      `expected SVG path or monogram for ${slug}`
+    )
+    if (icon.color !== undefined) {
+      assert.match(icon.color, /^#[0-9A-Fa-f]{6}$/, `expected valid hex color for ${slug}`)
+      for (const surface of archwaySurfaces) {
+        const ratio = contrastRatio(icon.color, surface)
+        assert.ok(
+          ratio >= 3.0,
+          `expected WCAG >= 3.0:1 contrast for ${slug} (${icon.color}) on ${surface}, got ${ratio.toFixed(2)}:1`
+        )
+      }
+    }
+
+    const iconHtml = renderToStaticMarkup(
+      h(connect.ConnectConnectorIcon, { slug, category: 'external_mcp' })
+    )
+    assert.match(iconHtml, new RegExp(`data-icon-brand="${slug}"`))
+    assert.doesNotMatch(iconHtml, /data-icon-brand="mcp"/)
+  }
+
+  // Verify zero exact duplicate monograms across CONNECT_BRAND_ICONS and zero case-insensitive
+  // collisions for any Wave 2.5D/2.5E/2.5E-2 monogram against any other registry entry.
+  const exactMonogramOwners = new Map<string, string>()
+  const lowerMonogramOwners = new Map<string, string[]>()
+  for (const [key, spec] of Object.entries(helpers.CONNECT_BRAND_ICONS)) {
+    if (!spec.monogram) continue
+    assert.equal(
+      exactMonogramOwners.has(spec.monogram),
+      false,
+      `duplicate exact monogram "${spec.monogram}" on ${key} and ${exactMonogramOwners.get(spec.monogram)}`
+    )
+    exactMonogramOwners.set(spec.monogram, key)
+    const lower = spec.monogram.toLowerCase()
+    const owners = lowerMonogramOwners.get(lower) ?? []
+    owners.push(key)
+    lowerMonogramOwners.set(lower, owners)
+  }
+  for (const [slug] of wave25dePresets) {
+    const icon = helpers.resolveConnectBrandIcon(slug)
+    if (!icon?.monogram) continue
+    const owners = lowerMonogramOwners.get(icon.monogram.toLowerCase()) ?? []
+    assert.equal(
+      owners.length,
+      1,
+      `expected unique case-insensitive monogram for ${slug} ("${icon.monogram}"), collided with: ${owners.join(', ')}`
+    )
+  }
+
+  // Verify Shopify Admin (OAuth) reuses the canonical Shopify SVG path and #5E8E3E tint.
+  const shopifyBaseIcon = helpers.resolveConnectBrandIcon('shopify')
+  const shopifyOauthIcon = helpers.resolveConnectBrandIcon('shopify-admin-oauth')
+  assert.ok(shopifyOauthIcon?.path, 'expected SVG path for shopify-admin-oauth')
+  assert.equal(shopifyOauthIcon.path, shopifyBaseIcon?.path)
+  assert.equal(shopifyOauthIcon.color, '#5E8E3E')
+  assert.equal(shopifyOauthIcon.title, 'Shopify Admin (OAuth)')
+  assert.equal(
+    helpers.resolveConnectBrandIcon('shopify_admin_oauth-mcp')?.title,
+    'Shopify Admin (OAuth)'
+  )
+  assert.equal(helpers.resolveConnectBrandIcon('polar_analytics-mcp')?.title, 'Polar Analytics')
+  assert.equal(helpers.resolveConnectBrandIcon('cin7_core')?.title, 'Cin7 Core')
+
+  // Build a catalog covering all 33 presets without passing explicit domainCategory/tags to prove
+  // KNOWN_SLUG_DOMAIN_CATEGORIES and KNOWN_SLUG_KEYWORDS work standalone.
+  const catalog = helpers.buildConnectCatalog({
+    presets: wave25dePresets.map(([slug, trustClass]) => ({
+      id: slug,
+      slug,
+      displayName:
+        slug === 'shopify-admin-oauth'
+          ? 'Shopify Admin (OAuth)'
+          : slug
+              .split('-')
+              .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+              .join(' '),
+      description: `Connector preset for ${slug}.`,
+      endpointUrl:
+        slug === 'shopify-admin-oauth' ||
+        slug === 'quickbooks' ||
+        slug === 'judgeme' ||
+        slug === 'impact' ||
+        slug === 'cin7-core'
+          ? ''
+          : `https://mcp.${slug}.example.com/mcp`,
+      trustClass,
+      authMode:
+        trustClass === 'external_api_key'
+          ? ('api_key_bearer' as const)
+          : slug === 'shopify-admin-oauth' || slug === 'quickbooks'
+            ? ('oauth21_static' as const)
+            : ('oauth21_dcr' as const),
+      ...(slug === 'shopify-admin-oauth'
+        ? {
+            staticOAuthProvider: 'shopify',
+            requiresCustomEndpoint: true,
+            endpointPlaceholder: 'https://your-store.myshopify.com/admin/api/2026-04/graphql.json',
+          }
+        : {}),
+      allowedReadTools: [],
+      allowedWriteTools: [],
+      timeoutMs: 15_000,
+      maxResponseBytes: 1_048_576,
+    })),
+    servers: [],
+    connections: [],
+    grants: [],
+  })
+
+  assert.equal(catalog.length, 33)
+  const itemBySlug = new Map(catalog.map((item) => [item.slug, item]))
+  for (const [slug, , expectedCategory, expectedKeywords] of wave25dePresets) {
+    const item = itemBySlug.get(slug)
+    assert.ok(item, `expected catalog item for ${slug}`)
+    assert.equal(item.domainCategory, expectedCategory)
+    for (const kw of expectedKeywords) {
+      assert.ok(
+        item.searchKeywords.includes(kw),
+        `expected keyword "${kw}" in searchKeywords for ${slug}`
+      )
+    }
+  }
+
+  // Multi-token keyword search across Wave 2.5D / 2.5E / 2.5E-2 presets.
+  assert.deepEqual(
+    helpers.filterConnectCatalog(catalog, 'all', 'mobile app push').map((i) => i.slug),
+    ['tapcart']
+  )
+  assert.deepEqual(
+    helpers.filterConnectCatalog(catalog, 'all', 'ab testing pricing').map((i) => i.slug),
+    ['intelligems']
+  )
+  assert.deepEqual(
+    helpers.filterConnectCatalog(catalog, 'all', 'smart cart upsell').map((i) => i.slug),
+    ['rebuy']
+  )
+  assert.deepEqual(
+    helpers.filterConnectCatalog(catalog, 'all', 'balance sheet intuit').map((i) => i.slug),
+    ['quickbooks']
+  )
+  assert.deepEqual(
+    helpers.filterConnectCatalog(catalog, 'all', 'purchase orders dear').map((i) => i.slug),
+    ['cin7-core']
+  )
+  assert.deepEqual(
+    helpers.filterConnectCatalog(catalog, 'all', 'promo codes affiliate').map((i) => i.slug),
+    ['impact']
+  )
+  assert.deepEqual(
+    helpers.filterConnectCatalog(catalog, 'all', 'tax returns filings').map((i) => i.slug),
+    ['avalara-returns']
+  )
+
+  // Verify buildConnectCatalog passes preset.domainCategory and server.domainCategory into
+  // resolveConnectDomainCategory (with server.domainCategory taking precedence).
+  const explicitCategoryCatalog = helpers.buildConnectCatalog({
+    presets: [
+      {
+        id: 'custom-preset-only',
+        slug: 'custom-preset-only',
+        displayName: 'Custom Preset Only',
+        description: 'Preset with explicit domainCategory.',
+        endpointUrl: 'https://preset.example.com/mcp',
+        trustClass: 'external_oauth',
+        authMode: 'oauth21_dcr',
+        domainCategory: 'analytics_data',
+        allowedReadTools: [],
+        allowedWriteTools: [],
+        timeoutMs: 15_000,
+        maxResponseBytes: 1_048_576,
+      },
+      {
+        id: 'custom-server-override',
+        slug: 'custom-server-override',
+        displayName: 'Custom Server Override',
+        description: 'Preset overridden by server domainCategory.',
+        endpointUrl: 'https://override.example.com/mcp',
+        trustClass: 'external_oauth',
+        authMode: 'oauth21_dcr',
+        domainCategory: 'marketing_crm',
+        allowedReadTools: [],
+        allowedWriteTools: [],
+        timeoutMs: 15_000,
+        maxResponseBytes: 1_048_576,
+      },
+    ],
+    servers: [
+      {
+        serverId: 'srv_override',
+        slug: 'custom-server-override',
+        displayName: 'Custom Server Override',
+        endpointUrl: 'https://override.example.com/mcp',
+        trustClass: 'external_oauth',
+        authMode: 'oauth21_dcr',
+        status: 'active',
+        domainCategory: 'support_cx',
+        allowedReadTools: [],
+        allowedWriteTools: [],
+        revision: 1,
+      },
+    ],
+    connections: [],
+    grants: [],
+  })
+  const explicitBySlug = new Map(explicitCategoryCatalog.map((i) => [i.slug, i]))
+  assert.equal(explicitBySlug.get('custom-preset-only')?.domainCategory, 'analytics_data')
+  assert.equal(explicitBySlug.get('custom-server-override')?.domainCategory, 'support_cx')
+
+  // Verify ConnectCatalogGrid renders all 33 presets cleanly, including shopify-admin-oauth
+  // showing the Shopify SVG (#5E8E3E) and "Configure Shopify Admin (OAuth)" CTA.
+  const gridHtml = renderToStaticMarkup(
+    h(connect.ConnectCatalogGrid, {
+      items: catalog,
+      filter: 'all',
+      onFilterChange: () => {},
+      searchQuery: '',
+      onSearchQueryChange: () => {},
+      onConnect: () => {},
+      onOpenDrawer: () => {},
+    })
+  )
+  assert.match(gridHtml, /data-slot="connect-catalog-grid"/)
+  assert.match(gridHtml, /data-connector-slug="shopify-admin-oauth"/)
+  assert.match(gridHtml, /data-icon-brand="shopify-admin-oauth"/)
+  assert.match(gridHtml, /#5E8E3E/)
+  assert.match(gridHtml, /aria-label="Configure Shopify Admin \(OAuth\)"/)
+  assert.match(gridHtml, />Configure</)
+  assert.match(gridHtml, /Commerce &amp; Payments/)
+  assert.match(gridHtml, /Marketing &amp; CRM/)
+  assert.match(gridHtml, /Analytics &amp; Data/)
+  assert.match(gridHtml, /Support &amp; CX/)
+  assert.match(gridHtml, /Design &amp; Content/)
+  assert.doesNotMatch(gridHtml, /Other Connectors/)
+})
