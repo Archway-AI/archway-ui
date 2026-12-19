@@ -4,6 +4,14 @@ All notable changes to `@archwayai/ui` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.0] - 2026-12-18
+
+### Added
+
+- Support for Connect Wave 2.5D, 2.5E, and 2.5E-2 connector presets (33 new connectors, 137 total verified connectors) across `@archwayai/ui/helpers`, `@archwayai/ui/connect`, and `@archwayai/ui`:
+  - Added clean-room `CONNECT_BRAND_ICONS` entries for `tapcart`, `builder-cms`, `builder-code`, `loyaltylion`, `shiphero`, `fairing`, `sourcemedium`, `grin`, `xero`, `braze`, `richpanel`, `replo`, `pagefly`, `kustomer`, `junip`, `shippo`, `aftership`, `omnisend`, `polar-analytics`, `knocommerce`, `avalara-avatax`, `avalara-returns`, `superfiliate`, `intelligems`, `rebuy`, `shipstation`, `smile`, `judgeme`, `loop-subscriptions`, `shopify-admin-oauth` (reusing CC0-1.0 `SHOPIFY_PATH` + `#5E8E3E`), `quickbooks`, `impact`, and `cin7-core` with unique non-colliding monograms and WCAG `>= 3.0:1` contrast verified across all 8 Archway light and dark surfaces.
+  - Added domain category mappings (`KNOWN_SLUG_DOMAIN_CATEGORIES`) and compact search keywords (`KNOWN_SLUG_KEYWORDS`) for all 33 presets matching canonical Connect preset metadata.
+
 ## [0.10.0] - 2026-12-17
 
 ### Added
