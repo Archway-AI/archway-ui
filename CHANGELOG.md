@@ -4,6 +4,14 @@ All notable changes to `@archwayai/ui` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.1] - 2026-12-19
+
+### Added
+
+- Upgraded 5 Connect brand icons (`quickbooks`, `xero`, `aftership`, `gusto`, and `sanity`) from monograms to official `simple-icons@16.41.0` CC0-1.0 SVG vector paths (`viewBox="0 0 24 24"`) with WCAG `>= 3.0:1` contrast verified across all 8 Archway New v3 Warm Stone light and Obsidian/Carbon dark surfaces (tuning `gusto` to `#D94836`).
+- Added server-safe Connect discovery helpers (`partitionDiscoveredConnectTools`, `matchesVerifiedConnectDiscovery`, and `countUnsavedDiscoveredConnectTools`) in `@archwayai/ui/helpers` and `@archwayai/ui/connect` with fail-closed write/destructive precedence, runtime type guards, and `connectionId`/`connectionRevision`/`serverId` verification.
+- Added inline **Bot access** guidance (`connect-bot-unsaved-sync-hint` and `connect-bot-empty-tools-hint`) with 1-click return to **Permissions**, lifted `PermissionsDraft` state across tab switches to preserve operator selections, hardened fail-closed write governance against upstream `suggestedReadTools`, and added optional `initialDiscoveredCatalog` on `ConnectManagePanelProps`/`ConnectManageDrawerProps`.
+
 ## [0.11.0] - 2026-12-18
 
 ### Added
