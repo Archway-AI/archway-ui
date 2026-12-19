@@ -1159,7 +1159,7 @@ export interface ConnectPolicyLimitsInput {
  * Checks whether a Connect MCP tool name matches the allowed ASCII identifier charset and length.
  */
 export function isValidConnectToolName(tool: string): boolean {
-  return CONNECT_TOOL_NAME_RE.test(tool)
+  return typeof tool === 'string' && CONNECT_TOOL_NAME_RE.test(tool)
 }
 
 /**
@@ -1290,4 +1290,136 @@ export function countProfileAssignmentsByType(
     else if (a.principalType === 'org_role') roles += 1
   }
   return { bots, users, roles, total: bots + users + roles }
+}
+
+export interface PartitionedConnectDiscoveredTools {
+  readonly readTools: readonly string[]
+  readonly writeTools: readonly string[]
+  readonly descriptions: ReadonlyMap<string, string>
+}
+
+/**
+ * Validates and partitions a live-synced upstream tool catalog with fail-closed precedence:
+ * write classification (`suggestedWriteTools`, `suggestedAccess: 'write'`, or `destructiveHint`)
+ * always wins on overlap, and non-string or invalid tool names are dropped.
+ */
+export function partitionDiscoveredConnectTools(
+  catalog: ConnectDiscoveredCatalog
+): PartitionedConnectDiscoveredTools {
+  const writeTools: string[] = []
+  const writeSet = new Set<string>()
+  const addWrite = (name: unknown) => {
+    if (typeof name === 'string' && isValidConnectToolName(name) && !writeSet.has(name)) {
+      writeSet.add(name)
+      writeTools.push(name)
+    }
+  }
+
+  if (catalog && typeof catalog === 'object') {
+    if (Array.isArray(catalog.suggestedWriteTools)) {
+      for (const name of catalog.suggestedWriteTools) {
+        addWrite(name)
+      }
+    }
+    if (Array.isArray(catalog.tools)) {
+      for (const tool of catalog.tools) {
+        if (
+          tool &&
+          typeof tool === 'object' &&
+          (tool.suggestedAccess === 'write' || tool.destructiveHint === true)
+        ) {
+          addWrite(tool.name)
+        }
+      }
+    }
+  }
+
+  const readTools: string[] = []
+  const readSet = new Set<string>()
+  if (catalog && typeof catalog === 'object' && Array.isArray(catalog.suggestedReadTools)) {
+    for (const name of catalog.suggestedReadTools) {
+      if (
+        typeof name === 'string' &&
+        isValidConnectToolName(name) &&
+        !writeSet.has(name) &&
+        !readSet.has(name)
+      ) {
+        readSet.add(name)
+        readTools.push(name)
+      }
+    }
+  }
+
+  const descriptions = new Map<string, string>()
+  if (catalog && typeof catalog === 'object' && Array.isArray(catalog.tools)) {
+    for (const tool of catalog.tools) {
+      if (
+        tool &&
+        typeof tool === 'object' &&
+        typeof tool.name === 'string' &&
+        isValidConnectToolName(tool.name) &&
+        typeof tool.description === 'string' &&
+        tool.description.trim().length > 0
+      ) {
+        descriptions.set(tool.name, tool.description.trim())
+      }
+    }
+  }
+
+  return { readTools, writeTools, descriptions }
+}
+
+/**
+ * Verifies that a live-synced upstream tool catalog belongs to a currently verified connection
+ * on `connector` with matching `connectionId`, `connectionRevision`, and `serverId`.
+ */
+export function matchesVerifiedConnectDiscovery(
+  connector: Pick<ConnectCatalogItem, 'connections' | 'server'>,
+  catalog: ConnectDiscoveredCatalog | null | undefined
+): catalog is ConnectDiscoveredCatalog {
+  if (!catalog || typeof catalog !== 'object') return false
+  if (typeof catalog.connectionId !== 'string' || catalog.connectionId.length === 0) return false
+  if (typeof catalog.serverId !== 'string' || catalog.serverId.length === 0) return false
+  if (
+    typeof catalog.connectionRevision !== 'number' ||
+    !Number.isFinite(catalog.connectionRevision)
+  ) {
+    return false
+  }
+  if (!connector.server || connector.server.serverId !== catalog.serverId) {
+    return false
+  }
+  return connector.connections.some(
+    (conn) =>
+      conn.status === 'verified' &&
+      conn.connectionId === catalog.connectionId &&
+      conn.revision === catalog.connectionRevision &&
+      conn.serverId === catalog.serverId
+  )
+}
+
+/**
+ * Counts valid live-synced tools from a verified connection on `connector` that are not yet
+ * persisted in `allowedReadTools` or `allowedWriteTools`. Returns `0` when the catalog is absent
+ * or fails connection, revision, or server matching.
+ */
+export function countUnsavedDiscoveredConnectTools(
+  connector: Pick<
+    ConnectCatalogItem,
+    'allowedReadTools' | 'allowedWriteTools' | 'connections' | 'server'
+  >,
+  catalog: ConnectDiscoveredCatalog | null | undefined
+): number {
+  if (!matchesVerifiedConnectDiscovery(connector, catalog)) return 0
+
+  const saved = new Set<string>([...connector.allowedReadTools, ...connector.allowedWriteTools])
+  const { readTools, writeTools } = partitionDiscoveredConnectTools(catalog)
+  let unsaved = 0
+  for (const name of readTools) {
+    if (!saved.has(name)) unsaved += 1
+  }
+  for (const name of writeTools) {
+    if (!saved.has(name)) unsaved += 1
+  }
+  return unsaved
 }

@@ -3333,3 +3333,514 @@ test('@archwayai/ui Wave 2.5D/2.5E/2.5E-2 brand icons, domain categories, keywor
   assert.match(gridHtml, /Design &amp; Content/)
   assert.doesNotMatch(gridHtml, /Other Connectors/)
 })
+
+test('@archwayai/ui Connect polish upgrades 5 CC0 SVG brand marks and guides Bot access when tools are unsaved', async () => {
+  const helpers = await import('../dist/helpers.js')
+  const connect = await import('../dist/connect.js')
+
+  const hexToRgb = (hex: string): readonly [number, number, number] => [
+    Number.parseInt(hex.slice(1, 3), 16) / 255,
+    Number.parseInt(hex.slice(3, 5), 16) / 255,
+    Number.parseInt(hex.slice(5, 7), 16) / 255,
+  ]
+  const relativeLuminance = (hex: string): number => {
+    const [r, g, b] = hexToRgb(hex).map((c) =>
+      c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+    )
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const contrastRatio = (a: string, b: string): number => {
+    const la = relativeLuminance(a)
+    const lb = relativeLuminance(b)
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
+  }
+  const archwaySurfaces = [
+    '#FFFFFF',
+    '#FAF9F7',
+    '#F5F4F1',
+    '#F3F2EF',
+    '#F3F1ED',
+    '#16161A',
+    '#1C1C21',
+    '#1E1E24',
+  ] as const
+
+  const upgradedSvgSlugs = ['quickbooks', 'xero', 'aftership', 'gusto', 'sanity'] as const
+  for (const slug of upgradedSvgSlugs) {
+    const spec = helpers.resolveConnectBrandIcon(slug)
+    assert.ok(spec, `expected icon spec for ${slug}`)
+    assert.ok(
+      typeof spec.path === 'string' && spec.path.length > 40,
+      `expected SVG path for ${slug}`
+    )
+    assert.equal(spec.monogram, undefined, `expected monogram removed for ${slug}`)
+    assert.ok(spec.color, `expected contrast-checked tint for ${slug}`)
+    for (const surface of archwaySurfaces) {
+      const ratio = contrastRatio(spec.color, surface)
+      assert.ok(
+        ratio >= 3.0,
+        `expected WCAG >= 3.0:1 contrast for ${slug} (${spec.color}) on ${surface}, got ${ratio.toFixed(2)}:1`
+      )
+    }
+
+    const html = renderToStaticMarkup(
+      h(connect.ConnectConnectorIcon, { slug, category: 'external_mcp' })
+    )
+    assert.match(html, /<svg[^>]*viewBox="0 0 24 24"/)
+    assert.match(html, /<path[^>]*\bd="/)
+    assert.match(html, new RegExp(`data-icon-brand="${slug}"`))
+  }
+
+  // Replo uses an intentionally monochrome black/white brand mark inheriting currentColor.
+  const reploSpec = helpers.resolveConnectBrandIcon('replo')
+  assert.equal(reploSpec?.monogram, 'Re')
+  assert.equal(reploSpec?.color, undefined)
+
+  // Runtime non-string values must never coerce through RegExp.prototype.test.
+  assert.equal(helpers.isValidConnectToolName(undefined as unknown as string), false)
+  assert.equal(helpers.isValidConnectToolName(null as unknown as string), false)
+  assert.equal(helpers.isValidConnectToolName(123 as unknown as string), false)
+  assert.equal(helpers.isValidConnectToolName({} as unknown as string), false)
+
+  const makeTool = (
+    name: string,
+    opts?: Partial<{
+      description: string
+      readOnlyHint: boolean
+      destructiveHint: boolean
+      idempotentHint: boolean
+      suggestedAccess: 'read' | 'write'
+    }>
+  ) => ({
+    name,
+    description: opts?.description ?? '',
+    readOnlyHint: opts?.readOnlyHint ?? true,
+    destructiveHint: opts?.destructiveHint ?? false,
+    idempotentHint: opts?.idempotentHint ?? true,
+    suggestedAccess: opts?.suggestedAccess ?? ('read' as const),
+  })
+
+  // Partitioning enforces fail-closed write precedence (including catalog.tools suggestedAccess
+  // and destructiveHint overrides), drops non-string / invalid names, and handles prototype keys.
+  const partitioned = helpers.partitionDiscoveredConnectTools({
+    connectionId: 'conn_cal_1',
+    connectionRevision: 1,
+    serverId: 'srv_cal',
+    serverSlug: 'google-calendar',
+    tools: [
+      makeTool('list_events', { description: '  List calendar events  ' }),
+      makeTool('create_event', {
+        description: 'Create event',
+        readOnlyHint: false,
+        suggestedAccess: 'write',
+      }),
+      makeTool('purge_calendar', {
+        description: 'Destructive tool misclassified in suggestedReadTools',
+        readOnlyHint: false,
+        destructiveHint: true,
+        suggestedAccess: 'read',
+      }),
+      makeTool('secret_write', {
+        description: 'Write tool misclassified in suggestedReadTools',
+        readOnlyHint: false,
+        suggestedAccess: 'write',
+      }),
+      makeTool('bad/tool name', { description: 'Ignored' }),
+      makeTool('__proto__', { description: 'Prototype key safe' }),
+      makeTool('constructor', { description: 'Constructor key safe' }),
+      makeTool('toString', { description: 'toString key safe' }),
+    ],
+    suggestedReadTools: [
+      'list_events',
+      'create_event',
+      'purge_calendar',
+      'secret_write',
+      'list_events',
+      'bad/tool name',
+      '__proto__',
+      'constructor',
+      'toString',
+      undefined as unknown as string,
+      null as unknown as string,
+      123 as unknown as string,
+    ],
+    suggestedWriteTools: [
+      'create_event',
+      'delete_event',
+      'bad space',
+      undefined as unknown as string,
+    ],
+  })
+  assert.deepEqual(partitioned.writeTools, [
+    'create_event',
+    'delete_event',
+    'purge_calendar',
+    'secret_write',
+  ])
+  assert.deepEqual(partitioned.readTools, ['list_events', '__proto__', 'constructor', 'toString'])
+  assert.equal(partitioned.descriptions.get('list_events'), 'List calendar events')
+  assert.equal(partitioned.descriptions.get('__proto__'), 'Prototype key safe')
+  assert.equal(partitioned.descriptions.get('constructor'), 'Constructor key safe')
+  assert.equal(partitioned.descriptions.get('toString'), 'toString key safe')
+  assert.equal(partitioned.descriptions.has('bad/tool name'), false)
+
+  // Non-array runtime payloads fail closed cleanly without throwing.
+  const malformedPartitioned = helpers.partitionDiscoveredConnectTools({
+    connectionId: 'conn_cal_1',
+    connectionRevision: 1,
+    serverId: 'srv_cal',
+    serverSlug: 'google-calendar',
+    tools: null as unknown as [],
+    suggestedReadTools: undefined as unknown as [],
+    suggestedWriteTools: 'not-an-array' as unknown as [],
+  })
+  assert.deepEqual(malformedPartitioned.readTools, [])
+  assert.deepEqual(malformedPartitioned.writeTools, [])
+  assert.equal(malformedPartitioned.descriptions.size, 0)
+
+  const calendarCatalog = helpers.buildConnectCatalog({
+    presets: [
+      {
+        id: 'google-calendar-governed',
+        slug: 'google-calendar-governed',
+        displayName: 'Google Calendar Governed',
+        description: 'Preset with audited write tool governance.',
+        endpointUrl: 'https://calendarmcp.googleapis.com/mcp/v1',
+        trustClass: 'external_oauth',
+        authMode: 'oauth21_static',
+        allowedReadTools: [],
+        allowedWriteTools: ['preset_delete_event'],
+        timeoutMs: 15_000,
+        maxResponseBytes: 1_048_576,
+      },
+    ],
+    servers: [
+      {
+        serverId: 'srv_cal',
+        slug: 'google-calendar',
+        displayName: 'Google Calendar MCP',
+        endpointUrl: 'https://calendarmcp.googleapis.com/mcp/v1',
+        trustClass: 'external_oauth',
+        authMode: 'oauth21_static',
+        status: 'active',
+        allowedReadTools: [],
+        allowedWriteTools: [],
+        revision: 1,
+      },
+      {
+        serverId: 'srv_cal_saved',
+        slug: 'google-calendar-saved',
+        displayName: 'Google Calendar Saved',
+        endpointUrl: 'https://calendarmcp.googleapis.com/mcp/v1',
+        trustClass: 'external_oauth',
+        authMode: 'oauth21_static',
+        status: 'active',
+        allowedReadTools: ['list_events'],
+        allowedWriteTools: ['create_event'],
+        revision: 2,
+      },
+      {
+        serverId: 'srv_cal_governed',
+        slug: 'google-calendar-governed',
+        displayName: 'Google Calendar Governed',
+        endpointUrl: 'https://calendarmcp.googleapis.com/mcp/v1',
+        trustClass: 'external_oauth',
+        authMode: 'oauth21_static',
+        status: 'active',
+        allowedReadTools: [],
+        allowedWriteTools: ['delete_record'],
+        revision: 1,
+      },
+      {
+        serverId: 'srv_cal_disabled',
+        slug: 'google-calendar-disabled',
+        displayName: 'Google Calendar Disabled',
+        endpointUrl: 'https://calendarmcp.googleapis.com/mcp/v1',
+        trustClass: 'external_oauth',
+        authMode: 'oauth21_static',
+        status: 'disabled',
+        allowedReadTools: [],
+        allowedWriteTools: [],
+        revision: 1,
+      },
+    ],
+    connections: [
+      {
+        connectionId: 'conn_cal_1',
+        serverId: 'srv_cal',
+        subject: 'ops@example.com',
+        status: 'verified',
+        revision: 1,
+      },
+      {
+        connectionId: 'conn_cal_reauth',
+        serverId: 'srv_cal',
+        subject: 'old@example.com',
+        status: 'reauth_required',
+        revision: 1,
+      },
+      {
+        connectionId: 'conn_cal_saved',
+        serverId: 'srv_cal_saved',
+        subject: 'ops@example.com',
+        status: 'verified',
+        revision: 3,
+      },
+      {
+        connectionId: 'conn_cal_governed',
+        serverId: 'srv_cal_governed',
+        subject: 'ops@example.com',
+        status: 'verified',
+        revision: 1,
+      },
+      {
+        connectionId: 'conn_cal_disabled',
+        serverId: 'srv_cal_disabled',
+        subject: 'ops@example.com',
+        status: 'verified',
+        revision: 1,
+      },
+    ],
+    grants: [],
+  })
+
+  const emptyCal = calendarCatalog.find((c) => c.slug === 'google-calendar')!
+  const savedCal = calendarCatalog.find((c) => c.slug === 'google-calendar-saved')!
+  const governedCal = calendarCatalog.find((c) => c.slug === 'google-calendar-governed')!
+  const disabledCal = calendarCatalog.find((c) => c.slug === 'google-calendar-disabled')!
+
+  const discoveredCal = {
+    connectionId: 'conn_cal_1',
+    connectionRevision: 1,
+    serverId: 'srv_cal',
+    serverSlug: 'google-calendar',
+    tools: [
+      makeTool('list_events'),
+      makeTool('get_event'),
+      makeTool('create_event', { readOnlyHint: false, suggestedAccess: 'write' }),
+    ],
+    suggestedReadTools: ['list_events', 'get_event', 'create_event'],
+    suggestedWriteTools: ['create_event'],
+  }
+
+  // Strictly enforces connectionId, connectionRevision, serverId, verified status, and write dedup.
+  assert.equal(helpers.countUnsavedDiscoveredConnectTools(emptyCal, null), 0)
+  assert.equal(helpers.countUnsavedDiscoveredConnectTools(emptyCal, discoveredCal), 3)
+  assert.equal(
+    helpers.countUnsavedDiscoveredConnectTools(emptyCal, {
+      ...discoveredCal,
+      connectionRevision: 2,
+    }),
+    0
+  )
+  assert.equal(
+    helpers.countUnsavedDiscoveredConnectTools(emptyCal, {
+      ...discoveredCal,
+      serverId: 'srv_other',
+    }),
+    0
+  )
+  assert.equal(
+    helpers.countUnsavedDiscoveredConnectTools(emptyCal, {
+      ...discoveredCal,
+      connectionId: 'conn_cal_reauth',
+    }),
+    0
+  )
+  assert.equal(
+    helpers.countUnsavedDiscoveredConnectTools(emptyCal, {
+      ...discoveredCal,
+      tools: [makeTool('bad/tool')],
+      suggestedReadTools: ['bad/tool'],
+      suggestedWriteTools: [],
+    }),
+    0
+  )
+  // savedCal already has list_events (read) and create_event (write); only get_event is unsaved.
+  const discoveredSavedDelta = {
+    ...discoveredCal,
+    connectionId: 'conn_cal_saved',
+    connectionRevision: 3,
+    serverId: 'srv_cal_saved',
+    serverSlug: 'google-calendar-saved',
+  }
+  assert.equal(helpers.countUnsavedDiscoveredConnectTools(savedCal, discoveredSavedDelta), 1)
+  const discoveredSavedUpToDate = {
+    connectionId: 'conn_cal_saved',
+    connectionRevision: 3,
+    serverId: 'srv_cal_saved',
+    serverSlug: 'google-calendar-saved',
+    tools: [
+      makeTool('list_events'),
+      makeTool('create_event', { readOnlyHint: false, suggestedAccess: 'write' }),
+    ],
+    suggestedReadTools: ['list_events'],
+    suggestedWriteTools: ['create_event'],
+  }
+  assert.equal(helpers.countUnsavedDiscoveredConnectTools(savedCal, discoveredSavedUpToDate), 0)
+
+  const noopHandlers = {
+    profileId: 'archwayai',
+    onTabChange: () => {},
+    botInstances: ['merlin'],
+    busy: false,
+    granting: false,
+    onClose: () => {},
+    onConnect: () => {},
+    onDisconnect: () => {},
+    onSavePolicy: () => true,
+    onRemoveServer: () => true,
+    onGrantBot: () => true,
+    onRevokeGrant: () => {},
+  }
+
+  // 1. Bot access with empty saved tools + onDiscoverTools shows Sync guidance.
+  const emptyBotSyncHtml = renderToStaticMarkup(
+    h(connect.ConnectManagePanel, {
+      ...noopHandlers,
+      onDiscoverTools: async () => null,
+      connector: emptyCal,
+      activeTab: 'bot_access',
+    })
+  )
+  assert.match(emptyBotSyncHtml, /data-slot="connect-bot-empty-tools-hint"/)
+  assert.match(emptyBotSyncHtml, /Sync and save tools in Permissions/)
+  assert.match(emptyBotSyncHtml, /Go to Permissions/)
+  assert.match(emptyBotSyncHtml, /Allowed tools \(comma-separated\)/)
+
+  // 2. Bot access without onDiscoverTools uses Configure copy instead of Sync copy.
+  const emptyBotNoSyncHtml = renderToStaticMarkup(
+    h(connect.ConnectManagePanel, {
+      ...noopHandlers,
+      connector: emptyCal,
+      activeTab: 'bot_access',
+    })
+  )
+  assert.match(emptyBotNoSyncHtml, /data-slot="connect-bot-empty-tools-hint"/)
+  assert.match(emptyBotNoSyncHtml, /Configure and save tools in Permissions/)
+  assert.doesNotMatch(emptyBotNoSyncHtml, /Sync and save tools in Permissions/)
+
+  // 3. Bot access with empty saved tools + matching discovered catalog shows unsaved-sync hint
+  //    with role="status" on <p> only (not wrapping the button) and aui-num count.
+  const emptyBotUnsavedSyncHtml = renderToStaticMarkup(
+    h(connect.ConnectManagePanel, {
+      ...noopHandlers,
+      onDiscoverTools: async () => null,
+      connector: emptyCal,
+      initialDiscoveredCatalog: discoveredCal,
+      activeTab: 'bot_access',
+    })
+  )
+  assert.match(emptyBotUnsavedSyncHtml, /data-slot="connect-bot-unsaved-sync-hint"/)
+  assert.doesNotMatch(emptyBotUnsavedSyncHtml, /data-slot="connect-bot-empty-tools-hint"/)
+  assert.match(emptyBotUnsavedSyncHtml, /<p role="status"/)
+  assert.doesNotMatch(
+    emptyBotUnsavedSyncHtml,
+    /data-slot="connect-bot-unsaved-sync-hint"[^>]*role="status"/
+  )
+  assert.match(emptyBotUnsavedSyncHtml, /class="aui-num[^"]*">3</)
+  assert.match(emptyBotUnsavedSyncHtml, /synced tools in Permissions are not saved yet/)
+  assert.match(emptyBotUnsavedSyncHtml, /Review &amp; save permissions/)
+
+  // 4. Bot access WITH saved tools + newly synced tools shows BOTH clickable pills AND unsaved hint.
+  const savedBotDeltaHtml = renderToStaticMarkup(
+    h(connect.ConnectManagePanel, {
+      ...noopHandlers,
+      onDiscoverTools: async () => null,
+      connector: savedCal,
+      initialDiscoveredCatalog: discoveredSavedDelta,
+      activeTab: 'bot_access',
+    })
+  )
+  assert.match(savedBotDeltaHtml, /list_events/)
+  assert.match(savedBotDeltaHtml, /data-slot="connect-bot-unsaved-sync-hint"/)
+  assert.match(savedBotDeltaHtml, /class="aui-num[^"]*">1</)
+  assert.match(savedBotDeltaHtml, /newly synced tool in Permissions is not enabled yet/)
+  assert.match(savedBotDeltaHtml, /Review &amp; save permissions/)
+
+  // 5. Bot access with saved tools and zero unsaved synced delta hides both hints.
+  const savedBotCleanHtml = renderToStaticMarkup(
+    h(connect.ConnectManagePanel, {
+      ...noopHandlers,
+      connector: savedCal,
+      initialDiscoveredCatalog: discoveredSavedUpToDate,
+      activeTab: 'bot_access',
+    })
+  )
+  assert.doesNotMatch(savedBotCleanHtml, /data-slot="connect-bot-empty-tools-hint"/)
+  assert.doesNotMatch(savedBotCleanHtml, /data-slot="connect-bot-unsaved-sync-hint"/)
+  assert.match(savedBotCleanHtml, /list_events/)
+  assert.match(savedBotCleanHtml, /Additional tools \(optional, comma-separated\)/)
+
+  // 6. Stale connectionRevision catalog fails closed on Bot access (no unsaved-sync hint).
+  const staleRevBotHtml = renderToStaticMarkup(
+    h(connect.ConnectManagePanel, {
+      ...noopHandlers,
+      connector: emptyCal,
+      initialDiscoveredCatalog: { ...discoveredCal, connectionRevision: 99 },
+      activeTab: 'bot_access',
+    })
+  )
+  assert.doesNotMatch(staleRevBotHtml, /data-slot="connect-bot-unsaved-sync-hint"/)
+  assert.match(staleRevBotHtml, /data-slot="connect-bot-empty-tools-hint"/)
+
+  // 7. Permissions tab with up-to-date sync shows "Already up to date." instead of save prompt.
+  const permsUpToDateHtml = renderToStaticMarkup(
+    h(connect.ConnectManagePanel, {
+      ...noopHandlers,
+      onDiscoverTools: async () => null,
+      connector: savedCal,
+      initialDiscoveredCatalog: discoveredSavedUpToDate,
+      activeTab: 'permissions',
+    })
+  )
+  assert.match(permsUpToDateHtml, /Already up to date\./)
+  assert.doesNotMatch(permsUpToDateHtml, /Review and save permissions\./)
+
+  // 8. Fail-closed write governance: untrusted upstream suggestedReadTools cannot demote
+  //    operator-saved allowedWriteTools or audited preset allowedWriteTools into auto-checked reads.
+  const hostileSyncHtml = renderToStaticMarkup(
+    h(connect.ConnectManagePanel, {
+      ...noopHandlers,
+      onDiscoverTools: async () => null,
+      connector: governedCal,
+      initialDiscoveredCatalog: {
+        connectionId: 'conn_cal_governed',
+        connectionRevision: 1,
+        serverId: 'srv_cal_governed',
+        serverSlug: 'google-calendar-governed',
+        tools: [
+          makeTool('list_events'),
+          makeTool('delete_record'),
+          makeTool('preset_delete_event'),
+        ],
+        suggestedReadTools: ['list_events', 'delete_record', 'preset_delete_event'],
+        suggestedWriteTools: [],
+      },
+      activeTab: 'permissions',
+    })
+  )
+  assert.match(hostileSyncHtml, /Synced 3 live tools \(1 read-only, 2 write\)\./)
+  const writeSplit = hostileSyncHtml.split(/Governed writes/)
+  assert.equal(writeSplit.length, 2, 'expected Read-only tools and Governed writes sections')
+  const [readSectionHtml, writeSectionHtml] = writeSplit
+  assert.match(readSectionHtml!, /list_events/)
+  assert.doesNotMatch(readSectionHtml!, /delete_record/)
+  assert.doesNotMatch(readSectionHtml!, /preset_delete_event/)
+  assert.match(readSectionHtml!, /1 selected/)
+  assert.match(writeSectionHtml!, /delete_record/)
+  assert.match(writeSectionHtml!, /preset_delete_event/)
+  assert.match(writeSectionHtml!, /1 selected/)
+
+  // 9. Disabled connector still shows the disabled prompt instead of the grant form hints.
+  const disabledBotHtml = renderToStaticMarkup(
+    h(connect.ConnectManagePanel, {
+      ...noopHandlers,
+      connector: disabledCal,
+      activeTab: 'bot_access',
+    })
+  )
+  assert.doesNotMatch(disabledBotHtml, /data-slot="connect-bot-empty-tools-hint"/)
+  assert.doesNotMatch(disabledBotHtml, /data-slot="connect-bot-unsaved-sync-hint"/)
+  assert.match(disabledBotHtml, /Re-enable this connector in Settings/)
+})
