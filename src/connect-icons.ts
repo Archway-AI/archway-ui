@@ -183,6 +183,11 @@ export const CONNECT_BRAND_ICONS: Readonly<Record<string, ConnectBrandIconSpec>>
       path: SHOPIFY_PATH,
       color: '#5E8E3E',
     },
+    shopifyadminoauth: {
+      title: 'Shopify Admin (OAuth)',
+      path: SHOPIFY_PATH,
+      color: '#5E8E3E',
+    },
     shopifystorefront: {
       title: 'Shopify Storefront',
       path: SHOPIFY_PATH,
@@ -614,6 +619,165 @@ export const CONNECT_BRAND_ICONS: Readonly<Record<string, ConnectBrandIconSpec>>
       title: 'Okendo',
       monogram: 'Ok',
       color: '#2563EB',
+    },
+    tapcart: {
+      title: 'Tapcart',
+      monogram: 'Tc',
+      color: '#2563EB',
+    },
+    buildercms: {
+      title: 'Builder.io CMS',
+      monogram: 'Bm',
+      color: '#7C5CFF',
+    },
+    buildercode: {
+      title: 'Builder.io Code',
+      monogram: 'Bc',
+      color: '#7C5CFF',
+    },
+    loyaltylion: {
+      title: 'LoyaltyLion',
+      monogram: 'LL',
+      color: '#0D9488',
+    },
+    shiphero: {
+      title: 'ShipHero',
+      monogram: 'Hr',
+      color: '#E5484D',
+    },
+    fairing: {
+      title: 'Fairing',
+      monogram: 'Fa',
+      color: '#5B5BD6',
+    },
+    sourcemedium: {
+      title: 'SourceMedium',
+      monogram: 'SM',
+      color: '#0D9488',
+    },
+    grin: {
+      title: 'GRIN',
+      monogram: 'Gn',
+      color: '#EA580C',
+    },
+    xero: {
+      title: 'Xero',
+      monogram: 'Xe',
+      color: '#0E86B4',
+    },
+    braze: {
+      title: 'Braze',
+      monogram: 'Bz',
+      color: '#A855F7',
+    },
+    richpanel: {
+      title: 'Richpanel',
+      monogram: 'Rp',
+      color: '#2563EB',
+    },
+    replo: {
+      title: 'Replo',
+      monogram: 'Re',
+    },
+    pagefly: {
+      title: 'PageFly',
+      monogram: 'PF',
+      color: '#1A73E8',
+    },
+    kustomer: {
+      title: 'Kustomer',
+      monogram: 'Ku',
+      color: '#824CF5',
+    },
+    junip: {
+      title: 'Junip',
+      monogram: 'Ju',
+      color: '#149644',
+    },
+    shippo: {
+      title: 'Shippo',
+      monogram: 'Sp',
+      color: '#059669',
+    },
+    aftership: {
+      title: 'AfterShip',
+      monogram: 'AS',
+      color: '#E25B18',
+    },
+    omnisend: {
+      title: 'Omnisend',
+      monogram: 'Om',
+      color: '#0F9D58',
+    },
+    polaranalytics: {
+      title: 'Polar Analytics',
+      monogram: 'PA',
+      color: '#2563EB',
+    },
+    knocommerce: {
+      title: 'KnoCommerce',
+      monogram: 'Kn',
+      color: '#6366F1',
+    },
+    avalaraavatax: {
+      title: 'Avalara AvaTax',
+      monogram: 'Ax',
+      color: '#D6630C',
+    },
+    avalarareturns: {
+      title: 'Avalara Returns',
+      monogram: 'Ar',
+      color: '#D6630C',
+    },
+    superfiliate: {
+      title: 'Superfiliate',
+      monogram: 'Sf',
+      color: '#8B5CF6',
+    },
+    intelligems: {
+      title: 'Intelligems',
+      monogram: 'Ig',
+      color: '#0284C7',
+    },
+    rebuy: {
+      title: 'Rebuy',
+      monogram: 'Rb',
+      color: '#2563EB',
+    },
+    shipstation: {
+      title: 'ShipStation',
+      monogram: 'St',
+      color: '#229A3A',
+    },
+    smile: {
+      title: 'Smile.io',
+      monogram: 'Si',
+      color: '#5B50F0',
+    },
+    judgeme: {
+      title: 'Judge.me',
+      monogram: 'Jm',
+      color: '#1E8888',
+    },
+    loopsubscriptions: {
+      title: 'Loop Subscriptions',
+      monogram: 'LS',
+      color: '#2563EB',
+    },
+    quickbooks: {
+      title: 'QuickBooks Online',
+      monogram: 'QB',
+      color: '#2CA01C',
+    },
+    impact: {
+      title: 'Impact.com',
+      monogram: 'Im',
+      color: '#E11D48',
+    },
+    cin7core: {
+      title: 'Cin7 Core',
+      monogram: 'Ci',
+      color: '#0284C7',
     },
   })
 
