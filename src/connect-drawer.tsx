@@ -19,6 +19,7 @@ import {
   CONNECT_DOMAIN_CATEGORIES,
   countConnectCatalogBuckets,
   countConnectDomainCategories,
+  countUnsavedDiscoveredConnectTools,
   filterConnectCatalog,
   formatConnectAccountLabel,
   formatConnectShortDate,
@@ -26,6 +27,8 @@ import {
   isConnectGrantExpired,
   isValidConnectAccountSlug,
   isValidConnectToolName,
+  matchesVerifiedConnectDiscovery,
+  partitionDiscoveredConnectTools,
   slugifyConnectAccountLabel,
   validateConnectPolicyLimits,
   type ConnectAuthMode,
@@ -148,6 +151,7 @@ export interface ConnectManagePanelProps {
   readonly granting: boolean
   readonly error?: string | null
   readonly now?: Date | string | number
+  readonly initialDiscoveredCatalog?: ConnectDiscoveredCatalog | null
   readonly renderIcon?: (item: ConnectCatalogItem) => ReactNode
   readonly onClose?: () => void
   readonly onConnect: (connector: ConnectCatalogItem) => void | Promise<void>
@@ -844,10 +848,170 @@ export function ConnectCatalogGrid({
   )
 }
 
+interface PermissionsDraft {
+  readonly syncConnectionId: string
+  readonly readCatalog: readonly string[]
+  readonly writeCatalog: readonly string[]
+  readonly selectedReads: readonly string[]
+  readonly selectedWrites: readonly string[]
+  readonly toolDescriptions: ReadonlyMap<string, string>
+  readonly syncNotice: {
+    readonly message: string
+    readonly tone: 'success' | 'neutral'
+  } | null
+  readonly syncedCatalog: ConnectDiscoveredCatalog | null
+  readonly timeoutSec: string
+  readonly maxKib: string
+  readonly timeoutEdited: boolean
+  readonly maxKibEdited: boolean
+}
+
+function mergeDiscoveredToolsIntoPermissionsDraft(
+  connector: ConnectCatalogItem,
+  prev: PermissionsDraft,
+  discovered: ConnectDiscoveredCatalog
+): PermissionsDraft {
+  // Write classification always wins on overlap, and existing operator-saved / preset write
+  // governance can never be demoted into ungoverned read-only tools by upstream hints.
+  const {
+    readTools: discoveredReads,
+    writeTools: discoveredWrites,
+    descriptions,
+  } = partitionDiscoveredConnectTools(discovered)
+
+  const governedWriteSet = new Set<string>([
+    ...connector.allowedWriteTools,
+    ...(connector.preset?.allowedWriteTools ?? []),
+  ])
+  const effectiveWriteSet = new Set<string>([...discoveredWrites, ...governedWriteSet])
+  const effectiveReads = discoveredReads.filter((name) => !effectiveWriteSet.has(name))
+  const effectiveWrites = uniqueStrings(
+    discoveredWrites,
+    discoveredReads.filter((name) => governedWriteSet.has(name))
+  )
+  const effectiveReadSet = new Set<string>(effectiveReads)
+  const validDiscoveredCount = effectiveReads.length + effectiveWrites.length
+
+  const nextDescriptions = new Map(prev.toolDescriptions)
+  for (const [name, desc] of descriptions) {
+    nextDescriptions.set(name, desc)
+  }
+
+  const nextReadCatalog = uniqueStrings(
+    prev.readCatalog.filter((name) => !effectiveWriteSet.has(name)),
+    effectiveReads
+  )
+  const nextWriteCatalog = uniqueStrings(
+    prev.writeCatalog.filter((name) => governedWriteSet.has(name) || !effectiveReadSet.has(name)),
+    effectiveWrites
+  )
+  const nextSelectedReads =
+    prev.selectedReads.length === 0 && effectiveReads.length > 0
+      ? effectiveReads
+      : prev.selectedReads.filter((name) => !effectiveWriteSet.has(name))
+  const nextSelectedWrites = prev.selectedWrites.filter(
+    (name) => governedWriteSet.has(name) || !effectiveReadSet.has(name)
+  )
+
+  if (validDiscoveredCount === 0) {
+    return {
+      ...prev,
+      syncConnectionId: discovered.connectionId,
+      toolDescriptions: nextDescriptions,
+      syncedCatalog: null,
+      syncNotice: {
+        message: 'Upstream server returned no tools.',
+        tone: 'neutral',
+      },
+    }
+  }
+
+  const unsavedCount = countUnsavedDiscoveredConnectTools(connector, discovered)
+  const readsWillChange = !sameToolSet(nextSelectedReads, connector.allowedReadTools)
+  const writesWillChange = !sameToolSet(nextSelectedWrites, connector.allowedWriteTools)
+  const toolNoun = validDiscoveredCount === 1 ? 'tool' : 'tools'
+  const syncNotice =
+    unsavedCount === 0 && !readsWillChange && !writesWillChange
+      ? {
+          message: `Synced ${validDiscoveredCount} live ${toolNoun} (${effectiveReads.length} read-only, ${effectiveWrites.length} write). Already up to date.`,
+          tone: 'neutral' as const,
+        }
+      : {
+          message: `Synced ${validDiscoveredCount} live ${toolNoun} (${effectiveReads.length} read-only, ${effectiveWrites.length} write). Review and save permissions.`,
+          tone: 'success' as const,
+        }
+
+  return {
+    ...prev,
+    syncConnectionId: discovered.connectionId,
+    readCatalog: nextReadCatalog,
+    writeCatalog: nextWriteCatalog,
+    selectedReads: nextSelectedReads,
+    selectedWrites: nextSelectedWrites,
+    toolDescriptions: nextDescriptions,
+    syncedCatalog: discovered,
+    syncNotice,
+  }
+}
+
+function buildInitialPermissionsDraft(
+  connector: ConnectCatalogItem,
+  initialDiscoveredCatalog?: ConnectDiscoveredCatalog | null
+): PermissionsDraft {
+  const verifiedConnections = connector.connections.filter(
+    (connection) => connection.status === 'verified'
+  )
+  const initialSavedWriteSet = new Set(connector.allowedWriteTools)
+  const initialSavedReads = uniqueStrings(connector.allowedReadTools).filter(
+    (name) => !initialSavedWriteSet.has(name)
+  )
+  const initialSavedReadSet = new Set(initialSavedReads)
+  const initialWriteCatalog = uniqueStrings(
+    (connector.preset?.allowedWriteTools ?? []).filter((name) => !initialSavedReadSet.has(name)),
+    connector.allowedWriteTools
+  )
+  const initialWriteCatalogSet = new Set(initialWriteCatalog)
+  const initialReadCatalog = uniqueStrings(
+    (connector.preset?.allowedReadTools ?? []).filter((name) => !initialWriteCatalogSet.has(name)),
+    initialSavedReads
+  )
+
+  const baseDraft: PermissionsDraft = {
+    syncConnectionId: verifiedConnections[0]?.connectionId ?? '',
+    readCatalog: initialReadCatalog,
+    writeCatalog: initialWriteCatalog,
+    selectedReads: initialSavedReads,
+    selectedWrites: uniqueStrings(connector.allowedWriteTools),
+    toolDescriptions: new Map<string, string>(),
+    syncNotice: null,
+    syncedCatalog: null,
+    timeoutSec: String(connector.timeoutMs / 1000),
+    maxKib: String(connector.maxResponseBytes / 1024),
+    timeoutEdited: false,
+    maxKibEdited: false,
+  }
+
+  if (matchesVerifiedConnectDiscovery(connector, initialDiscoveredCatalog)) {
+    const partitioned = partitionDiscoveredConnectTools(initialDiscoveredCatalog)
+    if (partitioned.readTools.length + partitioned.writeTools.length > 0) {
+      return mergeDiscoveredToolsIntoPermissionsDraft(
+        connector,
+        baseDraft,
+        initialDiscoveredCatalog
+      )
+    }
+  }
+
+  return baseDraft
+}
+
 interface PermissionsPanelProps {
   readonly connector: ConnectCatalogItem
   readonly busy: boolean
   readonly savedNotice: boolean
+  readonly externalDraft: PermissionsDraft | null
+  readonly initialDiscoveredCatalog?: ConnectDiscoveredCatalog | null
+  readonly onDraftChange: (updater: (prev: PermissionsDraft | null) => PermissionsDraft) => void
   readonly onClearSavedNotice: () => void
   readonly onSavedNotice: () => void
   readonly onConnect: (connector: ConnectCatalogItem) => void | Promise<void>
@@ -866,6 +1030,9 @@ function PermissionsPanel({
   connector,
   busy,
   savedNotice,
+  externalDraft,
+  initialDiscoveredCatalog,
+  onDraftChange,
   onClearSavedNotice,
   onSavedNotice,
   onConnect,
@@ -880,9 +1047,38 @@ function PermissionsPanel({
   const verifiedConnections = connector.connections.filter(
     (connection) => connection.status === 'verified'
   )
-  const [syncConnectionId, setSyncConnectionId] = useState(
-    () => verifiedConnections[0]?.connectionId ?? ''
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
+
+  const defaultDraft = useMemo(
+    () => buildInitialPermissionsDraft(connector, initialDiscoveredCatalog),
+    [connector, initialDiscoveredCatalog]
   )
+  const draft = externalDraft ?? defaultDraft
+
+  const {
+    syncConnectionId,
+    readCatalog,
+    writeCatalog,
+    selectedReads,
+    selectedWrites,
+    toolDescriptions,
+    syncNotice,
+    timeoutSec,
+    maxKib,
+    timeoutEdited,
+    maxKibEdited,
+  } = draft
+
+  function updateDraft(updater: (prev: PermissionsDraft) => PermissionsDraft) {
+    onDraftChange((prev) => updater(prev ?? defaultDraft))
+  }
+
   const verifiedConnection =
     verifiedConnections.find((connection) => connection.connectionId === syncConnectionId) ??
     verifiedConnections[0] ??
@@ -893,52 +1089,12 @@ function PermissionsPanel({
     Boolean(verifiedConnection) &&
     Boolean(onDiscoverTools)
 
-  useEffect(() => {
-    mountedRef.current = true
-    return () => {
-      mountedRef.current = false
-    }
-  }, [])
-
-  const initialSavedWriteSet = new Set(connector.allowedWriteTools)
-  const initialSavedReads = uniqueStrings(connector.allowedReadTools).filter(
-    (name) => !initialSavedWriteSet.has(name)
-  )
-  const initialSavedReadSet = new Set(initialSavedReads)
-  const initialWriteCatalog = uniqueStrings(
-    (connector.preset?.allowedWriteTools ?? []).filter((name) => !initialSavedReadSet.has(name)),
-    connector.allowedWriteTools
-  )
-  const initialWriteCatalogSet = new Set(initialWriteCatalog)
-  const initialReadCatalog = uniqueStrings(
-    (connector.preset?.allowedReadTools ?? []).filter((name) => !initialWriteCatalogSet.has(name)),
-    initialSavedReads
-  )
-
-  const [writeCatalog, setWriteCatalog] = useState<readonly string[]>(() => initialWriteCatalog)
-  const [readCatalog, setReadCatalog] = useState<readonly string[]>(() => initialReadCatalog)
-  const [selectedWrites, setSelectedWrites] = useState<readonly string[]>(() =>
-    uniqueStrings(connector.allowedWriteTools)
-  )
-  const [selectedReads, setSelectedReads] = useState<readonly string[]>(() => initialSavedReads)
-  const [toolDescriptions, setToolDescriptions] = useState<ReadonlyMap<string, string>>(
-    () => new Map()
-  )
   const [syncing, setSyncing] = useState(false)
-  const [syncNotice, setSyncNotice] = useState<{
-    readonly message: string
-    readonly tone: 'success' | 'neutral'
-  } | null>(null)
   const [syncError, setSyncError] = useState<string | null>(null)
   const [newReadTool, setNewReadTool] = useState('')
   const [newWriteTool, setNewWriteTool] = useState('')
   const [readToolError, setReadToolError] = useState<string | null>(null)
   const [writeToolError, setWriteToolError] = useState<string | null>(null)
-
-  const [timeoutSec, setTimeoutSec] = useState(() => String(connector.timeoutMs / 1000))
-  const [maxKib, setMaxKib] = useState(() => String(connector.maxResponseBytes / 1024))
-  const [timeoutEdited, setTimeoutEdited] = useState(false)
-  const [maxKibEdited, setMaxKibEdited] = useState(false)
 
   const parsedTimeoutMs = Math.round(Number(timeoutSec) * 1000)
   const parsedMaxBytes = Math.round(Number(maxKib) * 1024)
@@ -961,69 +1117,18 @@ function PermissionsPanel({
     syncRequestIdRef.current = requestId
     onClearSavedNotice()
     setSyncError(null)
-    setSyncNotice(null)
+    updateDraft((prev) => ({ ...prev, syncNotice: null }))
     setSyncing(true)
     try {
       const discovered = await onDiscoverTools(connector, targetConnectionId)
       if (!mountedRef.current || syncRequestIdRef.current !== requestId) return
-      if (!discovered || discovered.connectionId !== targetConnectionId) return
-
-      // Write classification always wins on overlap (fail-closed governance).
-      const discoveredWrites = uniqueStrings(
-        discovered.suggestedWriteTools.filter(isValidConnectToolName)
-      )
-      const discoveredWriteSet = new Set(discoveredWrites)
-      const discoveredReads = uniqueStrings(
-        discovered.suggestedReadTools.filter(
-          (name) => isValidConnectToolName(name) && !discoveredWriteSet.has(name)
-        )
-      )
-      const discoveredReadSet = new Set(discoveredReads)
-
-      setToolDescriptions((prev) => {
-        const next = new Map(prev)
-        for (const tool of discovered.tools) {
-          if (
-            isValidConnectToolName(tool.name) &&
-            typeof tool.description === 'string' &&
-            tool.description.trim().length > 0
-          ) {
-            next.set(tool.name, tool.description.trim())
-          }
-        }
-        return next
-      })
-      setReadCatalog((prev) =>
-        uniqueStrings(
-          prev.filter((name) => !discoveredWriteSet.has(name)),
-          discoveredReads
-        )
-      )
-      setWriteCatalog((prev) =>
-        uniqueStrings(
-          prev.filter((name) => !discoveredReadSet.has(name)),
-          discoveredWrites
-        )
-      )
-      setSelectedReads((prev) => {
-        if (prev.length === 0 && discoveredReads.length > 0) {
-          return discoveredReads
-        }
-        return prev.filter((name) => !discoveredWriteSet.has(name))
-      })
-      setSelectedWrites((prev) => prev.filter((name) => !discoveredReadSet.has(name)))
-
-      if (discovered.tools.length === 0) {
-        setSyncNotice({
-          message: 'Upstream server returned no tools.',
-          tone: 'neutral',
-        })
-      } else {
-        setSyncNotice({
-          message: `Synced ${discovered.tools.length} live ${discovered.tools.length === 1 ? 'tool' : 'tools'} (${discoveredReads.length} read-only, ${discoveredWrites.length} write). Review and save permissions.`,
-          tone: 'success',
-        })
+      if (
+        !matchesVerifiedConnectDiscovery(connector, discovered) ||
+        discovered.connectionId !== targetConnectionId
+      ) {
+        return
       }
+      updateDraft((prev) => mergeDiscoveredToolsIntoPermissionsDraft(connector, prev, discovered))
     } catch {
       if (mountedRef.current && syncRequestIdRef.current === requestId) {
         setSyncError('Unable to sync tools from upstream server.')
@@ -1039,17 +1144,22 @@ function PermissionsPanel({
     onClearSavedNotice()
     const updater = (prev: readonly string[]) =>
       checked ? (prev.includes(tool) ? prev : [...prev, tool]) : prev.filter((t) => t !== tool)
-    if (kind === 'read') {
-      setSelectedReads(updater)
-      if (checked) {
-        setSelectedWrites((prev) => prev.filter((t) => t !== tool))
+    updateDraft((prev) => {
+      if (kind === 'read') {
+        return {
+          ...prev,
+          selectedReads: updater(prev.selectedReads),
+          selectedWrites: checked
+            ? prev.selectedWrites.filter((t) => t !== tool)
+            : prev.selectedWrites,
+        }
       }
-    } else {
-      setSelectedWrites(updater)
-      if (checked) {
-        setSelectedReads((prev) => prev.filter((t) => t !== tool))
+      return {
+        ...prev,
+        selectedWrites: updater(prev.selectedWrites),
+        selectedReads: checked ? prev.selectedReads.filter((t) => t !== tool) : prev.selectedReads,
       }
-    }
+    })
   }
 
   function handleAddCustomTool(kind: 'read' | 'write') {
@@ -1068,17 +1178,29 @@ function PermissionsPanel({
     onClearSavedNotice()
     if (kind === 'read') {
       setReadToolError(null)
-      setWriteCatalog((prev) => prev.filter((t) => t !== raw))
-      setSelectedWrites((prev) => prev.filter((t) => t !== raw))
-      setReadCatalog((prev) => (prev.includes(raw) ? prev : [...prev, raw]))
-      setSelectedReads((prev) => (prev.includes(raw) ? prev : [...prev, raw]))
+      updateDraft((prev) => ({
+        ...prev,
+        writeCatalog: prev.writeCatalog.filter((t) => t !== raw),
+        selectedWrites: prev.selectedWrites.filter((t) => t !== raw),
+        readCatalog: prev.readCatalog.includes(raw) ? prev.readCatalog : [...prev.readCatalog, raw],
+        selectedReads: prev.selectedReads.includes(raw)
+          ? prev.selectedReads
+          : [...prev.selectedReads, raw],
+      }))
       setNewReadTool('')
     } else {
       setWriteToolError(null)
-      setReadCatalog((prev) => prev.filter((t) => t !== raw))
-      setSelectedReads((prev) => prev.filter((t) => t !== raw))
-      setWriteCatalog((prev) => (prev.includes(raw) ? prev : [...prev, raw]))
-      setSelectedWrites((prev) => (prev.includes(raw) ? prev : [...prev, raw]))
+      updateDraft((prev) => ({
+        ...prev,
+        readCatalog: prev.readCatalog.filter((t) => t !== raw),
+        selectedReads: prev.selectedReads.filter((t) => t !== raw),
+        writeCatalog: prev.writeCatalog.includes(raw)
+          ? prev.writeCatalog
+          : [...prev.writeCatalog, raw],
+        selectedWrites: prev.selectedWrites.includes(raw)
+          ? prev.selectedWrites
+          : [...prev.selectedWrites, raw],
+      }))
       setNewWriteTool('')
     }
   }
@@ -1091,8 +1213,8 @@ function PermissionsPanel({
       ...(timeoutChanged ? { timeoutMs: parsedTimeoutMs } : {}),
       ...(maxBytesChanged ? { maxResponseBytes: parsedMaxBytes } : {}),
     })
+    if (!mountedRef.current) return
     if (ok) {
-      setSyncNotice(null)
       onSavedNotice()
     }
   }
@@ -1125,7 +1247,10 @@ function PermissionsPanel({
                 <select
                   aria-label="Account for live tool sync"
                   value={verifiedConnection.connectionId}
-                  onChange={(e) => setSyncConnectionId(e.target.value)}
+                  onChange={(e) => {
+                    const nextConnId = e.target.value
+                    updateDraft((prev) => ({ ...prev, syncConnectionId: nextConnId }))
+                  }}
                   disabled={busy || syncing}
                   className="h-8 rounded-ds-sm border border-ds-line-strong bg-ds-card px-2 text-xs text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-foreground"
                 >
@@ -1186,9 +1311,14 @@ function PermissionsPanel({
                     disabled={busy || syncing}
                     onClick={() => {
                       onClearSavedNotice()
-                      const readSet = new Set(readCatalog)
-                      setSelectedReads(readCatalog)
-                      setSelectedWrites((prev) => prev.filter((t) => !readSet.has(t)))
+                      updateDraft((prev) => {
+                        const readSet = new Set(prev.readCatalog)
+                        return {
+                          ...prev,
+                          selectedReads: [...prev.readCatalog],
+                          selectedWrites: prev.selectedWrites.filter((t) => !readSet.has(t)),
+                        }
+                      })
                     }}
                     className="font-medium text-ds-muted underline-offset-2 hover:text-ds-foreground hover:underline disabled:opacity-50"
                   >
@@ -1199,7 +1329,7 @@ function PermissionsPanel({
                     disabled={busy || syncing}
                     onClick={() => {
                       onClearSavedNotice()
-                      setSelectedReads([])
+                      updateDraft((prev) => ({ ...prev, selectedReads: [] }))
                     }}
                     className="font-medium text-ds-muted underline-offset-2 hover:text-ds-foreground hover:underline disabled:opacity-50"
                   >
@@ -1425,8 +1555,12 @@ function PermissionsPanel({
                   value={timeoutSec}
                   onChange={(e) => {
                     onClearSavedNotice()
-                    setTimeoutEdited(true)
-                    setTimeoutSec(e.target.value)
+                    const nextVal = e.target.value
+                    updateDraft((prev) => ({
+                      ...prev,
+                      timeoutEdited: true,
+                      timeoutSec: nextVal,
+                    }))
                   }}
                   className="h-8 text-xs"
                 />
@@ -1446,8 +1580,12 @@ function PermissionsPanel({
                   value={maxKib}
                   onChange={(e) => {
                     onClearSavedNotice()
-                    setMaxKibEdited(true)
-                    setMaxKib(e.target.value)
+                    const nextVal = e.target.value
+                    updateDraft((prev) => ({
+                      ...prev,
+                      maxKibEdited: true,
+                      maxKib: nextVal,
+                    }))
                   }}
                   className="h-8 text-xs"
                 />
@@ -1520,6 +1658,9 @@ interface BotAccessPanelProps {
   readonly busyGrantId?: string
   readonly granting: boolean
   readonly now?: Date | string | number
+  readonly canSyncTools?: boolean
+  readonly unsavedSyncedToolCount?: number
+  readonly onOpenPermissions?: () => void
   readonly onConnect: (connector: ConnectCatalogItem) => void | Promise<void>
   readonly onConfigureInternal?: (connector: ConnectCatalogItem) => void | Promise<void>
   readonly onGrantBot: (input: ConnectCreateGrantInput) => boolean | Promise<boolean>
@@ -1533,6 +1674,9 @@ function BotAccessPanel({
   busyGrantId,
   granting,
   now,
+  canSyncTools = false,
+  unsavedSyncedToolCount = 0,
+  onOpenPermissions,
   onConnect,
   onConfigureInternal,
   onGrantBot,
@@ -1833,6 +1977,43 @@ function BotAccessPanel({
                   )
                 })}
               </div>
+            </div>
+          ) : null}
+
+          {unsavedSyncedToolCount > 0 ? (
+            <div
+              data-slot="connect-bot-unsaved-sync-hint"
+              className="flex flex-wrap items-center justify-between gap-2.5 rounded-ds-sm border border-ds-line bg-ds-subtle px-3.5 py-2.5"
+            >
+              <p role="status" className="min-w-0 flex-1 text-xs text-ds-muted">
+                <span className="aui-num font-medium text-ds-foreground">
+                  {unsavedSyncedToolCount}
+                </span>{' '}
+                {availableTools.length === 0
+                  ? `synced ${unsavedSyncedToolCount === 1 ? 'tool' : 'tools'} in Permissions ${unsavedSyncedToolCount === 1 ? 'is' : 'are'} not saved yet. Save permissions first to select tools here.`
+                  : `newly synced ${unsavedSyncedToolCount === 1 ? 'tool' : 'tools'} in Permissions ${unsavedSyncedToolCount === 1 ? 'is' : 'are'} not enabled yet. Review and save permissions to add ${unsavedSyncedToolCount === 1 ? 'it' : 'them'} here.`}
+              </p>
+              {onOpenPermissions ? (
+                <Button type="button" variant="secondary" size="sm" onClick={onOpenPermissions}>
+                  Review &amp; save permissions
+                </Button>
+              ) : null}
+            </div>
+          ) : availableTools.length === 0 ? (
+            <div
+              data-slot="connect-bot-empty-tools-hint"
+              className="flex flex-wrap items-center justify-between gap-2.5 rounded-ds-sm border border-ds-line bg-ds-subtle px-3.5 py-2.5"
+            >
+              <p className="min-w-0 flex-1 text-xs text-ds-muted">
+                {canSyncTools
+                  ? 'No tools are saved on this connector yet. Sync and save tools in Permissions to select them here, or enter tool names manually below.'
+                  : 'No tools are saved on this connector yet. Configure and save tools in Permissions to select them here, or enter tool names manually below.'}
+              </p>
+              {onOpenPermissions ? (
+                <Button type="button" variant="secondary" size="sm" onClick={onOpenPermissions}>
+                  Go to Permissions
+                </Button>
+              ) : null}
             </div>
           ) : null}
 
@@ -2672,6 +2853,7 @@ function ConnectManageContent({
   granting,
   error,
   now,
+  initialDiscoveredCatalog,
   renderIcon,
   onClose,
   onConnect,
@@ -2690,13 +2872,31 @@ function ConnectManageContent({
   inDialog,
 }: ConnectManageContentProps) {
   const [savedConnectorScope, setSavedConnectorScope] = useState<string | null>(null)
+  const [permissionsDraftState, setPermissionsDraftState] = useState<{
+    readonly scopeKey: string
+    readonly draft: PermissionsDraft
+  } | null>(null)
   const badge = STATE_BADGE[connector.state]
-  const connectorIdentity = `${profileId}:${connector.server?.serverId ?? connector.key}`
-  const serverRevKey = `${connectorIdentity}:${connector.server?.revision ?? 0}:${connector.state}`
-  const connectionsKey = connector.connections
-    .map((c) => `${c.connectionId}@${c.revision}:${c.status}`)
-    .join(',')
+  const connectorIdentity = JSON.stringify([profileId, connector.server?.serverId ?? connector.key])
+  const connectionsKey = JSON.stringify(
+    connector.connections.map((c) => [c.connectionId, c.revision, c.status])
+  )
+  const panelScopeKey = JSON.stringify([
+    profileId,
+    connector.server?.serverId ?? connector.key,
+    connector.server?.revision ?? 0,
+    connector.state,
+    connectionsKey,
+  ])
   const savedNotice = savedConnectorScope === connectorIdentity
+  const activeDraft =
+    permissionsDraftState?.scopeKey === panelScopeKey ? permissionsDraftState.draft : null
+  const activeSyncedCatalog = activeDraft
+    ? activeDraft.syncedCatalog
+    : matchesVerifiedConnectDiscovery(connector, initialDiscoveredCatalog)
+      ? initialDiscoveredCatalog
+      : null
+  const unsavedSyncedToolCount = countUnsavedDiscoveredConnectTools(connector, activeSyncedCatalog)
 
   const headerContent = (
     <div className="flex items-start gap-3">
@@ -2791,12 +2991,23 @@ function ConnectManageContent({
           className="min-h-0 flex-1 flex-col focus-visible:outline-none data-[state=active]:flex data-[state=inactive]:hidden"
         >
           <PermissionsPanel
-            key={`${serverRevKey}:${connectionsKey}`}
+            key={panelScopeKey}
             connector={connector}
             busy={busy}
             savedNotice={savedNotice}
+            externalDraft={activeDraft}
+            initialDiscoveredCatalog={initialDiscoveredCatalog}
+            onDraftChange={(updater) =>
+              setPermissionsDraftState((prev) => ({
+                scopeKey: panelScopeKey,
+                draft: updater(prev?.scopeKey === panelScopeKey ? prev.draft : null),
+              }))
+            }
             onClearSavedNotice={() => setSavedConnectorScope(null)}
-            onSavedNotice={() => setSavedConnectorScope(connectorIdentity)}
+            onSavedNotice={() => {
+              setPermissionsDraftState((prev) => (prev?.scopeKey === panelScopeKey ? null : prev))
+              setSavedConnectorScope(connectorIdentity)
+            }}
             onConnect={onConnect}
             onConfigureInternal={onConfigureInternal}
             onDiscoverTools={onDiscoverTools}
@@ -2809,13 +3020,19 @@ function ConnectManageContent({
           className="min-h-0 flex-1 flex-col focus-visible:outline-none data-[state=active]:flex data-[state=inactive]:hidden"
         >
           <BotAccessPanel
-            key={`${serverRevKey}:${connectionsKey}`}
+            key={panelScopeKey}
             connector={connector}
             botInstances={botInstances}
             busy={busy}
             busyGrantId={busyGrantId}
             granting={granting}
             now={now}
+            canSyncTools={Boolean(onDiscoverTools)}
+            unsavedSyncedToolCount={unsavedSyncedToolCount}
+            onOpenPermissions={() => {
+              setSavedConnectorScope(null)
+              onTabChange('permissions')
+            }}
             onConnect={onConnect}
             onConfigureInternal={onConfigureInternal}
             onGrantBot={onGrantBot}
@@ -2828,7 +3045,7 @@ function ConnectManageContent({
           className="min-h-0 flex-1 flex-col focus-visible:outline-none data-[state=active]:flex data-[state=inactive]:hidden"
         >
           <SettingsPanel
-            key={`${serverRevKey}:${connectionsKey}`}
+            key={panelScopeKey}
             connector={connector}
             busy={busy}
             onConnect={onConnect}
