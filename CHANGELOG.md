@@ -4,6 +4,13 @@ All notable changes to `@archwayai/ui` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.2] - 2026-12-19
+
+### Changed
+
+- Added dark-mode contrast lifting (`darkColor`) and `.aui-brand-mark` CSS custom properties (`--aui-brand-color` / `--aui-brand-color-dark`) across all 78 colored Connect brand marks below `5.0:1` on Obsidian dark cards (`#16161A`), bringing all 150 `CONNECT_BRAND_ICONS` entries to WCAG AA `>= 4.5:1` across every Archway dark surface (`#16161A`, `#1C1C21`, `#1E1E24`) while preserving exact brand hues on light Warm Stone cards.
+- Added optical wide-mark scaling (`wide: true`, `size-6` inside the `size-9` icon tile) for wide horizontal wordmarks and symbols (`gusto`, `cloudflare`, `cloudflarebrowser`, `cloudflareworkers`), resolving the small dark-red Gusto wordmark legibility and contrast issue observed in dark-mode QA.
+
 ## [0.11.1] - 2026-12-19
 
 ### Added

@@ -261,3 +261,14 @@
     animation: none;
   }
 }
+
+/* Connect brand marks: preserve brand hue on light cards and lift low-contrast marks on Obsidian dark cards. */
+.aui-brand-mark {
+  color: var(--aui-brand-color, currentColor);
+}
+[data-ds-mode='dark'] .aui-brand-mark {
+  color: var(--aui-brand-color-dark, var(--aui-brand-color, currentColor));
+}
+[data-ds-mode='dark'] [data-ds-mode='light'] .aui-brand-mark {
+  color: var(--aui-brand-color, currentColor);
+}

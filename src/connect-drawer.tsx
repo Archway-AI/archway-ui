@@ -1,6 +1,15 @@
 'use client'
 
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+  type ReactNode,
+} from 'react'
 import {
   Bot,
   ChevronRight,
@@ -42,7 +51,11 @@ import {
   type ConnectDomainCategoryFilter,
   type ConnectGrantRecord,
 } from './connect-catalog.js'
-import { CONNECT_BRAND_ICONS, resolveConnectBrandIcon } from './connect-icons.js'
+import {
+  CONNECT_BRAND_ICONS,
+  resolveConnectBrandIcon,
+  type ConnectBrandIconSpec,
+} from './connect-icons.js'
 import { cn } from './tokens.js'
 import {
   Badge,
@@ -275,6 +288,14 @@ function isCustomEndpointSetup(connector: ConnectCatalogItem): boolean {
   return connector.requiresCustomEndpoint && !connector.server
 }
 
+function buildBrandMarkStyle(brand: ConnectBrandIconSpec): CSSProperties | undefined {
+  if (!brand.color && !brand.darkColor) return undefined
+  const style: Record<string, string> = {}
+  if (brand.color) style['--aui-brand-color'] = brand.color
+  if (brand.darkColor) style['--aui-brand-color-dark'] = brand.darkColor
+  return style as CSSProperties
+}
+
 export function ConnectConnectorIcon({ slug, category, className }: ConnectConnectorIconProps) {
   const baseClass =
     'flex size-9 shrink-0 items-center justify-center rounded-ds-sm border border-ds-line'
@@ -292,6 +313,7 @@ export function ConnectConnectorIcon({ slug, category, className }: ConnectConne
   }
 
   const brand = resolveConnectBrandIcon(slug)
+  const brandStyle = brand ? buildBrandMarkStyle(brand) : undefined
   if (brand?.path) {
     return (
       <div
@@ -301,9 +323,12 @@ export function ConnectConnectorIcon({ slug, category, className }: ConnectConne
       >
         <svg
           viewBox="0 0 24 24"
-          className="size-4 shrink-0"
+          className={cn(
+            brandStyle ? 'aui-brand-mark' : undefined,
+            brand.wide ? 'size-6 shrink-0' : 'size-4 shrink-0'
+          )}
           aria-hidden="true"
-          style={brand.color ? { color: brand.color } : undefined}
+          style={brandStyle}
         >
           <path fill="currentColor" d={brand.path} />
         </svg>
@@ -320,8 +345,11 @@ export function ConnectConnectorIcon({ slug, category, className }: ConnectConne
       >
         <span
           aria-hidden="true"
-          className="text-[0.6875rem] leading-none font-bold tracking-tight"
-          style={brand.color ? { color: brand.color } : undefined}
+          className={cn(
+            brandStyle ? 'aui-brand-mark' : undefined,
+            'text-[0.6875rem] leading-none font-bold tracking-tight'
+          )}
+          style={brandStyle}
         >
           {brand.monogram}
         </span>

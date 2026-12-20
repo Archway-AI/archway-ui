@@ -3844,3 +3844,113 @@ test('@archwayai/ui Connect polish upgrades 5 CC0 SVG brand marks and guides Bot
   assert.doesNotMatch(disabledBotHtml, /data-slot="connect-bot-unsaved-sync-hint"/)
   assert.match(disabledBotHtml, /Re-enable this connector in Settings/)
 })
+
+test('@archwayai/ui Connect brand marks enforce WCAG AA dark contrast and optical wide sizing', async () => {
+  const helpers = await import('../dist/helpers.js')
+  const connect = await import('../dist/connect.js')
+
+  const relLuminance = (hex: string): number => {
+    const clean = hex.replace('#', '')
+    const channels = [0, 2, 4].map((idx) => {
+      const value = Number.parseInt(clean.slice(idx, idx + 2), 16) / 255
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * channels[0]! + 0.7152 * channels[1]! + 0.0722 * channels[2]!
+  }
+  const contrastRatio = (a: string, b: string): number => {
+    const la = relLuminance(a)
+    const lb = relLuminance(b)
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
+  }
+
+  const darkSurfaces = ['#16161A', '#1C1C21', '#1E1E24'] as const
+  const hexColorRe = /^#[0-9A-F]{6}$/
+
+  for (const [slug, spec] of Object.entries(helpers.CONNECT_BRAND_ICONS)) {
+    if (spec.darkColor !== undefined) {
+      assert.ok(spec.color !== undefined, `expected light color alongside darkColor for ${slug}`)
+      assert.match(
+        spec.darkColor,
+        hexColorRe,
+        `expected canonical 6-digit uppercase hex darkColor for ${slug}`
+      )
+    }
+    if (spec.color) {
+      assert.match(
+        spec.color,
+        hexColorRe,
+        `expected canonical 6-digit uppercase hex color for ${slug}`
+      )
+      const effectiveDark = spec.darkColor ?? spec.color
+      const cardRatio = contrastRatio(effectiveDark, '#16161A')
+      assert.ok(
+        cardRatio >= 5.0,
+        `expected ${slug} dark mark (${effectiveDark}) >= 5.0:1 on #16161A card, got ${cardRatio.toFixed(2)}:1`
+      )
+      for (const surface of darkSurfaces) {
+        const ratio = contrastRatio(effectiveDark, surface)
+        assert.ok(
+          ratio >= 4.5,
+          `expected ${slug} dark mark (${effectiveDark}) >= 4.5:1 on ${surface}, got ${ratio.toFixed(2)}:1`
+        )
+      }
+    }
+  }
+
+  // Gusto and Cloudflare wide horizontal marks render optically sized (size-6) with lifted dark tint.
+  const gustoSpec = helpers.resolveConnectBrandIcon('gusto')
+  assert.equal(gustoSpec?.wide, true)
+  assert.ok(gustoSpec?.darkColor, 'expected Gusto darkColor lift')
+  assert.ok(
+    contrastRatio(gustoSpec.darkColor, '#16161A') >= 6.0,
+    'expected Gusto darkColor >= 6.0:1 on #16161A'
+  )
+
+  const gustoHtml = renderToStaticMarkup(
+    h(connect.ConnectConnectorIcon, { slug: 'gusto', category: 'external_mcp' })
+  )
+  assert.match(gustoHtml, /class="[^"]*\baui-brand-mark\b[^"]*\bsize-6\b/)
+  assert.match(gustoHtml, /--aui-brand-color:#D94836/)
+  assert.match(gustoHtml, new RegExp(`--aui-brand-color-dark:${gustoSpec.darkColor}`))
+
+  for (const wideSlug of ['cloudflare', 'cloudflare-browser', 'cloudflare-workers']) {
+    const html = renderToStaticMarkup(
+      h(connect.ConnectConnectorIcon, { slug: wideSlug, category: 'external_mcp' })
+    )
+    assert.match(
+      html,
+      /class="[^"]*\baui-brand-mark\b[^"]*\bsize-6\b/,
+      `expected size-6 for ${wideSlug}`
+    )
+  }
+
+  // Standard square SVG icons keep size-4 and lift dark contrast when needed.
+  const xeroSpec = helpers.resolveConnectBrandIcon('xero')
+  assert.equal(xeroSpec?.wide, undefined)
+  assert.ok(xeroSpec?.darkColor, 'expected Xero darkColor lift')
+  const xeroHtml = renderToStaticMarkup(
+    h(connect.ConnectConnectorIcon, { slug: 'xero', category: 'external_mcp' })
+  )
+  assert.match(xeroHtml, /class="[^"]*\baui-brand-mark\b[^"]*\bsize-4\b/)
+  assert.match(xeroHtml, /--aui-brand-color:#0E86B4/)
+  assert.match(xeroHtml, new RegExp(`--aui-brand-color-dark:${xeroSpec.darkColor}`))
+
+  // Colored monograms (e.g. Slack) also emit aui-brand-mark + lifted darkColor CSS vars.
+  const slackSpec = helpers.resolveConnectBrandIcon('slack')
+  assert.ok(slackSpec?.darkColor, 'expected Slack darkColor lift')
+  const slackHtml = renderToStaticMarkup(
+    h(connect.ConnectConnectorIcon, { slug: 'slack-mcp', category: 'external_mcp' })
+  )
+  assert.match(slackHtml, /class="[^"]*\baui-brand-mark\b/)
+  assert.match(slackHtml, /--aui-brand-color:#E01E5A/)
+  assert.match(slackHtml, new RegExp(`--aui-brand-color-dark:${slackSpec.darkColor}`))
+
+  // Monochrome icons (Notion, Replo) omit aui-brand-mark and inline vars so they inherit currentColor cleanly.
+  for (const monoSlug of ['notion', 'replo']) {
+    const html = renderToStaticMarkup(
+      h(connect.ConnectConnectorIcon, { slug: monoSlug, category: 'external_mcp' })
+    )
+    assert.doesNotMatch(html, /--aui-brand-color/, `expected ${monoSlug} to inherit currentColor`)
+    assert.doesNotMatch(html, /\baui-brand-mark\b/, `expected ${monoSlug} to omit aui-brand-mark`)
+  }
+})
