@@ -66,8 +66,12 @@ export interface ArchwayAppShellProps {
   readonly children: ReactNode
 }
 
+const SAFE_FRAGMENT_HREF_RE = /^#[A-Za-z0-9._:/?&=%~+-]{0,2047}$/
+
 function safeShellHref(href: string): string {
-  return isSafeNavigationHref(href) ? href : '#'
+  if (typeof href !== 'string') return '#'
+  if (isSafeNavigationHref(href) || SAFE_FRAGMENT_HREF_RE.test(href)) return href
+  return '#'
 }
 
 function DefaultAnchor({ href, ...rest }: ArchwayShellLinkProps) {
@@ -97,7 +101,7 @@ export function ArchwayAppShell({
       data-ds-preset={preset}
       data-ds-mode={mode}
     >
-      <a className="aui-shell__skip" href={`#${mainId}`}>
+      <a className="aui-shell__skip" href={safeShellHref(`#${mainId}`)}>
         Skip to main content
       </a>
       <aside className="aui-shell__rail" aria-label="Workspace navigation">
@@ -1057,7 +1061,7 @@ function AppShellInner({
     ? searchEntries.filter(
         (entry) =>
           entry.label.toLowerCase().includes(normalizedQuery) ||
-          entry.href.toLowerCase().includes(normalizedQuery)
+          (typeof entry.href === 'string' && entry.href.toLowerCase().includes(normalizedQuery))
       )
     : searchEntries
 
@@ -1069,7 +1073,7 @@ function AppShellInner({
       data-overlay-open={String(overlayOpen)}
       className="archway-shell"
     >
-      <a href={`#${mainId}`} className="archway-shell__skip">
+      <a href={safeShellHref(`#${mainId}`)} className="archway-shell__skip">
         Skip to main content
       </a>
 

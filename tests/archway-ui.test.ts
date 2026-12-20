@@ -10,7 +10,7 @@ const ROOT = join(import.meta.dirname, '..')
 test('@archwayai/ui builds cleanly with Apache-2.0 metadata, export integrity, and token JSON exports', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
   assert.equal(pkg.name, '@archwayai/ui')
-  assert.equal(pkg.version, '0.11.4')
+  assert.equal(pkg.version, '0.11.5')
   assert.equal(pkg.license, 'Apache-2.0')
   assert.equal(pkg.publishConfig?.access, 'public')
 
@@ -497,4 +497,124 @@ test('@archwayai/ui composable AppShell, OrgSwitcher, NavUser, and nav helpers w
   )
   assert.doesNotMatch(unsafeLegacyShellHtml, /javascript:/i)
   assert.match(unsafeLegacyShellHtml, /href="#"/)
+
+  const maxFragment = `#${'a'.repeat(2047)}`
+  const oversizedFragment = `#${'a'.repeat(2048)}`
+  const fragmentLegacyShellHtml = renderToStaticMarkup(
+    h(shell.ArchwayAppShell, {
+      productName: 'Archway Reviews',
+      mainId: 'main\ncontent',
+      nav: [
+        { id: 'qa', label: 'Q&A', href: '#qa' },
+        { id: 'feeds', label: 'Feeds', href: '#feeds' },
+        { id: 'hash-route', label: 'Orders', href: '#/orders?tab=open' },
+        { id: 'abs-https', label: 'Docs', href: 'https://archwayai.com/docs' },
+        { id: 'abs-http', label: 'Local', href: 'http://localhost:3000/preview' },
+        { id: 'max-frag', label: 'Max', href: maxFragment },
+        { id: 'over-frag', label: 'Over', href: oversizedFragment },
+        { id: 'bad-frag', label: 'Bad fragment', href: '#qa\njavascript:alert(1)' },
+        { id: 'bad-crlf', label: 'Bad CRLF', href: '#bad\r\n' },
+        { id: 'bad-nul', label: 'Bad NUL', href: '#bad\0' },
+        { id: 'bad-space', label: 'Bad space', href: ' #qa' },
+        { id: 'bad-trail', label: 'Bad trail', href: '#qa ' },
+        { id: 'bad-homograph', label: 'Bad homograph', href: '#q\u0430' },
+        { id: 'bad-bidi', label: 'Bad bidi', href: '#qa\u202E' },
+        {
+          id: 'bad-nonstring',
+          label: 'Bad nonstring',
+          href: { toString: () => '#qa' } as unknown as string,
+        },
+      ],
+      activeId: 'qa',
+      children: h('main', null, 'Body'),
+    })
+  )
+  assert.match(fragmentLegacyShellHtml, /class="aui-shell__skip" href="#"/)
+  assert.match(fragmentLegacyShellHtml, /href="#qa"[^>]*aria-current="page"/)
+  assert.match(fragmentLegacyShellHtml, /href="#feeds"/)
+  assert.match(fragmentLegacyShellHtml, /href="#\/orders\?tab=open"/)
+  assert.match(fragmentLegacyShellHtml, /href="https:\/\/archwayai\.com\/docs"/)
+  assert.match(fragmentLegacyShellHtml, /href="http:\/\/localhost:3000\/preview"/)
+  assert.ok(fragmentLegacyShellHtml.includes(`href="${maxFragment}"`))
+  assert.ok(!fragmentLegacyShellHtml.includes(`href="${oversizedFragment}"`))
+  assert.doesNotMatch(fragmentLegacyShellHtml, /javascript:/i)
+  assert.doesNotMatch(fragmentLegacyShellHtml, /href=" #qa"/)
+  assert.doesNotMatch(fragmentLegacyShellHtml, /href="#qa "/)
+  const fallbackAnchors = fragmentLegacyShellHtml.match(/href="#"/g) ?? []
+  // 1 malformed skip link + 9 rejected nav hrefs = 10 collapsed href="#" anchors
+  assert.equal(fallbackAnchors.length, 10)
+
+  const fragmentNav = [
+    {
+      group: 'Reviews',
+      items: [
+        { id: 'qa', label: 'Q&A', href: '#qa' },
+        { id: 'feeds', label: 'Feeds', href: '#feeds' },
+        {
+          id: 'orders',
+          label: 'Orders',
+          href: '#/orders',
+          children: [{ id: 'open', label: 'Open', href: '#/orders/open' }],
+        },
+      ],
+    },
+  ]
+  assert.equal(shell.isCurrent('#qa', '#qa'), true)
+  assert.equal(shell.isCurrent('#qa', '/reviews#qa'), true)
+  assert.equal(shell.isCurrent('#qa', '#feeds'), false)
+  assert.equal(shell.isCurrent('#qa', '/'), false)
+  assert.equal(shell.isCurrent('/', '#qa'), false)
+  assert.equal(shell.isCurrent(null as unknown as string, '/'), false)
+  assert.equal(shell.isWithin('#/orders', '#/orders/open'), true)
+  assert.equal(shell.isWithin('#/orders', '#/settings'), false)
+  assert.equal(shell.isWithin('#qa', '/'), false)
+  assert.equal(shell.isWithin('/', '#qa'), false)
+  assert.equal(shell.findActiveEntry(fragmentNav, '#feeds')?.id, 'feeds')
+  assert.equal(shell.findActiveEntry(fragmentNav, '/reviews#qa')?.id, 'qa')
+  assert.equal(shell.findActiveEntry(fragmentNav, '#/orders/open')?.id, 'open')
+  assert.equal(shell.findActiveEntry(fragmentNav, '/'), undefined)
+
+  const fragmentAppShellHtml = renderToStaticMarkup(
+    h(shell.AppShell, {
+      product: { name: 'Archway Reviews', homeHref: '#qa' },
+      principal: { name: 'Ana Ruiz' },
+      orgs: [{ id: 'org_1', name: 'Pilot Org', href: '#qa', active: true }],
+      nav: fragmentNav,
+      breadcrumbs: [
+        { label: 'Q&A', href: '#qa' },
+        { label: 'Unsafe', href: '#bad\n' },
+        { label: 'Feeds' },
+      ],
+      signOutAction: '#qa',
+      currentPath: '/reviews#feeds',
+      children: h('main', { id: 'main' }, 'Reviews content'),
+    })
+  )
+  assert.match(fragmentAppShellHtml, /href="#qa"/)
+  assert.match(fragmentAppShellHtml, /href="#feeds"[^>]*aria-current="page"/)
+  assert.equal((fragmentAppShellHtml.match(/aria-current="page"/g) ?? []).length, 2)
+  assert.match(fragmentAppShellHtml, /<a href="#"[^>]*>Unsafe<\/a>/)
+  assert.doesNotMatch(fragmentAppShellHtml, /<form/)
+
+  const rootFragmentShellHtml = renderToStaticMarkup(
+    h(shell.AppShell, {
+      product: { name: 'Archway Reviews', homeHref: '/' },
+      principal: { name: 'Ana Ruiz' },
+      orgs: [{ id: 'org_1', name: 'Pilot Org', href: '/', active: true }],
+      nav: fragmentNav,
+      breadcrumbs: [],
+      signOutAction: '/v1/session/sign-out',
+      currentPath: '/',
+      children: h('main', { id: 'main' }, 'Root content'),
+    })
+  )
+  assert.doesNotMatch(rootFragmentShellHtml, /aria-current="page"/)
+
+  const fragmentSignOutHtml = renderToStaticMarkup(
+    h(shell.NavUser, {
+      principal: { name: 'Ana Ruiz' },
+      signOutAction: '#qa',
+    })
+  )
+  assert.doesNotMatch(fragmentSignOutHtml, /<form/)
 })
