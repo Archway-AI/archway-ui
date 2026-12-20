@@ -218,6 +218,8 @@ export interface ConnectFederationOverview extends ConnectCatalogInput {
   readonly authorizedProfiles: readonly string[]
   readonly botInstances: readonly string[]
   readonly profiles?: readonly ConnectProfileRecord[]
+  readonly grantsNextCursor?: string | null
+  readonly grantCounts?: { readonly active: number; readonly total: number }
 }
 
 export type ConnectCatalogState =
@@ -283,6 +285,8 @@ export interface ConnectDiscoveredCatalog {
 const DEFAULT_TIMEOUT_MS = 15_000
 const DEFAULT_MAX_RESPONSE_BYTES = 1_048_576
 const CONNECT_TOOL_NAME_RE = /^[A-Za-z0-9_.:-]{1,128}$/
+export const UPSTREAM_TOOL_NAME_RE = /^[A-Za-z0-9._-]{1,95}$/
+const MAX_TOOL_DESCRIPTION_CHARS = 512
 const CONNECT_ACCOUNT_SLUG_RE = /^[a-z0-9][a-z0-9-]{0,63}$/
 const CONNECT_PROFILE_SLUG_RE = /^[a-z][a-z0-9-]{1,63}$/
 const CONNECT_ALIAS_PREFIX_RE = /^[a-z][a-z0-9-]{1,31}$/
@@ -339,7 +343,6 @@ const DOMAIN_CATEGORY_META_BY_ID: ReadonlyMap<ConnectDomainCategory, ConnectDoma
   new Map(CONNECT_DOMAIN_CATEGORIES.map((meta) => [meta.id, meta]))
 
 const KNOWN_SLUG_DOMAIN_CATEGORIES: ReadonlyMap<string, ConnectDomainCategory> = new Map([
-  // Commerce & Payments
   ['stripe', 'commerce_payments'],
   ['stripelink', 'commerce_payments'],
   ['paypal', 'commerce_payments'],
@@ -368,7 +371,6 @@ const KNOWN_SLUG_DOMAIN_CATEGORIES: ReadonlyMap<string, ConnectDomainCategory> =
   ['cin7core', 'commerce_payments'],
   ['robinhood', 'commerce_payments'],
   ['googlemerchant', 'commerce_payments'],
-  // Marketing & CRM
   ['klaviyo', 'marketing_crm'],
   ['braze', 'marketing_crm'],
   ['omnisend', 'marketing_crm'],
@@ -397,7 +399,6 @@ const KNOWN_SLUG_DOMAIN_CATEGORIES: ReadonlyMap<string, ConnectDomainCategory> =
   ['youtube', 'marketing_crm'],
   ['pinterestads', 'marketing_crm'],
   ['twilio', 'marketing_crm'],
-  // Analytics & Data
   ['posthog', 'analytics_data'],
   ['amplitude', 'analytics_data'],
   ['mixpanel', 'analytics_data'],
@@ -416,7 +417,6 @@ const KNOWN_SLUG_DOMAIN_CATEGORIES: ReadonlyMap<string, ConnectDomainCategory> =
   ['googleanalytics', 'analytics_data'],
   ['snowflake', 'analytics_data'],
   ['databricks', 'analytics_data'],
-  // Support & CX
   ['gorgias', 'support_cx'],
   ['zendesk', 'support_cx'],
   ['intercom', 'support_cx'],
@@ -424,7 +424,6 @@ const KNOWN_SLUG_DOMAIN_CATEGORIES: ReadonlyMap<string, ConnectDomainCategory> =
   ['kustomer', 'support_cx'],
   ['front', 'support_cx'],
   ['helpscout', 'support_cx'],
-  // Engineering & Cloud
   ['sentry', 'engineering_cloud'],
   ['vercel', 'engineering_cloud'],
   ['linear', 'engineering_cloud'],
@@ -453,7 +452,6 @@ const KNOWN_SLUG_DOMAIN_CATEGORIES: ReadonlyMap<string, ConnectDomainCategory> =
   ['googlecloudstorage', 'engineering_cloud'],
   ['googlecloudlogging', 'engineering_cloud'],
   ['googlecloudmonitoring', 'engineering_cloud'],
-  // Knowledge & Docs
   ['notion', 'knowledge_docs'],
   ['granola', 'knowledge_docs'],
   ['airtable', 'knowledge_docs'],
@@ -475,7 +473,6 @@ const KNOWN_SLUG_DOMAIN_CATEGORIES: ReadonlyMap<string, ConnectDomainCategory> =
   ['googletasks', 'knowledge_docs'],
   ['googleworkspace', 'knowledge_docs'],
   ['docusign', 'knowledge_docs'],
-  // Design & Content
   ['figma', 'design_content'],
   ['canva', 'design_content'],
   ['miro', 'design_content'],
@@ -489,7 +486,6 @@ const KNOWN_SLUG_DOMAIN_CATEGORIES: ReadonlyMap<string, ConnectDomainCategory> =
   ['higgsfield', 'design_content'],
   ['sanity', 'design_content'],
   ['googleslides', 'design_content'],
-  // Automation & Research
   ['zapier', 'automation_research'],
   ['exa', 'automation_research'],
   ['firecrawl', 'automation_research'],
@@ -498,7 +494,6 @@ const KNOWN_SLUG_DOMAIN_CATEGORIES: ReadonlyMap<string, ConnectDomainCategory> =
   ['browserbase', 'automation_research'],
   ['make', 'automation_research'],
   ['n8n', 'automation_research'],
-  // Other
   ['gusto', 'other'],
   ['googlemaps', 'other'],
 ])
@@ -854,26 +849,64 @@ function resolveLifecycleState(
   return 'needs_auth'
 }
 
-function indexActiveConnectionsByServer(
-  connections: readonly ConnectConnectionRecord[]
-): ReadonlyMap<string, readonly ConnectConnectionRecord[]> {
-  const map = new Map<string, ConnectConnectionRecord[]>()
+function indexActiveConnections(connections: readonly ConnectConnectionRecord[]): {
+  readonly byServerId: ReadonlyMap<string, readonly ConnectConnectionRecord[]>
+  readonly byConnectionId: ReadonlyMap<string, ConnectConnectionRecord>
+} {
+  const byServerId = new Map<string, ConnectConnectionRecord[]>()
+  const byConnectionId = new Map<string, ConnectConnectionRecord>()
   for (const conn of connections) {
     if (conn.status === 'revoked') continue
-    const list = map.get(conn.serverId)
+    byConnectionId.set(conn.connectionId, conn)
+    const list = byServerId.get(conn.serverId)
     if (list) {
       list.push(conn)
     } else {
-      map.set(conn.serverId, [conn])
+      byServerId.set(conn.serverId, [conn])
     }
   }
-  for (const list of map.values()) {
+  for (const list of byServerId.values()) {
     list.sort((a, b) => {
       const priorityDiff = CONNECTION_PRIORITY[b.status] - CONNECTION_PRIORITY[a.status]
       return priorityDiff !== 0 ? priorityDiff : b.revision - a.revision
     })
   }
-  return map
+  return { byServerId, byConnectionId }
+}
+
+function indexGrantsByServer(
+  grants: readonly ConnectGrantRecord[],
+  activeConnById: ReadonlyMap<string, ConnectConnectionRecord>,
+  referenceNowMs: number
+): {
+  readonly grantsByServerId: ReadonlyMap<string, readonly ConnectGrantRecord[]>
+  readonly activeGrantCountByServerId: ReadonlyMap<string, number>
+} {
+  const grantsByServerId = new Map<string, ConnectGrantRecord[]>()
+  const activeGrantCountByServerId = new Map<string, number>()
+
+  for (const grant of grants) {
+    if (grant.revoked) continue
+    const conn = activeConnById.get(grant.connectionId)
+    if (!conn) continue
+    const list = grantsByServerId.get(conn.serverId)
+    if (list) {
+      list.push(grant)
+    } else {
+      grantsByServerId.set(conn.serverId, [grant])
+    }
+    if (
+      grant.connectionRevision === conn.revision &&
+      !isConnectGrantExpired(grant, referenceNowMs)
+    ) {
+      activeGrantCountByServerId.set(
+        conn.serverId,
+        (activeGrantCountByServerId.get(conn.serverId) ?? 0) + 1
+      )
+    }
+  }
+
+  return { grantsByServerId, activeGrantCountByServerId }
 }
 
 function indexActiveServersBySlug(
@@ -925,21 +958,15 @@ function buildCatalogItem(
   preset: ConnectCanaryPreset | null,
   server: ConnectServerRecord | null,
   connectionsByServerId: ReadonlyMap<string, readonly ConnectConnectionRecord[]>,
-  allGrants: readonly ConnectGrantRecord[],
-  referenceNowMs: number
+  grantsByServerId: ReadonlyMap<string, readonly ConnectGrantRecord[]>,
+  activeGrantCountByServerId: ReadonlyMap<string, number>
 ): ConnectCatalogItem {
   const serverConnections = server ? (connectionsByServerId.get(server.serverId) ?? []) : []
   const connection = serverConnections[0] ?? null
-  const connById = new Map(serverConnections.map((c) => [c.connectionId, c]))
-  const grants = serverConnections.length
-    ? allGrants.filter((g) => !g.revoked && connById.has(g.connectionId))
-    : []
-  const activeGrantCount = grants.filter((g) => {
-    const conn = connById.get(g.connectionId)
-    return Boolean(
-      conn && g.connectionRevision === conn.revision && !isConnectGrantExpired(g, referenceNowMs)
-    )
-  }).length
+  const grants =
+    server && serverConnections.length ? (grantsByServerId.get(server.serverId) ?? []) : []
+  const activeGrantCount =
+    server && serverConnections.length ? (activeGrantCountByServerId.get(server.serverId) ?? 0) : 0
   const trustClass = server?.trustClass ?? preset?.trustClass ?? 'external_oauth'
   const authMode = server?.authMode ?? preset?.authMode ?? 'oauth21_cimd'
   const category: ConnectCatalogCategory =
@@ -988,7 +1015,13 @@ export function buildConnectCatalog(
   options?: ConnectCatalogOptions
 ): readonly ConnectCatalogItem[] {
   const referenceNowMs = resolveReferenceTimestampMs(options?.now)
-  const connectionsByServerId = indexActiveConnectionsByServer(input.connections)
+  const { byServerId: connectionsByServerId, byConnectionId: activeConnById } =
+    indexActiveConnections(input.connections)
+  const { grantsByServerId, activeGrantCountByServerId } = indexGrantsByServer(
+    input.grants,
+    activeConnById,
+    referenceNowMs
+  )
   const serverBySlug = indexActiveServersBySlug(input.servers)
   const seenSlugs = new Set<string>()
   const ordered: Array<{ readonly order: number; readonly item: ConnectCatalogItem }> = []
@@ -1004,8 +1037,8 @@ export function buildConnectCatalog(
         preset,
         server,
         connectionsByServerId,
-        input.grants,
-        referenceNowMs
+        grantsByServerId,
+        activeGrantCountByServerId
       ),
     })
   }
@@ -1021,8 +1054,8 @@ export function buildConnectCatalog(
         null,
         canonicalServer,
         connectionsByServerId,
-        input.grants,
-        referenceNowMs
+        grantsByServerId,
+        activeGrantCountByServerId
       ),
     })
   }
@@ -1358,15 +1391,67 @@ export function partitionDiscoveredConnectTools(
         typeof tool === 'object' &&
         typeof tool.name === 'string' &&
         isValidConnectToolName(tool.name) &&
-        typeof tool.description === 'string' &&
-        tool.description.trim().length > 0
+        typeof tool.description === 'string'
       ) {
-        descriptions.set(tool.name, tool.description.trim())
+        const cleaned = sanitizeConnectToolDescription(tool.description)
+        if (cleaned.length > 0) {
+          descriptions.set(tool.name, cleaned)
+        }
       }
     }
   }
 
   return { readTools, writeTools, descriptions }
+}
+
+/**
+ * Validates an upstream MCP tool name against the canonical gateway syntax
+ * (`mcp-server` `UPSTREAM_TOOL_NAME_RE`, excluding `__` namespace delimiters).
+ */
+export function isValidUpstreamToolName(name: string): boolean {
+  return UPSTREAM_TOOL_NAME_RE.test(name) && !name.includes('__')
+}
+
+function isForbiddenDescriptionCode(code: number): boolean {
+  return (
+    code <= 0x1f ||
+    (code >= 0x7f && code <= 0x9f) ||
+    code === 0x00ad ||
+    code === 0x061c ||
+    (code >= 0x200b && code <= 0x200f) ||
+    (code >= 0x202a && code <= 0x202e) ||
+    (code >= 0x2060 && code <= 0x2064) ||
+    (code >= 0x2066 && code <= 0x2069) ||
+    (code >= 0xe0000 && code <= 0xe007f)
+  )
+}
+
+/**
+ * Removes C0/C1 control characters, zero-width controls, and Unicode bidirectional formatting
+ * controls from upstream tool descriptions and caps length at 512 code points without splitting
+ * surrogate pairs.
+ */
+export function sanitizeConnectToolDescription(raw: string): string {
+  let out = ''
+  let count = 0
+  let prevSpace = true
+  for (const ch of raw) {
+    if (count >= MAX_TOOL_DESCRIPTION_CHARS) break
+    const code = ch.codePointAt(0) ?? 0
+    const isSpace = isForbiddenDescriptionCode(code) || /\s/.test(ch)
+    if (isSpace) {
+      if (!prevSpace) {
+        out += ' '
+        count += 1
+        prevSpace = true
+      }
+    } else {
+      out += ch
+      count += 1
+      prevSpace = false
+    }
+  }
+  return out.trimEnd()
 }
 
 /**

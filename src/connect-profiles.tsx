@@ -213,7 +213,7 @@ export function ConnectProfilesList({
           {onOpenConfigAsCode ? (
             <Button variant="secondary" size="sm" type="button" onClick={onOpenConfigAsCode}>
               <Code2 className="size-3.5" aria-hidden="true" />
-              Config as Code
+              Config-as-code
             </Button>
           ) : null}
 
@@ -500,11 +500,11 @@ function ConnectProfileContent({
   const [formError, setFormError] = useState<string | null>(null)
   const [confirmRevoke, setConfirmRevoke] = useState(false)
 
-  // Assignment form state
   const [principalType, setPrincipalType] = useState<ConnectProfilePrincipalType>('bot_instance')
   const [principalId, setPrincipalId] = useState('')
   const [expiryDays, setExpiryDays] = useState('none')
   const [assignError, setAssignError] = useState<string | null>(null)
+  const [visibleAssignmentCount, setVisibleAssignmentCount] = useState(200)
 
   const connMap = useMemo(
     () => new Map(availableConnections.map((entry) => [entry.connection.connectionId, entry])),
@@ -532,7 +532,6 @@ function ConnectProfileContent({
     if (!entry) return
     const targetId = entry.connection.connectionId
     setFormError(null)
-    // Auto-suggest an alias when another binding already uses the same server slug.
     const sameServerAlreadyBound = bindings.some((b) => {
       const existing = connMap.get(b.connectionId)
       return (existing?.server.slug ?? b.serverSlug) === entry.server.slug
@@ -596,7 +595,7 @@ function ConnectProfileContent({
     ).toLowerCase()
     if (!isValidConnectProfileSlug(cleanSlug)) {
       setFormError(
-        'Profile slug must start with a lowercase letter and use only lowercase letters, numbers, and hyphens (2 to 64 chars).'
+        'Profile slug must start with a lowercase letter and use only lowercase letters, numbers, and hyphens (2 to 64 characters).'
       )
       return
     }
@@ -854,6 +853,7 @@ function ConnectProfileContent({
                 const writeSet = new Set(writeTools)
                 const serverTools = [...new Set([...readTools, ...writeTools])]
                 const serverToolSet = new Set(serverTools)
+                const selectedToolSet = new Set(binding.allowedTools)
                 const orphanedTools = binding.allowedTools.filter((t) => !serverToolSet.has(t))
                 const displayServerName =
                   entry?.server.displayName ?? (binding.serverDisplayName || binding.serverSlug)
@@ -997,7 +997,7 @@ function ConnectProfileContent({
                             className="flex flex-wrap gap-1.5"
                           >
                             {serverTools.map((tool) => {
-                              const selected = binding.allowedTools.includes(tool)
+                              const selected = selectedToolSet.has(tool)
                               const isWrite = writeSet.has(tool)
                               return (
                                 <button
@@ -1091,7 +1091,7 @@ function ConnectProfileContent({
                 <div className="flex flex-col gap-0.5">
                   <h3 className="text-xs font-semibold text-ds-foreground">Revoke profile</h3>
                   <p className="text-xs text-ds-muted">
-                    Terminally revoking this profile removes access for all assigned bots, users,
+                    Permanently revoking this profile removes access for all assigned bots, users,
                     and roles immediately.
                   </p>
                 </div>
@@ -1189,7 +1189,10 @@ function ConnectProfileContent({
               </p>
             ) : (
               <div className="flex flex-col gap-2">
-                {nonRevokedAssignments.map((assignment) => {
+                {(nonRevokedAssignments.length > visibleAssignmentCount
+                  ? nonRevokedAssignments.slice(0, visibleAssignmentCount)
+                  : nonRevokedAssignments
+                ).map((assignment) => {
                   const expired = isConnectProfileAssignmentExpired(assignment, referenceNow)
                   return (
                     <div
@@ -1234,6 +1237,25 @@ function ConnectProfileContent({
                     </div>
                   )
                 })}
+                {nonRevokedAssignments.length > visibleAssignmentCount ? (
+                  <div
+                    data-slot="connect-assignments-pagination"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-ds-sm border border-ds-line bg-ds-subtle px-3 py-2 text-xs text-ds-muted"
+                  >
+                    <span className="aui-num">
+                      Showing {visibleAssignmentCount} of {nonRevokedAssignments.length} assignments
+                    </span>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setVisibleAssignmentCount((prev) => prev + 200)}
+                    >
+                      Show {Math.min(200, nonRevokedAssignments.length - visibleAssignmentCount)}{' '}
+                      more
+                    </Button>
+                  </div>
+                ) : null}
               </div>
             )}
           </section>
@@ -1616,7 +1638,7 @@ function ConnectProfilesConfigContent({
       setConfirmDangerousApply(false)
       setStatusMessage(
         res.applied
-          ? 'Applied Connector Profiles manifest cleanly.'
+          ? 'Applied the connector profiles manifest.'
           : 'No changes needed. Live state already matches this manifest.'
       )
     }
@@ -1633,11 +1655,11 @@ function ConnectProfilesConfigContent({
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         {inDialog ? (
           <DialogTitle className="text-base font-semibold tracking-tight text-ds-foreground">
-            Connector Profiles Config as Code
+            Connector profiles config-as-code
           </DialogTitle>
         ) : (
           <h2 className="text-base font-semibold tracking-tight text-ds-foreground">
-            Connector Profiles Config as Code
+            Connector profiles config-as-code
           </h2>
         )}
         {inDialog ? (
@@ -1761,10 +1783,10 @@ function ConnectProfilesConfigContent({
               <span className="font-semibold">Destructive or pin-override option enabled</span>
               <span className="text-ds-muted">
                 {prune && repinConnections
-                  ? 'Omitted profiles will be terminally revoked and stale write-tool pins will be updated to live OAuth revisions.'
+                  ? 'Applying this manifest permanently revokes omitted profiles and updates stale write-tool pins to live OAuth revisions.'
                   : prune
-                    ? 'Active profiles omitted from this manifest will be terminally revoked across this tenant.'
-                    : 'Stale write-tool connection pins will be updated to live OAuth revisions.'}{' '}
+                    ? 'Applying this manifest permanently revokes active profiles omitted from it across this tenant.'
+                    : 'Applying this manifest updates stale write-tool connection pins to live OAuth revisions.'}{' '}
                 Preview the diff first before confirming apply.
               </span>
             </div>

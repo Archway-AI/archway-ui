@@ -35,7 +35,7 @@ import {
   getConnectDomainCategoryMeta,
   isConnectGrantExpired,
   isValidConnectAccountSlug,
-  isValidConnectToolName,
+  isValidUpstreamToolName,
   matchesVerifiedConnectDiscovery,
   partitionDiscoveredConnectTools,
   slugifyConnectAccountLabel,
@@ -899,8 +899,6 @@ function mergeDiscoveredToolsIntoPermissionsDraft(
   prev: PermissionsDraft,
   discovered: ConnectDiscoveredCatalog
 ): PermissionsDraft {
-  // Write classification always wins on overlap, and existing operator-saved / preset write
-  // governance can never be demoted into ungoverned read-only tools by upstream hints.
   const {
     readTools: discoveredReads,
     writeTools: discoveredWrites,
@@ -1103,6 +1101,9 @@ function PermissionsPanel({
     maxKibEdited,
   } = draft
 
+  const selectedReadSet = useMemo(() => new Set(selectedReads), [selectedReads])
+  const selectedWriteSet = useMemo(() => new Set(selectedWrites), [selectedWrites])
+
   function updateDraft(updater: (prev: PermissionsDraft) => PermissionsDraft) {
     onDraftChange((prev) => updater(prev ?? defaultDraft))
   }
@@ -1194,8 +1195,9 @@ function PermissionsPanel({
     if (busy || syncing) return
     const raw = (kind === 'read' ? newReadTool : newWriteTool).trim()
     if (!raw) return
-    if (!isValidConnectToolName(raw)) {
-      const msg = 'Tool names may contain letters, numbers, "_", ".", ":", and "-".'
+    if (!isValidUpstreamToolName(raw)) {
+      const msg =
+        'Tool names may contain 1 to 95 letters, numbers, "_", ".", and "-" (no "__" delimiter).'
       if (kind === 'read') {
         setReadToolError(msg)
       } else {
@@ -1372,7 +1374,7 @@ function PermissionsPanel({
           {readCatalog.length > 0 ? (
             <div className="flex flex-col divide-y divide-ds-line rounded-ds-sm border border-ds-line bg-ds-card">
               {readCatalog.map((tool, index) => {
-                const checked = selectedReads.includes(tool)
+                const checked = selectedReadSet.has(tool)
                 const id = `${idPrefix}-read-${index}`
                 const description = toolDescriptions.get(tool)
                 return (
@@ -1424,7 +1426,7 @@ function PermissionsPanel({
                     handleAddCustomTool('read')
                   }
                 }}
-                placeholder="Add read tool name (e.g. orders__list)"
+                placeholder="Add read tool name (for example, orders_list)"
                 aria-label="Add custom read tool"
                 className="h-8 text-xs"
               />
@@ -1462,7 +1464,7 @@ function PermissionsPanel({
           {writeCatalog.length > 0 ? (
             <div className="flex flex-col divide-y divide-ds-line rounded-ds-sm border border-ds-line bg-ds-card">
               {writeCatalog.map((tool, index) => {
-                const checked = selectedWrites.includes(tool)
+                const checked = selectedWriteSet.has(tool)
                 const id = `${idPrefix}-write-${index}`
                 const description = toolDescriptions.get(tool)
                 return (
@@ -1514,7 +1516,7 @@ function PermissionsPanel({
                     handleAddCustomTool('write')
                   }
                 }}
-                placeholder="Add write tool name (e.g. orders__refund)"
+                placeholder="Add write tool name (for example, orders_refund)"
                 aria-label="Add custom write tool"
                 className="h-8 text-xs"
               />
@@ -1727,6 +1729,13 @@ function BotAccessPanel({
   const [customToolsCsv, setCustomToolsCsv] = useState('')
   const [expiryDays, setExpiryDays] = useState('90')
   const [grantError, setGrantError] = useState<string | null>(null)
+  const [visibleGrantCount, setVisibleGrantCount] = useState(200)
+  const selectedToolSet = useMemo(() => new Set(selectedTools), [selectedTools])
+  const visibleGrants =
+    connector.grants.length > visibleGrantCount
+      ? connector.grants.slice(0, visibleGrantCount)
+      : connector.grants
+  const remainingGrants = connector.grants.length - visibleGrants.length
 
   const targetConnection =
     verifiedConnections.find((c) => c.connectionId === selectedConnectionId) ??
@@ -1761,7 +1770,7 @@ function BotAccessPanel({
       return
     }
 
-    const invalidTool = allowedTools.find((t) => !isValidConnectToolName(t))
+    const invalidTool = allowedTools.find((t) => !isValidUpstreamToolName(t))
     if (invalidTool) {
       setGrantError(`Invalid tool name "${invalidTool}".`)
       return
@@ -1797,7 +1806,7 @@ function BotAccessPanel({
 
         {connector.grants.length > 0 ? (
           <div className="flex flex-col gap-2.5">
-            {connector.grants.map((grant) => {
+            {visibleGrants.map((grant) => {
               const grantConn = connById.get(grant.connectionId)
               const isExpired = isConnectGrantExpired(grant, referenceNow)
               const isStale = Boolean(grantConn && grant.connectionRevision !== grantConn.revision)
@@ -1868,6 +1877,24 @@ function BotAccessPanel({
                 </div>
               )
             })}
+            {remainingGrants > 0 ? (
+              <div
+                data-slot="connect-grants-pagination"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-ds-sm border border-ds-line bg-ds-subtle px-3 py-2 text-xs text-ds-muted"
+              >
+                <span className="aui-num">
+                  Showing {visibleGrants.length} of {connector.grants.length} grants
+                </span>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setVisibleGrantCount((prev) => prev + 200)}
+                >
+                  Show {Math.min(200, remainingGrants)} more
+                </Button>
+              </div>
+            ) : null}
           </div>
         ) : (
           <p className="rounded-ds-sm border border-ds-line bg-ds-subtle px-3.5 py-3 text-xs text-ds-muted">
@@ -1986,7 +2013,7 @@ function BotAccessPanel({
                 className="flex flex-wrap gap-1.5"
               >
                 {availableTools.map((tool) => {
-                  const active = selectedTools.includes(tool)
+                  const active = selectedToolSet.has(tool)
                   return (
                     <button
                       key={tool}

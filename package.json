@@ -1,6 +1,6 @@
 {
   "name": "@archwayai/ui",
-  "version": "0.11.3",
+  "version": "0.11.4",
   "description": "Clean-room Apache-2.0 React 19 UI system: Archway New v3 tokens, Tailwind v4 bridge, Radix primitives, composable App Shell, CSP-safe persistence, and agent-first Decision UI components.",
   "keywords": [
     "archway",
@@ -91,6 +91,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "node build.mjs && node --test --experimental-strip-types tests/*.test.ts",
+    "bench:connect-scale": "node scripts/bench-connect-catalog.mjs",
     "verify": "pnpm build && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && npm pack --dry-run",
     "prepublishOnly": "pnpm verify"
   },

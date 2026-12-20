@@ -10,9 +10,30 @@ const ROOT = join(import.meta.dirname, '..')
 test('@archwayai/ui builds cleanly with Apache-2.0 metadata, export integrity, and token JSON exports', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
   assert.equal(pkg.name, '@archwayai/ui')
-  assert.equal(pkg.version, '0.11.3')
+  assert.equal(pkg.version, '0.11.4')
   assert.equal(pkg.license, 'Apache-2.0')
   assert.equal(pkg.publishConfig?.access, 'public')
+
+  const apacheCompatibleLicenses = new Set([
+    'Apache-2.0',
+    'MIT',
+    'ISC',
+    'BSD-2-Clause',
+    'BSD-3-Clause',
+  ])
+  for (const depName of Object.keys((pkg.dependencies ?? {}) as Record<string, string>)) {
+    const depPkgPath = join(ROOT, 'node_modules', ...depName.split('/'), 'package.json')
+    assert.ok(existsSync(depPkgPath), `missing installed dependency package.json for ${depName}`)
+    const depPkg = JSON.parse(readFileSync(depPkgPath, 'utf8')) as { license?: unknown }
+    assert.ok(
+      typeof depPkg.license === 'string' && apacheCompatibleLicenses.has(depPkg.license),
+      `runtime dependency ${depName} license "${String(depPkg.license)}" must be Apache-2.0 compatible`
+    )
+  }
+
+  const releaseWorkflow = readFileSync(join(ROOT, '.github/workflows/release.yml'), 'utf8')
+  assert.match(releaseWorkflow, /id-token:\s*write/)
+  assert.doesNotMatch(releaseWorkflow, /\bregistry-url\s*:/)
 
   for (const requiredFile of ['LICENSE', 'NOTICE', 'README.md', 'CHANGELOG.md']) {
     assert.ok(existsSync(join(ROOT, requiredFile)), `missing ${requiredFile}`)
@@ -430,4 +451,50 @@ test('@archwayai/ui composable AppShell, OrgSwitcher, NavUser, and nav helpers w
   )
   assert.match(roleHtml, /role="tab"[^>]*aria-selected="false"[^>]*tabindex="-1"/)
   assert.match(roleHtml, /role="tab"[^>]*aria-selected="true"[^>]*tabindex="0"/)
+
+  const unsafeShellHtml = renderToStaticMarkup(
+    h(shell.AppShell, {
+      product: { name: 'Archway', homeHref: 'javascript:alert(1)' },
+      principal: { name: 'Ana Ruiz' },
+      orgs: [
+        { id: 'org_1', name: 'Pilot Org', href: 'data:text/html,evil', active: true },
+        { id: 'org_2', name: 'Second Org', href: '//evil.example/phish' },
+      ],
+      orgSwitcher: { add: { label: 'Add org', href: 'javascript:void(0)' } },
+      nav: [
+        {
+          group: 'Main',
+          items: [
+            {
+              id: 'bad',
+              label: 'Bad link',
+              href: 'javascript:alert(2)',
+              children: [{ id: 'bad_child', label: 'Bad child', href: 'vbscript:msgbox(1)' }],
+            },
+          ],
+        },
+      ],
+      breadcrumbs: [{ label: 'Root', href: '//evil.example' }, { label: 'Current' }],
+      commands: [{ id: 'cmd_bad', label: 'Bad cmd', href: 'javascript:alert(3)' }],
+      signOutAction: 'javascript:alert(4)',
+      currentPath: '/',
+      children: h('main', { id: 'main-content' }, 'Content'),
+    })
+  )
+  assert.doesNotMatch(unsafeShellHtml, /javascript:/i)
+  assert.doesNotMatch(unsafeShellHtml, /vbscript:/i)
+  assert.doesNotMatch(unsafeShellHtml, /data:text\/html/i)
+  assert.doesNotMatch(unsafeShellHtml, /href="\/\/evil\.example/i)
+  assert.doesNotMatch(unsafeShellHtml, /<form[^>]*action="#"/)
+
+  const unsafeLegacyShellHtml = renderToStaticMarkup(
+    h(shell.ArchwayAppShell, {
+      productName: 'Archway',
+      nav: [{ id: 'bad', label: 'Bad', href: 'javascript:alert(9)' }],
+      activeId: 'bad',
+      children: h('main', null, 'Body'),
+    })
+  )
+  assert.doesNotMatch(unsafeLegacyShellHtml, /javascript:/i)
+  assert.match(unsafeLegacyShellHtml, /href="#"/)
 })

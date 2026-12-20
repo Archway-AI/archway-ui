@@ -2139,7 +2139,7 @@ test('@archwayai/ui Wave 2 Connector Profiles list, panel, drawer, and Config-as
   assert.match(listHtml, /@ms/)
   assert.match(listHtml, /1 bot/)
   assert.match(listHtml, /1 role/)
-  assert.match(listHtml, /Config as Code/)
+  assert.match(listHtml, /Config-as-code/)
 
   const availableConnections = [
     {
@@ -3979,4 +3979,40 @@ test('@archwayai/ui Connect brand marks enforce WCAG AA dark contrast and optica
     assert.doesNotMatch(html, /--aui-brand-color/, `expected ${monoSlug} to inherit currentColor`)
     assert.doesNotMatch(html, /\baui-brand-mark\b/, `expected ${monoSlug} to omit aui-brand-mark`)
   }
+})
+
+test('sanitizeConnectToolDescription strips bidi/control characters, caps at 512 chars, and isValidUpstreamToolName enforces canonical syntax', async () => {
+  const helpers = await import('../dist/helpers.js')
+
+  const dirty = `  List\u202Eorders\u0007\u00AD\u061C\u200B\u2060\u{E0001}\n\t\u2066safely\u2069 ${'x'.repeat(600)}`
+  const cleaned = helpers.sanitizeConnectToolDescription(dirty)
+  assert.equal([...cleaned].length, 512)
+  assert.ok(cleaned.startsWith('List orders safely '))
+  assert.equal(/[\u00AD\u061C\u200B\u202E\u2060-\u2064\u2066-\u2069]/u.test(cleaned), false)
+  assert.equal(cleaned.includes('\u{E0001}'), false)
+  assert.equal(cleaned.includes('\u0007'), false)
+  assert.equal(helpers.sanitizeConnectToolDescription('A\u2060B\u00ADC'), 'A B C')
+
+  // Surrogate pairs are never split at the 512-code-point boundary.
+  const surrogateInput = `${'a'.repeat(511)}🚀extra`
+  const surrogateCleaned = helpers.sanitizeConnectToolDescription(surrogateInput)
+  assert.equal([...surrogateCleaned].length, 512)
+  assert.equal(surrogateCleaned.endsWith('🚀'), true)
+
+  const partitioned = helpers.partitionDiscoveredConnectTools({
+    connectionId: 'conn_1',
+    connectionRevision: 1,
+    serverId: 'srv_1',
+    serverSlug: 'demo',
+    suggestedReadTools: ['list_orders'],
+    suggestedWriteTools: [],
+    tools: [{ name: 'list_orders', description: 'Reads\u202E\u0000orders\u200F' }],
+  })
+  assert.equal(partitioned.descriptions.get('list_orders'), 'Reads orders')
+
+  assert.equal(helpers.isValidUpstreamToolName('orders.list-v1'), true)
+  assert.equal(helpers.isValidUpstreamToolName('orders__list'), false)
+  assert.equal(helpers.isValidUpstreamToolName('orders:list'), false)
+  assert.equal(helpers.isValidUpstreamToolName('a'.repeat(96)), false)
+  assert.equal(helpers.UPSTREAM_TOOL_NAME_RE.test('orders.list-v1'), true)
 })
