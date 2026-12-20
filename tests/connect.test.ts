@@ -3935,15 +3935,41 @@ test('@archwayai/ui Connect brand marks enforce WCAG AA dark contrast and optica
   assert.match(xeroHtml, /--aui-brand-color:#0E86B4/)
   assert.match(xeroHtml, new RegExp(`--aui-brand-color-dark:${xeroSpec.darkColor}`))
 
-  // Colored monograms (e.g. Slack) also emit aui-brand-mark + lifted darkColor CSS vars.
+  // Slack renders a clean-room geometric SVG vector mark (no "Sl" monogram) with lifted dark tint.
   const slackSpec = helpers.resolveConnectBrandIcon('slack')
-  assert.ok(slackSpec?.darkColor, 'expected Slack darkColor lift')
+  assert.ok(
+    typeof slackSpec?.path === 'string' && slackSpec.path.length > 200,
+    'expected Slack SVG path'
+  )
+  assert.match(slackSpec.path, /^[0-9. MHVAaZ-]+$/, 'expected strict ASCII SVG path grammar')
+  assert.equal(
+    slackSpec.path.match(/Z/g)?.length,
+    8,
+    'expected 8 closed subpaths (4 pills + 4 teardrops) in Slack octothorpe'
+  )
+  assert.equal(slackSpec.monogram, undefined, 'expected Slack monogram removed')
+  assert.ok(slackSpec.darkColor, 'expected Slack darkColor lift')
   const slackHtml = renderToStaticMarkup(
     h(connect.ConnectConnectorIcon, { slug: 'slack-mcp', category: 'external_mcp' })
   )
-  assert.match(slackHtml, /class="[^"]*\baui-brand-mark\b/)
+  assert.match(slackHtml, /<svg[^>]*viewBox="0 0 24 24"/)
+  assert.match(slackHtml, /class="[^"]*\baui-brand-mark\b[^"]*\bsize-4\b/)
+  assert.match(slackHtml, /<path fill="currentColor" d="/)
+  assert.doesNotMatch(slackHtml, />Sl</)
   assert.match(slackHtml, /--aui-brand-color:#E01E5A/)
   assert.match(slackHtml, new RegExp(`--aui-brand-color-dark:${slackSpec.darkColor}`))
+
+  // Colored monograms (e.g. Gorgias) also emit aui-brand-mark + lifted darkColor CSS vars.
+  const gorgiasSpec = helpers.resolveConnectBrandIcon('gorgias')
+  assert.equal(gorgiasSpec?.monogram, 'Go')
+  assert.ok(gorgiasSpec?.darkColor, 'expected Gorgias darkColor lift')
+  const gorgiasHtml = renderToStaticMarkup(
+    h(connect.ConnectConnectorIcon, { slug: 'gorgias', category: 'external_mcp' })
+  )
+  assert.match(gorgiasHtml, /class="[^"]*\baui-brand-mark\b/)
+  assert.match(gorgiasHtml, />Go</)
+  assert.match(gorgiasHtml, /--aui-brand-color:#1F6BFF/)
+  assert.match(gorgiasHtml, new RegExp(`--aui-brand-color-dark:${gorgiasSpec.darkColor}`))
 
   // Monochrome icons (Notion, Replo) omit aui-brand-mark and inline vars so they inherit currentColor cleanly.
   for (const monoSlug of ['notion', 'replo']) {

@@ -4,6 +4,12 @@ All notable changes to `@archwayai/ui` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.3] - 2026-12-20
+
+### Changed
+
+- Upgraded the `slack` Connect brand mark from the `Sl` monogram to a clean-room 4-fold symmetric geometric Slack octothorpe SVG path (`viewBox="0 0 24 24"`, `#E01E5A` light / `#EC759A` dark) authored by Archway AI for nominative integration identification.
+
 ## [0.11.2] - 2026-12-19
 
 ### Changed
