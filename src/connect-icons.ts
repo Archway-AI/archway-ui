@@ -1,9 +1,10 @@
 /**
  * Local vector brand marks for Connect catalog connectors.
  *
- * Official monochrome SVG paths sourced from Simple Icons (CC0-1.0) with
- * clean monogram fallbacks for newer connectors. All product names, logos,
- * and brands remain the property of their respective owners (nominative use).
+ * Monochrome SVG paths sourced from Simple Icons (CC0-1.0), clean-room
+ * geometric vector marks authored by Archway AI, and monogram fallbacks for
+ * newer connectors. All product names, logos, and brands remain the property
+ * of their respective owners (nominative use).
  */
 
 export interface ConnectBrandIconSpec {
@@ -636,7 +637,7 @@ export const CONNECT_BRAND_ICONS: Readonly<Record<string, ConnectBrandIconSpec>>
     },
     slack: {
       title: 'Slack',
-      monogram: 'Sl',
+      path: 'M2.4 6.4H8.8a2.4 2.4 0 0 1 0 4.8H2.4a2.4 2.4 0 0 1 0-4.8ZM8.8 4.8A2.4 2.4 0 1 1 11.2 2.4V4.8ZM12.8 2.4a2.4 2.4 0 0 1 4.8 0V8.8a2.4 2.4 0 0 1-4.8 0ZM19.2 8.8A2.4 2.4 0 1 1 21.6 11.2H19.2ZM15.2 12.8H21.6a2.4 2.4 0 0 1 0 4.8H15.2a2.4 2.4 0 0 1 0-4.8ZM15.2 19.2A2.4 2.4 0 1 1 12.8 21.6V19.2ZM6.4 15.2a2.4 2.4 0 0 1 4.8 0V21.6a2.4 2.4 0 0 1-4.8 0ZM4.8 15.2A2.4 2.4 0 1 1 2.4 12.8H4.8Z',
       color: '#E01E5A',
       darkColor: '#EC759A',
     },
