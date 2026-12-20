@@ -20,6 +20,7 @@ import {
   findActiveEntry,
   initialsOf,
   isCurrent,
+  isSafeNavigationHref,
   isWithin,
   type ShellNavChild,
   type ShellNavGroup,
@@ -37,10 +38,6 @@ export {
   type ShellNavGroup,
   type ShellNavItem,
 }
-
-/* -------------------------------------------------------------------------- */
-/* Clean-room Apache-2.0 ArchwayAppShell (Archway New v3 Agent-First layout)  */
-/* -------------------------------------------------------------------------- */
 
 export type ArchwayShellLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }
 export type ArchwayShellLink = ComponentType<ArchwayShellLinkProps>
@@ -69,13 +66,14 @@ export interface ArchwayAppShellProps {
   readonly children: ReactNode
 }
 
-function DefaultAnchor({ href, ...rest }: ArchwayShellLinkProps) {
-  return <a href={href} {...rest} />
+function safeShellHref(href: string): string {
+  return isSafeNavigationHref(href) ? href : '#'
 }
 
-/**
- * Clean-room Apache-2.0 App Shell built on Archway New v3 tokens.
- */
+function DefaultAnchor({ href, ...rest }: ArchwayShellLinkProps) {
+  return <a href={safeShellHref(href)} {...rest} />
+}
+
 export function ArchwayAppShell({
   productName,
   productMark,
@@ -115,7 +113,7 @@ export function ArchwayAppShell({
             return (
               <LinkComponent
                 key={item.id}
-                href={item.href}
+                href={safeShellHref(item.href)}
                 className="aui-shell__nav-item"
                 data-active={active ? 'true' : undefined}
                 aria-current={active ? 'page' : undefined}
@@ -236,10 +234,6 @@ export function RolePerspectiveSwitch({
   )
 }
 
-/* -------------------------------------------------------------------------- */
-/* Clean-room Apache-2.0 Composable AppShell & Sidebar Primitives             */
-/* -------------------------------------------------------------------------- */
-
 export type ViewportKind = 'mobile' | 'tablet' | 'desktop'
 
 export type LinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
@@ -347,7 +341,7 @@ function readRailSnapshot(): boolean {
     if (stored === 'collapsed') return true
     if (stored === 'expanded') return false
   } catch {
-    // ignore storage errors
+    return document.documentElement.getAttribute('data-sidebar') === 'collapsed'
   }
   return document.documentElement.getAttribute('data-sidebar') === 'collapsed'
 }
@@ -357,7 +351,7 @@ function writeRailSnapshot(collapsed: boolean) {
   try {
     window.localStorage.setItem(SIDEBAR_STORAGE_KEY, value)
   } catch {
-    // ignore storage errors
+    void 0
   }
   document.documentElement.setAttribute('data-sidebar', value)
   for (const listener of railListeners) listener()
@@ -381,7 +375,7 @@ function readStoredTheme(): ThemeChoice {
     const v = window.localStorage.getItem(THEME_STORAGE_KEY)
     if (v === 'light' || v === 'dark' || v === 'system') return v
   } catch {
-    // ignore storage errors
+    return 'system'
   }
   return 'system'
 }
@@ -413,7 +407,7 @@ function applyThemeChoice(choice: ThemeChoice) {
   try {
     window.localStorage.setItem(THEME_STORAGE_KEY, choice)
   } catch {
-    // ignore storage errors
+    void 0
   }
   syncDocumentTheme(choice)
   for (const listener of themeListeners) listener()
@@ -730,7 +724,7 @@ export function Header({
                   <li key={`${crumb.label}-${idx}`} className="archway-shell__crumb-ancestor">
                     {crumb.href ? (
                       <LinkComponent
-                        href={crumb.href}
+                        href={safeShellHref(crumb.href)}
                         className="text-ds-muted no-underline hover:text-ds-foreground"
                       >
                         {crumb.label}
@@ -748,7 +742,7 @@ export function Header({
           </nav>
         ) : viewport === 'mobile' ? (
           <LinkComponent
-            href={product.homeHref}
+            href={safeShellHref(product.homeHref)}
             className="inline-flex min-w-0 items-center gap-2 text-sm font-semibold text-ds-foreground no-underline"
           >
             {product.mark}
@@ -810,7 +804,7 @@ export function OrgSwitcher({
             </DropdownMenu.Label>
             {orgs.map((org) => (
               <DropdownMenu.Item key={org.id} asChild>
-                <LinkComponent href={org.href} className="archway-shell__menu-item">
+                <LinkComponent href={safeShellHref(org.href)} className="archway-shell__menu-item">
                   <span className="truncate">{org.name}</span>
                   {org.active ? <span aria-hidden="true">✓</span> : null}
                 </LinkComponent>
@@ -820,7 +814,10 @@ export function OrgSwitcher({
               <>
                 <DropdownMenu.Separator className="archway-shell__menu-sep" />
                 <DropdownMenu.Item asChild>
-                  <LinkComponent href={add.href} className="archway-shell__menu-item">
+                  <LinkComponent
+                    href={safeShellHref(add.href)}
+                    className="archway-shell__menu-item"
+                  >
                     {add.label}
                   </LinkComponent>
                 </DropdownMenu.Item>
@@ -851,11 +848,14 @@ export function NavUser({
   }
 
   const displayName = principal.name?.trim() || principal.email?.trim() || 'Account'
+  const validSignOutAction = isSafeNavigationHref(signOutAction) ? signOutAction : null
 
   return (
     <div className="min-w-0">
       {/* Empty form (zero named controls): native POST sends 0 body bytes with Origin header. */}
-      <form ref={formRef} method="post" action={signOutAction} hidden />
+      {validSignOutAction ? (
+        <form ref={formRef} method="post" action={validSignOutAction} hidden />
+      ) : null}
       <DropdownMenu.Root>
         <DropdownMenu.Trigger asChild>
           <button
@@ -904,8 +904,9 @@ export function NavUser({
             <DropdownMenu.Separator className="archway-shell__menu-sep" />
             <DropdownMenu.Item
               className="archway-shell__menu-item"
+              disabled={!validSignOutAction}
               onSelect={() => {
-                formRef.current?.submit()
+                if (validSignOutAction) formRef.current?.submit()
               }}
             >
               Sign out
@@ -1089,7 +1090,7 @@ function AppShellInner({
       <Sidebar>
         <SidebarHeader>
           <LinkComponent
-            href={product.homeHref}
+            href={safeShellHref(product.homeHref)}
             onClick={() => {
               if (viewport === 'mobile') setOpenMobile(false)
             }}
@@ -1129,7 +1130,7 @@ function AppShellInner({
                       <SidebarMenuItem key={item.id}>
                         <SidebarMenuButton asChild isActive={itemActive} tooltip={item.label}>
                           <LinkComponent
-                            href={item.href}
+                            href={safeShellHref(item.href)}
                             aria-current={current ? 'page' : undefined}
                             onClick={() => {
                               if (viewport === 'mobile') setOpenMobile(false)
@@ -1151,7 +1152,7 @@ function AppShellInner({
                                 <SidebarMenuSubItem key={child.id}>
                                   <SidebarMenuSubButton asChild isActive={subActive}>
                                     <LinkComponent
-                                      href={child.href}
+                                      href={safeShellHref(child.href)}
                                       aria-current={childCurrent ? 'page' : undefined}
                                       onClick={() => {
                                         if (viewport === 'mobile') setOpenMobile(false)
@@ -1216,7 +1217,7 @@ function AppShellInner({
                   filteredEntries.slice(0, 16).map((entry) => (
                     <li key={entry.id}>
                       <LinkComponent
-                        href={entry.href}
+                        href={safeShellHref(entry.href)}
                         onClick={() => {
                           setSearchOpen(false)
                           setSearchQuery('')

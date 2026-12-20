@@ -606,11 +606,6 @@ export interface ConnectBotKeyCardProps {
   readonly className?: string
 }
 
-/**
- * Non-reversible 32-bit FNV-1a fingerprint used solely to reset React child state when
- * a card transitions between newly issued secrets without exposing the raw secret in
- * React fiber keys.
- */
 function fingerprintSecretForReset(value: string): string {
   let hash = 0x811c9dc5
   for (let i = 0; i < value.length; i += 1) {
@@ -692,7 +687,7 @@ function ConnectBotKeyOneTimeSecret({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-semibold text-ds-foreground">
-          Save this API key now — it will not be shown again.
+          Save this API key now. It will not be shown again.
         </span>
         {onDismissPlainKey ? (
           <Button
@@ -767,7 +762,7 @@ function ConnectBotKeyOneTimeSecret({
           <span className="sr-only">API key copied to clipboard.</span>
         ) : copyState === 'failed' ? (
           <p className="text-xs font-medium text-ds-danger">
-            Copy failed — reveal and copy this key manually before dismissing.
+            Copy failed. Reveal and copy this key manually before dismissing.
           </p>
         ) : null}
       </div>

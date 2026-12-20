@@ -4,6 +4,15 @@ All notable changes to `@archwayai/ui` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.4] - 2026-12-20
+
+### Changed
+
+- Indexed non-revoked grants once by active connection inside `buildConnectCatalog`, reducing catalog construction from `O(C * G)` to `O(C + connections + G)` while preserving grant order and active-count parity.
+- Replaced `Array.includes` checks in Connect drawer and profile editors with `Set` lookups and added 200-row incremental pagination for large grant and assignment lists.
+- Gated `ArchwayAppShell`, `AppShell`, `Header`, `OrgSwitcher`, and `NavUser` dynamic `href` and `action` props through `isSafeNavigationHref`, sanitized and capped discovered upstream tool descriptions against bidi and control characters, and exported canonical `UPSTREAM_TOOL_NAME_RE` and `isValidUpstreamToolName`.
+- Added Estate scaling regression tests (`tests/connect-scale.test.ts`), an opt-in offline timing driver (`scripts/bench-connect-catalog.mjs`), release-workflow OIDC and SPDX runtime license checks, and copy cleanup across Connect components.
+
 ## [0.11.3] - 2026-12-20
 
 ### Changed
