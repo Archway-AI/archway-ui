@@ -4,6 +4,14 @@ All notable changes to `@archwayai/ui` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.5] - 2026-12-20
+
+### Fixed
+
+- Preserved ASCII same-document fragment links (`/^#[A-Za-z0-9._:/?&=%~+-]{0,2047}$/`, such as `#qa`, `#feeds`, and `#/orders?tab=open`) inside `safeShellHref` for `ArchwayAppShell`, `AppShell`, `Header`, `OrgSwitcher`, and skip links, while keeping `NavUser` `signOutAction` strictly gated by `isSafeNavigationHref` (rejecting fragment actions) and collapsing malformed, oversized, non-string, or unsafe fragments to `#`.
+- Updated `isCurrent`, `isWithin`, and `findActiveEntry` in `@archwayai/ui/helpers` to evaluate `#...` fragment links separately from pathnames so hash-mode `AppShell` navigation highlights only the active fragment and never matches fragmentless `/`.
+- Tightened `isSafeNavigationHref` to require canonical `http://`/`https://` or single-slash `/` paths within 2,048 printable-ASCII characters, blocking scheme-without-slashes (`https:evil.example`), C1/bidi/Unicode whitespace characters, and `xn--` punycode homographs.
+
 ## [0.11.4] - 2026-12-20
 
 ### Changed

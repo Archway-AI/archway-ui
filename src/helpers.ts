@@ -26,9 +26,20 @@ export interface ShellNavGroup {
 }
 
 function normalizePath(path: string): string {
+  if (typeof path !== 'string') return '/'
   const clean = path.split(/[?#]/)[0] ?? '/'
   if (clean.length > 1 && clean.endsWith('/')) return clean.slice(0, -1)
   return clean || '/'
+}
+
+function extractNormalizedFragment(value: string): string | null {
+  if (typeof value !== 'string') return null
+  const hashIdx = value.indexOf('#')
+  if (hashIdx < 0) return null
+  const raw = value.slice(hashIdx + 1)
+  const clean = raw.split('?')[0] ?? ''
+  const trimmed = clean.length > 1 && clean.endsWith('/') ? clean.slice(0, -1) : clean
+  return `#${trimmed}`
 }
 
 export function initialsOf(name: string): string {
@@ -42,10 +53,26 @@ export function initialsOf(name: string): string {
 }
 
 export function isCurrent(href: string, currentPath: string): boolean {
+  if (typeof href !== 'string' || typeof currentPath !== 'string') return false
+  if (href.startsWith('#')) {
+    const targetHash = extractNormalizedFragment(href)
+    const currHash = extractNormalizedFragment(currentPath)
+    return Boolean(targetHash && currHash && targetHash === currHash)
+  }
+  if (currentPath.startsWith('#')) return false
   return normalizePath(href) === normalizePath(currentPath)
 }
 
 export function isWithin(href: string, currentPath: string): boolean {
+  if (typeof href !== 'string' || typeof currentPath !== 'string') return false
+  if (href.startsWith('#')) {
+    const targetHash = extractNormalizedFragment(href)
+    const currHash = extractNormalizedFragment(currentPath)
+    if (!targetHash || !currHash) return false
+    if (targetHash === '#' || targetHash === '#/') return currHash === targetHash
+    return currHash === targetHash || currHash.startsWith(`${targetHash}/`)
+  }
+  if (currentPath.startsWith('#')) return false
   const base = normalizePath(href)
   const curr = normalizePath(currentPath)
   if (base === '/') return curr === '/'
@@ -57,22 +84,45 @@ export function findActiveEntry(
   currentPath: string,
   options?: { readonly homeHref?: string }
 ): ShellNavItem | undefined {
+  if (typeof currentPath !== 'string') return undefined
   const curr = normalizePath(currentPath)
+  const currIsPureFragment = currentPath.startsWith('#')
   let best: { item: ShellNavItem; len: number } | undefined
+
+  const matchLen = (href: string, isHomeCandidate: boolean): number | null => {
+    if (typeof href !== 'string') return null
+    if (href.startsWith('#')) {
+      const baseHash = extractNormalizedFragment(href)
+      if (!baseHash) return null
+      const matches = isHomeCandidate ? isCurrent(href, currentPath) : isWithin(href, currentPath)
+      return matches ? baseHash.length : null
+    }
+    if (currIsPureFragment) return null
+    const base = normalizePath(href)
+    const matches = isHomeCandidate ? curr === base : isWithin(base, curr)
+    return matches ? base.length : null
+  }
+
+  const homeHref = typeof options?.homeHref === 'string' ? options.homeHref : undefined
+  const homePath = homeHref && !homeHref.startsWith('#') ? normalizePath(homeHref) : undefined
+  const homeHash = homeHref && homeHref.startsWith('#') ? extractNormalizedFragment(homeHref) : null
 
   for (const group of nav) {
     for (const item of group.items) {
       for (const child of item.children ?? []) {
-        const base = normalizePath(child.href)
-        if (isWithin(base, curr) && (!best || base.length > best.len)) {
-          best = { item: { id: child.id, label: child.label, href: child.href }, len: base.length }
+        const len = matchLen(child.href, false)
+        if (len !== null && (!best || len > best.len)) {
+          best = { item: { id: child.id, label: child.label, href: child.href }, len }
         }
       }
-      const base = normalizePath(item.href)
-      const isHome = options?.homeHref && normalizePath(options.homeHref) === base
-      const matches = isHome ? curr === base : isWithin(base, curr)
-      if (matches && (!best || base.length > best.len)) {
-        best = { item, len: base.length }
+      const isHome =
+        typeof item.href === 'string' &&
+        (item.href.startsWith('#')
+          ? Boolean(homeHash && extractNormalizedFragment(item.href) === homeHash)
+          : Boolean(homePath && normalizePath(item.href) === homePath))
+      const len = matchLen(item.href, isHome)
+      if (len !== null && (!best || len > best.len)) {
+        best = { item, len }
       }
     }
   }
@@ -170,20 +220,28 @@ export function clampQuantity(value: number, min = 1, max = 99): number {
   return truncated
 }
 
+const NAVIGATION_HREF_MAX_LENGTH = 2048
+const CANONICAL_HTTP_OR_HTTPS_RE = /^https?:\/\//i
+
 export function isSafeNavigationHref(rawHref: string | undefined): boolean {
   if (typeof rawHref !== 'string') return false
+  if (rawHref.length === 0 || rawHref.length > NAVIGATION_HREF_MAX_LENGTH) return false
   const trimmed = rawHref.trim()
   if (trimmed.length === 0 || trimmed !== rawHref) return false
   for (let i = 0; i < trimmed.length; i += 1) {
     const code = trimmed.charCodeAt(i)
-    if (code <= 0x20 || code === 0x7f || code === 0x5c) return false
+    if (code <= 0x20 || code >= 0x7f || code === 0x5c) return false
   }
   if (trimmed.startsWith('/')) {
     return !trimmed.startsWith('//')
   }
+  if (!CANONICAL_HTTP_OR_HTTPS_RE.test(trimmed)) return false
   try {
     const parsed = new URL(trimmed)
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:'
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false
+    const labels = parsed.hostname.toLowerCase().split('.')
+    if (labels.some((label) => label.startsWith('xn--'))) return false
+    return true
   } catch {
     return false
   }
