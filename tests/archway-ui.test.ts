@@ -10,7 +10,7 @@ const ROOT = join(import.meta.dirname, '..')
 test('@archwayai/ui builds cleanly with Apache-2.0 metadata, export integrity, and token JSON exports', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
   assert.equal(pkg.name, '@archwayai/ui')
-  assert.equal(pkg.version, '0.11.1')
+  assert.equal(pkg.version, '0.11.2')
   assert.equal(pkg.license, 'Apache-2.0')
   assert.equal(pkg.publishConfig?.access, 'public')
 
@@ -108,6 +108,23 @@ test('@archwayai/ui builds cleanly with Apache-2.0 metadata, export integrity, a
   assert.match(stylesCss, /\.aui-drawer-sheet\s*\{/)
   assert.match(stylesCss, /@keyframes\s+aui-sheet-in\s*\{/)
   assert.match(stylesCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)/)
+  assert.match(
+    stylesCss,
+    /\.aui-brand-mark\s*\{\s*color:\s*var\(--aui-brand-color,\s*currentColor\);/
+  )
+  assert.match(
+    stylesCss,
+    /\[data-ds-mode='dark'\]\s+\.aui-brand-mark\s*\{\s*color:\s*var\(--aui-brand-color-dark,\s*var\(--aui-brand-color,\s*currentColor\)\);/
+  )
+  assert.match(
+    stylesCss,
+    /\[data-ds-mode='dark'\]\s+\[data-ds-mode='light'\]\s+\.aui-brand-mark\s*\{\s*color:\s*var\(--aui-brand-color,\s*currentColor\);/
+  )
+  assert.doesNotMatch(
+    stylesCss,
+    /@media\s*\(prefers-color-scheme:\s*dark\)/,
+    'styles.css must align dark brand marks strictly with [data-ds-mode=dark] surfaces'
+  )
 
   const darkBlockMatch = stylesCss.match(/\[data-ds-mode='dark'\]\s*\{([^}]*)\}/)
   assert.ok(darkBlockMatch, "missing [data-ds-mode='dark'] block in dist/styles.css")
