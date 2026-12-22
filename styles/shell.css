@@ -901,6 +901,8 @@ a.aui-frame__item[aria-current='page'] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  /* A second line of controls stays on the right. */
+  justify-content: flex-end;
   gap: 0.75rem;
   min-height: var(--aui-frame-bar-h);
   padding: 0.5rem 1rem;
@@ -1023,6 +1025,27 @@ button.aui-frame__store {
   justify-content: center;
   gap: 0.5rem;
   min-height: 2.25rem;
+}
+
+.aui-frame__search {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 0.5rem;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--ds-radius-sm);
+}
+
+.aui-frame__search-label,
+.aui-frame__search-keys {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .aui-frame__person {
@@ -1920,12 +1943,54 @@ button.aui-frame__ask-send {
     margin-block: 0.5rem;
   }
 
-  .aui-frame__actions {
-    margin-left: auto;
+  /* A field that takes the room left over and gives it up down to its icon, so it never wraps alone. */
+  button.aui-frame__search {
+    container-type: inline-size;
+    flex: 100 1 2.25rem;
+    justify-content: flex-start;
+    min-width: 2.25rem;
+    max-width: 14rem;
+    height: 2.25rem;
+    padding-inline: 0.625rem;
+    border: 1px solid var(--ds-line);
+    background: var(--ds-card);
+    color: var(--ds-muted);
+    font-size: 0.8125rem;
   }
 
-  .aui-frame__heading + :is(.aui-frame__assistant-button, .aui-frame__person) {
-    margin-left: auto;
+  .aui-frame__search .aui-frame-glyph {
+    flex-shrink: 0;
+  }
+
+  .aui-frame__search-label {
+    position: static;
+    flex: 1;
+    min-width: 0;
+    width: auto;
+    height: auto;
+    overflow: hidden;
+    clip-path: none;
+    text-align: left;
+    text-overflow: ellipsis;
+  }
+
+  .aui-frame__search-keys {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    font: inherit;
+  }
+
+  /* Too narrow for words. They stay readable to a screen reader. */
+  @container (max-width: 5rem) {
+    .aui-frame__search-label,
+    .aui-frame__search-keys {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+    }
   }
 
   button.aui-frame__assistant-button {

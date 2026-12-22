@@ -355,6 +355,31 @@ test('an account with nothing to open shows who is signed in and is not a menu',
   named(role(page, 'img'), 'Nora Reyes')
 })
 
+test('search is one header button before the assistant, and shows the shortcut it is given', async () => {
+  const page = await render({
+    search: { label: 'Jump to', shortcut: 'Ctrl K', onOpen: () => {} },
+    actions: { primary: { label: 'Reply', onSelect: () => {} } },
+    assistant: { name: 'Assistant' },
+    account: ACCOUNT,
+  })
+  const [header] = tags(page, 'header')
+  const buttons = tags(header!, 'button')
+
+  assert.deepEqual(buttons.map(name).slice(-4), [
+    'Reply',
+    'Jump to',
+    'Assistant',
+    'Account, Nora Reyes',
+  ])
+  assert.ok(drawn(named(buttons, 'Jump to')).includes('Ctrl K'))
+  /* Page actions stay what the page does. */
+  const actions = all(header!, (node) => node.attrs.class === 'aui-frame__actions')[0]!
+  assert.deepEqual(tags(actions, 'button').map(name), ['Reply'])
+
+  const bare = await render()
+  assert.equal(tags(bare, 'kbd').length, 0)
+})
+
 test('the panel says which counts may be too low', async () => {
   const attention = {
     total: 7,

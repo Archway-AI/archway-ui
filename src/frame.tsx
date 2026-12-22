@@ -275,6 +275,14 @@ export interface FrameAccount {
   readonly items: readonly FrameAction[]
 }
 
+export interface FrameSearch {
+  /** The words on the button, such as "Jump to". */
+  readonly label: string
+  /** The keys that open it, shown beside the label. The frame does not listen for them. */
+  readonly shortcut?: string
+  readonly onOpen: () => void
+}
+
 /** The left column: the app's menu, or the list beside a detail page. */
 export type FrameNav =
   | {
@@ -347,6 +355,8 @@ export interface AppFrameProps {
   readonly back?: FrameBackLink
   readonly store?: FrameStoreControl
   readonly actions?: FrameActions
+  /** The app's search, in the header of every page: a field on a desktop, an icon on a phone. */
+  readonly search?: FrameSearch
   readonly assistant?: FrameAssistant
   /** An entry in the phone tab bar. The frame shows the count it is given. */
   readonly approvals?: { readonly href: string; readonly count?: number }
@@ -1109,6 +1119,7 @@ export function AppFrame(props: AppFrameProps) {
     back,
     store,
     actions,
+    search,
     assistant,
     approvals,
     account,
@@ -1328,6 +1339,17 @@ export function AppFrame(props: AppFrameProps) {
               />
             ) : null}
           </div>
+        ) : null}
+        {search ? (
+          <button type="button" className="aui-frame__search" onClick={search.onOpen}>
+            <Glyph name="search" />
+            <span className="aui-frame__search-label">{search.label}</span>
+            {search.shortcut ? (
+              <kbd className="aui-frame__search-keys" aria-hidden="true">
+                {search.shortcut}
+              </kbd>
+            ) : null}
+          </button>
         ) : null}
         {assistantToggle('aui-frame__assistant-button', assistantButton)}
         {account ? (
