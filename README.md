@@ -41,7 +41,7 @@ import { AppShell } from '@archwayai/ui/shell'
 
 ### App frame
 
-`AppFrame` draws where you are, the store, search, the assistant and the account around your page, which goes in `children`. It needs both stylesheets. `console` is Console's answer, `'loading'`, `'unavailable'` or `null`. The answer's `links` are paths in Console, so join them to your Console address first; `apps[].url` is already a full address. A custom `LinkComponent` must pass every prop, `ref` included, to its anchor. See `examples/frame/` for every option. Its `/check` page lets the answer arrive or fail in your browser and lists anything that remounted or moved.
+`AppFrame` draws where you are, the store, search, the assistant and the account around your page, which goes in `children`. It needs both stylesheets. `console` is Console's answer, `'loading'`, `'unavailable'` or `'none'`. The answer's `links` are paths in Console, so join them to your Console address first; `apps[].url` is already a full address. A custom `LinkComponent` must pass every prop, `ref` included, to its anchor. See `examples/frame/` for every option. Its `/check` page lets the answer arrive or fail in your browser and lists anything that remounted or moved.
 
 ```tsx
 import '@archwayai/ui/styles.css'
@@ -65,7 +65,7 @@ function inConsole(links: FrameLinks): FrameLinks {
 
 export function Inbox(props: {
   /* 'loading' until Console answers, 'unavailable' when it cannot be read. */
-  answer: FrameConsole | 'loading' | 'unavailable' | null
+  answer: FrameConsole | 'loading' | 'unavailable'
   signOut: () => void
   openSearch: () => void
 }) {
@@ -74,11 +74,7 @@ export function Inbox(props: {
     <AppFrame
       appSlug="helpdesk"
       appName="Help Desk"
-      console={
-        typeof answer === 'object' && answer
-          ? { ...answer, links: inConsole(answer.links) }
-          : answer
-      }
+      console={typeof answer === 'string' ? answer : { ...answer, links: inConsole(answer.links) }}
       account={{ name: 'Nora Reyes', items: [{ label: 'Sign out', onSelect: signOut }] }}
       search={{ label: 'Jump to', shortcut: 'Ctrl K', onOpen: openSearch }}
       title="Inbox"
@@ -101,9 +97,9 @@ export function Inbox(props: {
 | the answer      | The organization                                               | Home, Apps and your own tabs     |
 | `'loading'`     | A quiet bar. A screen reader hears "Loading organization"      | The places of Home and Apps      |
 | `'unavailable'` | "Organization unavailable"                                     | The same words in the Apps place |
-| `null`          | Nothing. For an app without Console, such as a self-hosted one | Your own tabs, or no bar         |
+| `'none'`        | Nothing. For an app without Console, such as a self-hosted one | Your own tabs, or no bar         |
 
-Start with `'loading'`, not `null`, so that nothing moves when the answer arrives. It fills in around your page, which does not remount. Keep the last answer while you read a new one. Without an answer the frame still shows the app's name and menu, the title, the store, your actions and the account.
+Start with `'loading'`, not `'none'`, so that nothing moves when the answer arrives. If your read gives `null` when it fails, pass `'unavailable'` instead. It fills in around your page, which does not remount. Keep the last answer while you read a new one. Without an answer the frame still shows the app's name and menu, the title, the store, your actions and the account.
 
 **Store.** An app with one store passes `store={{ kind: 'fixed', name, host }}`. A store menu passes `chosen`: `{ kind: 'store', id, name, host }`, `{ kind: 'all' }` or `{ kind: 'none' }`. `onChoose` hands back a listed store with its name and host, so keep all of it. The header shows your name for a store before Console answers and when Console does not list it. `'none'` reads as your `none` entry, or "Choose a store" when you have none. The list is Console's, so without an answer the header shows the choice and offers no other.
 

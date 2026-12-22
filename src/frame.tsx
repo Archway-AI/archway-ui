@@ -358,11 +358,12 @@ export interface AppFrameProps {
   readonly appName: string
   /**
    * Console's answer, or why there is none. `'loading'` and `'unavailable'` hold its places, so an
-   * answer moves nothing. Pass null for an app that runs without Console, such as a self-hosted
-   * one. Without an answer the frame leaves out the organization, the other apps, the store list
-   * and the attention count. Keep the last answer while you read a new one.
+   * answer moves nothing. `'none'` is an app that runs without Console, such as a self-hosted one.
+   * null is not allowed, because a failed read often gives null: pass `'unavailable'` for it.
+   * Without an answer the frame leaves out the organization, the other apps, the store list and
+   * the attention count. Keep the last answer while you read a new one.
    */
-  readonly console: FrameConsole | 'loading' | 'unavailable' | null
+  readonly console: FrameConsole | 'loading' | 'unavailable' | 'none'
   readonly onSwitchOrg?: (orgId: string) => void
   readonly nav: FrameNav
   readonly title: string
@@ -1385,7 +1386,7 @@ export function AppFrame(props: AppFrameProps) {
       data-nav={nav.kind}
       data-page={detail ? 'detail' : 'list'}
       data-place={appSlug === null ? 'home' : 'app'}
-      data-console={typeof source === 'string' ? source : source ? 'ready' : 'none'}
+      data-console={typeof source === 'string' ? source : 'ready'}
       data-assistant={open ? 'open' : undefined}
       {...themeAttrs(mode)}
     >
@@ -1575,7 +1576,7 @@ export function AppFrame(props: AppFrameProps) {
         />
       ) : null}
 
-      {detail || (source === null && !ownTabs) ? null : (
+      {detail || (source === 'none' && !ownTabs) ? null : (
         <nav aria-label="Archway" className="aui-frame__tabs">
           {homePlace}
           {approvals ? (

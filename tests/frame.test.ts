@@ -278,7 +278,7 @@ test('the Archway button names the app with no count, and the panel carries the 
   assert.equal(name(named(role(quiet, 'menuitem'), /^Attention/)), 'Attention')
 })
 
-const WITHOUT_ANSWER = ['loading', 'unavailable', null] as const
+const WITHOUT_ANSWER = ['loading', 'unavailable', 'none'] as const
 
 test('without an answer, AppFrame draws what the app knows and nothing it does not', async () => {
   for (const console of WITHOUT_ANSWER) {
@@ -324,7 +324,7 @@ test('each Console state says what it is under the app name', async () => {
   assert.equal(await line(ANSWER), 'Fieldwork Group')
   assert.equal(await line('loading'), 'Loading organization')
   assert.equal(await line('unavailable'), 'Organization unavailable')
-  assert.equal(await line(null), null)
+  assert.equal(await line('none'), null)
 })
 
 test('the phone tab bar holds Home and Apps until there is no Console to come', async () => {
@@ -347,12 +347,12 @@ test('the phone tab bar holds Home and Apps until there is no Console to come', 
   /* The short word fits a quarter of a narrow phone. It is not read out twice. */
   const [shown] = classed(await render({ console: 'unavailable', ...own }), 'aui-frame__tab-note')
   assert.ok(drawn(shown!).includes('Unavailable'))
-  assert.deepEqual(await bar(null, own), ['Approvals', 'Assistant'])
+  assert.deepEqual(await bar('none', own), ['Approvals', 'Assistant'])
 
   assert.deepEqual(await bar(ANSWER), ['Home', 'Apps'])
   assert.deepEqual(await bar('loading'), ['', 'Loading organization'])
   assert.deepEqual(await bar('unavailable'), ['Organization unavailable'])
-  assert.equal(await bar(null), null)
+  assert.equal(await bar('none'), null)
 
   const detail = { back: { label: 'Inbox', href: '/inbox' } }
   assert.equal(await bar('loading', { ...own, ...detail }), null)
@@ -491,7 +491,7 @@ test('the account initials are the last control in the header, on a detail page 
 })
 
 test('an account with nothing to open shows who is signed in and is not a menu', async () => {
-  const page = await render({ console: null, account: { name: 'Nora Reyes', items: [] } })
+  const page = await render({ console: 'none', account: { name: 'Nora Reyes', items: [] } })
 
   assert.ok(!tags(page, 'button').some((button) => /Nora Reyes/.test(name(button))))
   named(role(page, 'img'), 'Nora Reyes')

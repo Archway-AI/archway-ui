@@ -71,7 +71,7 @@ const UNLISTED = {
 }
 
 function useConsole({ console: kind, hold }, answer) {
-  const settled = { ready: answer, unavailable: 'unavailable', none: null }
+  const settled = { ready: answer, unavailable: 'unavailable', none: 'none' }
   const [received, setReceived] = useState(kind in settled ? settled[kind] : 'loading')
   useEffect(() => {
     if (kind !== 'late' && kind !== 'failed') return
