@@ -213,7 +213,11 @@ export interface FrameStore {
 export interface FrameAttention {
   readonly total: number
   readonly byApp: Readonly<Partial<Record<string, number>>>
-  /** Slugs of apps that could not be read in full, so a number may be too low. */
+  /**
+   * Slugs of apps whose numbers are missing or may be too low, because they do not report yet or
+   * could not be read in full. When that is every app and nothing was counted, the panel says so
+   * once.
+   */
   readonly incomplete: readonly string[]
 }
 
@@ -457,6 +461,11 @@ function ArchwayMenu({
 }) {
   const { appSlug, onSwitchOrg } = frame
   const { org, otherOrgs, apps, stores, attention, links } = answer
+  /* No app was read, so there is no number to show and nothing to tell the apps apart. */
+  const uncounted =
+    apps.length > 0 &&
+    attention.total === 0 &&
+    apps.every((app) => attention.incomplete.includes(app.slug))
   const Link = frame.LinkComponent ?? DefaultAnchor
   return (
     <DropdownMenu.Root defaultOpen={defaultOpen}>
@@ -521,7 +530,11 @@ function ArchwayMenu({
           >
             <Glyph name="warning" />
             <span className="aui-frame-menu__label">Attention</span>
-            <Count value={attention.total} atLeast={attention.incomplete.length > 0} />
+            {uncounted ? (
+              <span className="aui-frame-panel__unread">Not counted</span>
+            ) : (
+              <Count value={attention.total} atLeast={attention.incomplete.length > 0} />
+            )}
           </Link>
         </DropdownMenu.Item>
         <div className="aui-frame-panel__apps">
@@ -563,7 +576,7 @@ function ArchwayMenu({
                             {unread ? <AtLeast value={waiting} /> : waiting}
                             <span className="aui-frame-sr"> need attention</span>
                           </span>
-                        ) : unread ? (
+                        ) : unread && !uncounted ? (
                           <span className="aui-frame-panel__unread">Not read</span>
                         ) : null}
                       </Link>

@@ -55,12 +55,14 @@ export function sample(options) {
     ],
     stores,
     apps,
-    attention: {
-      ...(options.quiet
-        ? { total: 0, byApp: {} }
-        : { total: 7, byApp: { commerce: 2, campaigns: 2, helpdesk: 2, connections: 1 } }),
-      incomplete: options.incomplete ? ['helpdesk', 'flows'] : [],
-    },
+    attention: options.uncounted
+      ? { total: 0, byApp: {}, incomplete: apps.map((app) => app.slug) }
+      : {
+          ...(options.quiet
+            ? { total: 0, byApp: {} }
+            : { total: 7, byApp: { commerce: 2, campaigns: 2, helpdesk: 2, connections: 1 } }),
+          incomplete: options.incomplete ? ['helpdesk', 'flows'] : [],
+        },
   }
 }
 

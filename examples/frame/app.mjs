@@ -15,6 +15,8 @@ export function readOptions(url) {
     elevenApps: query.get('apps') === '11',
     quiet: query.get('attention') === '0',
     incomplete: query.get('incomplete') === '1',
+    /* No app was read. */
+    uncounted: query.get('incomplete') === 'all',
     open: query.get('open') ?? undefined,
     /* 'none' never answers, 'late' answers after two seconds, 'failed' cannot be read. */
     console: query.get('console') ?? 'ready',

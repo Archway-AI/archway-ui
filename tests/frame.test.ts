@@ -414,6 +414,31 @@ test('the title box is as tall as the header row and centers what is in it', asy
   assert.match(rule, /align-items: center;/)
 })
 
+test('the panel says once that nothing was counted', async () => {
+  const incomplete = APPS.map((app) => app.slug)
+  const open = async (props: Record<string, unknown>) =>
+    role(await render({ defaultOpen: 'apps', ...answered(props) }), 'menuitem')
+  const unread = (items: readonly Node[]) => items.filter((item) => /Not read$/.test(name(item)))
+
+  const none = await open({ attention: { total: 0, byApp: {}, incomplete } })
+  assert.equal(name(named(none, /^Attention/)), 'Attention Not counted')
+  assert.equal(unread(none).length, 0)
+
+  /* One app read, even in part or with nothing open, keeps the mark beside each of the others. */
+  const part = await open({ attention: { total: 2, byApp: { helpdesk: 2 }, incomplete } })
+  assert.equal(name(named(part, /^Attention/)), 'Attention at least 2')
+  assert.equal(unread(part).length, APPS.length - 1)
+
+  const one = await open({
+    attention: { total: 0, byApp: {}, incomplete: incomplete.slice(1) },
+  })
+  assert.equal(name(named(one, /^Attention/)), 'Attention')
+  assert.equal(unread(one).length, APPS.length - 1)
+
+  const bare = await open({ apps: [], attention: { total: 0, byApp: {}, incomplete: [] } })
+  assert.equal(name(named(bare, /^Attention/)), 'Attention')
+})
+
 test('the panel says which counts may be too low', async () => {
   const attention = {
     total: 7,
