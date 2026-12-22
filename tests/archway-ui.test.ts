@@ -73,6 +73,7 @@ test('@archwayai/ui builds cleanly with Apache-2.0 metadata, export integrity, a
     'dist/connect-drawer.js',
     'dist/connect-profiles.js',
     'dist/commerce.js',
+    'dist/frame.js',
   ]) {
     const firstLine = readFileSync(join(ROOT, clientModule), 'utf8').split('\n')[0]
     assert.match(

@@ -61,6 +61,10 @@
       "types": "./dist/shell.d.ts",
       "import": "./dist/shell.js"
     },
+    "./frame": {
+      "types": "./dist/frame.d.ts",
+      "import": "./dist/frame.js"
+    },
     "./persistence": {
       "types": "./dist/persistence.d.ts",
       "import": "./dist/persistence.js",

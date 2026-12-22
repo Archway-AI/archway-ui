@@ -508,3 +508,2195 @@
     padding-inline: 0.25rem;
   }
 }
+
+/* App frame (@archwayai/ui/frame): icons */
+.aui-frame-glyph {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+.aui-app-icon,
+.aui-store-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.aui-app-icon {
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 0.375rem;
+  background: var(--aui-app);
+  color: var(--ds-app-glyph);
+  font-size: 0.6875rem;
+}
+
+.aui-app-icon .aui-frame-glyph {
+  width: 62%;
+  height: 62%;
+}
+
+.aui-app-icon[data-size='sm'] {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.aui-app-icon[data-size='lg'] {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.5rem;
+  font-size: 1rem;
+}
+
+.aui-app-icon[data-size='lg'] .aui-frame-glyph {
+  width: 55%;
+  height: 55%;
+}
+
+.aui-store-icon {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 0.25rem;
+  font-size: 0.5rem;
+}
+
+.aui-store-icon[data-size='md'] {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.375rem;
+  font-size: 0.625rem;
+}
+
+.aui-store-icon[data-size='lg'] {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+}
+
+.aui-store-icon svg {
+  width: 68%;
+  height: 68%;
+}
+
+/* The Shopify bag is narrow inside its own box, so it takes more of the tile. */
+.aui-store-icon[data-kind='shopify'] svg {
+  width: 90%;
+  height: 90%;
+}
+
+.aui-store-icon[data-kind='archway'] {
+  background: var(--ds-foreground);
+  color: var(--ds-card);
+}
+
+.aui-store-icon[data-kind='shopify'],
+.aui-store-icon[data-kind='all'] {
+  border: 1px solid var(--ds-line);
+}
+
+.aui-store-icon[data-kind='shopify'] {
+  background: var(--ds-card);
+}
+
+.aui-store-icon[data-kind='all'] {
+  background: var(--ds-subtle);
+  color: var(--ds-muted);
+}
+
+.aui-store-icon[data-kind='organization'] {
+  background: var(--ds-org-tile);
+  color: var(--ds-app-glyph);
+}
+
+/* App frame: layout. The phone layout is first; the left column arrives at 48rem. */
+.aui-frame {
+  --aui-frame-column: min(14.5rem, 30vw);
+  --aui-frame-bar-h: 3.5rem;
+  --aui-frame-tabs-h: 4.25rem;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--ds-ground);
+  color: var(--ds-foreground);
+  font-family: var(--ds-font-sans);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+[class*='aui-frame'] {
+  box-sizing: border-box;
+}
+
+/* App titles are sans. Set here so the frame needs no surface attribute to say so. */
+.aui-frame,
+.aui-frame-menu {
+  --ds-font-display: var(--ds-font-sans);
+}
+
+/* Zero specificity, so every component rule below wins over the reset. */
+:where(a, button)[class*='aui-frame'] {
+  color: inherit;
+  text-decoration: none;
+}
+
+:where(button)[class*='aui-frame'] {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+[class*='aui-frame']:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 2px;
+}
+
+.aui-frame__where:focus-visible,
+.aui-frame__item:focus-visible,
+.aui-frame__tab:focus-visible,
+.aui-frame__main:focus-visible {
+  outline-offset: -2px;
+}
+
+.aui-frame-sr,
+.aui-attention__word,
+.aui-frame__skip:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.aui-frame__skip:focus {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 100;
+  padding: 0.5rem 0.875rem;
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-foreground);
+  color: var(--ds-card);
+  font-weight: 500;
+}
+
+.aui-frame-menu__label,
+.aui-frame__where-app,
+.aui-frame__where-org,
+.aui-frame__store-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aui-frame-count {
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-warning);
+}
+
+.aui-frame__column {
+  min-width: 0;
+}
+
+.aui-frame__where {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  flex-shrink: 0;
+  width: 100%;
+  min-height: var(--aui-frame-bar-h);
+}
+
+.aui-frame__where {
+  padding: 0.5rem 0.875rem 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--ds-line);
+}
+
+.aui-frame__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.875rem;
+  height: 1.875rem;
+  border-radius: 0.5rem;
+  background: var(--ds-foreground);
+  color: var(--ds-card);
+}
+
+.aui-frame__mark svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.aui-frame__where-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  /* Two lines, so the app's name stays put when the organization arrives under it. */
+  min-height: 2.125rem;
+  /* Without Console there is no second line, and the name sits beside the logo's middle. */
+  justify-content: center;
+}
+
+/* The chevron's place, held while the organization loads. */
+.aui-frame__where-room {
+  flex-shrink: 0;
+  width: 0.875rem;
+}
+
+/* A quiet bar in the line box of the words it stands for. */
+.aui-frame__waiting {
+  display: inline-block;
+  width: 60%;
+  max-width: 6rem;
+  height: 0.5em;
+  border-radius: 999px;
+  background: var(--ds-line);
+  vertical-align: middle;
+}
+
+.aui-frame__where-app {
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.aui-frame__where-org {
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--ds-muted);
+}
+
+.aui-frame__menu {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.75rem 0.625rem 0.75rem 0;
+}
+
+.aui-frame__group + .aui-frame__group {
+  margin-top: 0.625rem;
+}
+
+.aui-frame__group-label {
+  margin: 0;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--ds-muted);
+}
+
+.aui-frame__items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aui-frame__item {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  flex-shrink: 0;
+  min-height: 2.25rem;
+  padding: 0 0.75rem;
+  border-radius: 0 var(--ds-radius-sm) var(--ds-radius-sm) 0;
+}
+
+a.aui-frame__item {
+  color: var(--ds-muted);
+}
+
+a.aui-frame__item:hover {
+  background: var(--ds-hover);
+  color: var(--ds-foreground);
+}
+
+a.aui-frame__item[aria-current='page'] {
+  background: var(--ds-card);
+  color: var(--ds-foreground);
+  font-weight: 500;
+  box-shadow:
+    inset 2.5px 0 0 var(--ds-accent),
+    0 1px 2px rgb(28 25 23 / 0.06);
+}
+
+.aui-frame__item .aui-frame-menu__label {
+  flex: 1;
+  padding-block: 0.25rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.aui-frame__item .aui-frame-count {
+  font-weight: 500;
+  color: var(--ds-muted);
+}
+
+.aui-frame__item[aria-current='page'] .aui-frame-count {
+  font-weight: 600;
+  color: var(--ds-accent);
+}
+
+.aui-frame__settings {
+  margin-top: auto;
+}
+
+.aui-frame__list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.aui-frame__list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2.625rem;
+  padding: 0 0.625rem 0 0.75rem;
+  border-bottom: 1px solid var(--ds-line);
+}
+
+.aui-frame__list-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  min-height: 2rem;
+  font-weight: 600;
+}
+
+.aui-frame__list-back .aui-frame-count {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--ds-muted);
+}
+
+.aui-frame__list-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.aui-frame__icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--ds-radius-sm);
+}
+
+.aui-frame__icon-button:hover {
+  background: var(--ds-hover);
+}
+
+.aui-frame__bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  /* A second line of controls stays on the right. */
+  justify-content: flex-end;
+  gap: 0.75rem;
+  min-height: var(--aui-frame-bar-h);
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--ds-line);
+  background: var(--ds-ground);
+}
+
+/* Boxes only on wide screens. On a phone their parts sit in the header itself. */
+.aui-frame__row,
+.aui-frame__page {
+  display: contents;
+}
+
+.aui-frame__back {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--ds-radius-sm);
+}
+
+/* Alone on a line they start it. Beside the heading it takes the room, and this does nothing. */
+.aui-frame__back,
+.aui-frame__lead {
+  margin-right: auto;
+}
+
+.aui-frame__heading {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.aui-frame__title {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.aui-frame__store {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 2.125rem;
+}
+
+.aui-frame__store {
+  padding: 0 0.625rem;
+  border: 1px solid transparent;
+  border-radius: var(--ds-radius-sm);
+}
+
+span.aui-frame__store {
+  color: var(--ds-muted);
+}
+
+/* The chevron's place, held while there is no menu yet. */
+.aui-frame__store-room {
+  flex-shrink: 0;
+  width: 1rem;
+}
+
+button.aui-frame__store {
+  border-color: var(--ds-line);
+  background: var(--ds-card);
+}
+
+.aui-frame__store-word {
+  font-size: 0.8125rem;
+  color: var(--ds-muted);
+}
+
+.aui-frame__store-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--ds-muted);
+}
+
+.aui-frame__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.aui-frame-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.25rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+:is(a, button).aui-frame-button {
+  padding: 0.25rem 1rem;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-card);
+  text-align: center;
+}
+
+:is(a, button).aui-frame-button:hover {
+  background: var(--ds-hover);
+}
+
+:is(a, button).aui-frame-button--primary {
+  border-color: var(--ds-brand);
+  background: var(--ds-brand);
+  color: var(--ds-on-brand);
+}
+
+:is(a, button).aui-frame-button--primary:hover {
+  background: var(--ds-brand-hover);
+}
+
+.aui-frame-agent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 999px;
+  background: var(--ds-info);
+  color: var(--ds-card);
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.aui-frame-agent[data-size='lg'] {
+  width: 1.75rem;
+  height: 1.75rem;
+  font-size: 0.8125rem;
+}
+
+.aui-frame__assistant-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+}
+
+/* Search, the assistant and the account stay together when the header wraps. */
+.aui-frame__tools {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.aui-frame__search {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 0.5rem;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--ds-radius-sm);
+}
+
+.aui-frame__search-label,
+.aui-frame__search-keys {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.aui-frame__person {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  background: var(--ds-surface-strong);
+  color: var(--ds-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.aui-frame-account {
+  max-width: min(18rem, calc(100vw - 1rem));
+}
+
+.aui-frame-account__name {
+  margin-bottom: 0.25rem;
+  padding: 0.375rem 0.75rem 0.5rem;
+  border-bottom: 1px solid var(--ds-line);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.aui-frame__main {
+  flex: 1;
+  min-width: 0;
+  padding: 1rem;
+}
+
+.aui-frame__assistant:empty {
+  display: none;
+}
+
+.aui-frame__scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: var(--ds-scrim, rgb(0 0 0 / 0.4));
+}
+
+.aui-frame__sheet {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--ds-background);
+  color: var(--ds-foreground);
+}
+
+.aui-frame__sheet-keys {
+  display: contents;
+}
+
+.aui-frame__sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 4rem;
+  padding: 0.5rem 1rem 0.5rem 1.25rem;
+  border-bottom: 1px solid var(--ds-line);
+}
+
+.aui-frame__sheet-who {
+  flex: 1;
+  min-width: 0;
+}
+
+.aui-frame__sheet-name {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.aui-frame__sheet-context {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--ds-muted);
+  overflow-wrap: anywhere;
+}
+
+.aui-frame__sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1.25rem;
+}
+
+.aui-frame__ask {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 1.25rem 1.25rem;
+  padding: 0.375rem 0.375rem 0.375rem 0.875rem;
+  border: 1px solid var(--ds-line);
+  border-radius: 0.625rem;
+  background: var(--ds-card);
+}
+
+.aui-frame__ask:focus-within {
+  outline: 2px solid var(--ds-accent);
+}
+
+.aui-frame__ask-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2rem;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ds-foreground);
+  font: inherit;
+}
+
+.aui-frame__ask-input::placeholder {
+  color: var(--ds-muted);
+}
+
+button.aui-frame__ask-send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  background: var(--ds-foreground);
+  color: var(--ds-card);
+}
+
+/* Menus: the Archway panel, the store menu and the phone title menu. */
+.aui-frame-menu {
+  z-index: 60;
+  min-width: min(13rem, calc(100vw - 1rem));
+  max-width: calc(100vw - 1rem);
+  max-height: var(--radix-dropdown-menu-content-available-height);
+  overflow-y: auto;
+  padding: 0.375rem;
+  border: 1px solid var(--ds-line);
+  border-radius: 0.625rem;
+  background: var(--ds-overlay);
+  color: var(--ds-foreground);
+  box-shadow: var(--ds-shadow-float);
+  font-family: var(--ds-font-sans);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.aui-frame-menu__row {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.125rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--ds-radius-sm);
+  outline: none;
+  cursor: pointer;
+}
+
+.aui-frame-menu__row[aria-current],
+.aui-frame-menu__row[data-state='checked'] {
+  background: var(--ds-accent-soft);
+}
+
+/* The ring keeps the highlighted row visible where its fill is faint. */
+.aui-frame-menu__row[data-highlighted],
+.aui-frame-panel__switch[data-highlighted],
+.aui-frame-panel__close[data-highlighted] {
+  outline: 2px solid var(--ds-line-strong);
+  outline-offset: -2px;
+}
+
+.aui-frame-menu__row[data-highlighted]:not([aria-current], [data-state='checked']) {
+  background: var(--ds-hover);
+}
+
+.aui-frame-menu__row[data-disabled] {
+  cursor: default;
+}
+
+.aui-frame-menu__row > .aui-frame-menu__label {
+  flex: 1;
+}
+
+.aui-frame-menu__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.aui-frame-menu__detail {
+  font-size: 0.75rem;
+  color: var(--ds-muted);
+}
+
+.aui-frame-menu__check {
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 1rem;
+  color: var(--ds-accent);
+}
+
+.aui-frame-menu__off {
+  font-size: 0.8125rem;
+  color: var(--ds-muted);
+}
+
+.aui-frame-menu__store {
+  min-height: 3.125rem;
+}
+
+.aui-frame-menu__sep {
+  height: 1px;
+  margin: 0.375rem 0;
+  background: var(--ds-line);
+}
+
+.aui-frame-menu__heading {
+  padding: 0.5rem 0.75rem 0.125rem;
+  font-size: 0.75rem;
+  color: var(--ds-muted);
+}
+
+.aui-frame-stores,
+.aui-frame-title-menu {
+  width: 20rem;
+}
+
+.aui-frame-panel {
+  width: 20rem;
+  padding: 0.5rem;
+}
+
+.aui-frame-panel__org {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.aui-frame-panel__name {
+  font-weight: 600;
+}
+
+.aui-frame-panel__role {
+  text-transform: capitalize;
+}
+
+.aui-frame-panel__switch {
+  padding: 0.25rem 0.375rem;
+  border-radius: var(--ds-radius-sm);
+  color: var(--ds-accent);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.aui-frame-panel__attention {
+  min-height: 2.25rem;
+}
+
+.aui-frame-menu__row.aui-frame-panel__attention {
+  background: var(--ds-warning-soft);
+}
+
+.aui-frame-panel__attention .aui-frame-glyph {
+  color: var(--ds-warning);
+}
+
+.aui-frame-panel__label {
+  padding: 0.5rem 0.75rem 0.125rem;
+  font-size: 0.75rem;
+  color: var(--ds-muted);
+}
+
+.aui-frame-panel__links .aui-frame-glyph {
+  color: var(--ds-muted);
+}
+
+.aui-frame-panel__unread {
+  flex-shrink: 0;
+  font-size: 0.8125rem;
+  color: var(--ds-muted);
+}
+
+@media not all and (min-width: 48rem) {
+  /* The column is gone. An open panel stays, so a resize never hides an open menu. */
+  .aui-frame__column {
+    display: contents;
+  }
+
+  .aui-frame__column > :not([data-radix-popper-content-wrapper]),
+  .aui-frame__assistant-button {
+    display: none;
+  }
+
+  .aui-frame__bar {
+    padding: 0.625rem 1rem;
+  }
+
+  /* The targets carry their own space, so the title gets the rest. */
+  .aui-frame__tools {
+    gap: 0.25rem;
+  }
+
+  .aui-frame__back {
+    justify-content: center;
+    flex-shrink: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-left: -0.625rem;
+  }
+
+  .aui-frame__back .aui-frame-glyph {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .aui-frame__back-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .aui-frame__lead {
+    display: inline-flex;
+  }
+
+  .aui-frame__lead .aui-app-icon {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.625rem;
+  }
+
+  .aui-frame__home-org {
+    display: inline-flex;
+    flex: 1 1 8rem;
+    align-items: center;
+    gap: 0.625rem;
+    min-width: 0;
+    min-height: 2.75rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+
+  /* As tall as the organization switcher that will stand in for it. */
+  .aui-frame[data-place='home'][data-page='list'] .aui-frame__heading {
+    align-content: center;
+    min-height: 2.75rem;
+  }
+
+  /* The organization switcher stands in for the title, once there is one. */
+  .aui-frame[data-place='home'][data-page='list'] .aui-frame__home-org ~ .aui-frame__heading {
+    min-height: 0;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .aui-frame__heading {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.25rem;
+  }
+
+  .aui-frame__heading > * {
+    max-width: 100%;
+  }
+
+  /* Room for the title menu button on the same line. */
+  .aui-frame[data-page='list'] .aui-frame__title {
+    max-width: calc(100% - 3rem);
+  }
+
+  .aui-frame[data-page='detail'] .aui-frame__heading {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+
+  .aui-frame[data-page='detail'] .aui-frame__title {
+    font-size: 1rem;
+  }
+
+  .aui-frame[data-page='list'] .aui-frame__title {
+    font-size: 1.25rem;
+  }
+
+  .aui-frame[data-page='list'] :is(.aui-frame__store, .aui-frame__store-label) {
+    display: none;
+  }
+
+  .aui-frame__store,
+  .aui-frame__store-label {
+    font-size: 0.8125rem;
+  }
+
+  .aui-frame[data-page='detail'] .aui-frame__store {
+    min-height: 2.75rem;
+  }
+
+  /* A store switch needs the width. Search stays on list pages, as the account menu does. */
+  .aui-frame[data-page='detail']:has(.aui-frame__store) .aui-frame__search {
+    display: none;
+  }
+
+  .aui-frame__subline {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--ds-muted);
+  }
+
+  /* An address moves to the next line whole. A longer one breaks before a dot, not at a hyphen. */
+  .aui-frame__domain,
+  .aui-frame__domain > span {
+    display: inline-block;
+    max-width: 100%;
+    line-break: anywhere;
+  }
+
+  /* The button sits beside the title, and its ::before covers the whole heading. */
+  .aui-frame__title-menu {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    margin-block: -0.625rem;
+  }
+
+  .aui-frame__title-menu::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  /* A full-size target around a smaller circle. */
+  .aui-frame__person {
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0.3125rem solid transparent;
+    background-clip: padding-box;
+  }
+
+  .aui-frame[data-page='detail'] .aui-frame__person {
+    display: none;
+  }
+
+  .aui-frame[data-page='detail'] .aui-frame__assistant-button {
+    display: inline-flex;
+    flex-shrink: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .aui-frame[data-page='detail'] .aui-frame__assistant-button .aui-frame-agent {
+    width: 2rem;
+    height: 2rem;
+    font-size: 0.875rem;
+  }
+
+  .aui-frame[data-page='detail'] .aui-frame__assistant-button .aui-frame__assistant-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .aui-frame[data-page='list'] .aui-frame__actions {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .aui-frame[data-page='detail'] .aui-frame__actions {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--ds-line);
+    background: var(--ds-card);
+  }
+
+  .aui-frame-button {
+    flex: 1 1 8rem;
+    min-height: 2.75rem;
+    font-size: 0.875rem;
+  }
+
+  .aui-frame-button--primary {
+    order: -1;
+    flex-basis: 100%;
+    min-height: 2.875rem;
+  }
+
+  .aui-frame:has(> .aui-frame__tabs) > .aui-frame__main {
+    padding-bottom: calc(var(--aui-frame-tabs-h) + env(safe-area-inset-bottom) + 1rem);
+  }
+
+  .aui-frame[data-page='detail']:has(.aui-frame__actions) .aui-frame__main {
+    padding-bottom: 10rem;
+  }
+
+  .aui-frame__sheet {
+    position: fixed;
+    inset: min(12rem, 22dvh) 0 0;
+    z-index: 50;
+    border-radius: 1.25rem 1.25rem 0 0;
+    box-shadow: var(--ds-shadow-float);
+    overflow: hidden;
+  }
+
+  .aui-frame__sheet::before {
+    content: '';
+    flex-shrink: 0;
+    width: 2.25rem;
+    height: 0.25rem;
+    margin: 0.5rem auto 0;
+    border-radius: 999px;
+    background: var(--ds-line-strong);
+  }
+
+  .aui-frame__icon-button,
+  button.aui-frame__ask-send {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .aui-frame__ask {
+    margin: 0 1rem calc(1rem + env(safe-area-inset-bottom));
+    border-radius: 999px;
+  }
+
+  .aui-frame__ask-input {
+    min-height: 2.75rem;
+    font-size: 1rem;
+  }
+
+  /* Large text makes the tab bar taller than menus leave for it, so an open menu covers it. */
+  .aui-frame__bar:has([data-radix-popper-content-wrapper]) {
+    z-index: 41;
+  }
+
+  .aui-frame__tabs {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    min-height: var(--aui-frame-tabs-h);
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--ds-line);
+    background: var(--ds-card);
+  }
+
+  .aui-frame__tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    min-width: 0;
+    min-height: 2.75rem;
+    /* Large text stops growing where four labels would no longer fit side by side. */
+    font-size: min(0.75rem, 5vw);
+    font-weight: 500;
+  }
+
+  :is(a, button).aui-frame__tab {
+    color: var(--ds-muted);
+    text-align: center;
+  }
+
+  :is(a, button).aui-frame__tab:is([aria-current], [data-active]) {
+    color: var(--ds-accent);
+  }
+
+  button.aui-frame__tab-assistant {
+    color: var(--ds-info);
+  }
+
+  /* The bar's own words when Console cannot be read. They wrap before they are cut. */
+  .aui-frame__tab-note {
+    color: var(--ds-muted);
+    font-size: min(0.75rem, 4.2vw);
+    line-height: 1.25;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .aui-frame__tab-note > .aui-frame-glyph {
+    opacity: 0.5;
+  }
+
+  .aui-frame__tab .aui-frame__waiting {
+    width: 2.25rem;
+    height: 0.625rem;
+  }
+
+  .aui-frame__tab .aui-frame__waiting--icon {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .aui-frame__tab .aui-frame-glyph {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .aui-frame__tab-icon {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .aui-frame-menu__row,
+  .aui-frame-panel__switch {
+    min-height: 2.75rem;
+  }
+
+  .aui-frame-panel,
+  .aui-frame-title-menu,
+  .aui-frame-stores {
+    container-type: inline-size;
+  }
+
+  /* Only large text leaves a menu this narrow. Touch has no hover, so names wrap before they are cut. */
+  @container (max-width: 16rem) {
+    .aui-frame-menu__row {
+      gap: min(0.625rem, 3vw);
+      padding-inline: min(0.75rem, 4vw);
+    }
+
+    :is(.aui-frame-menu__row:not(.aui-frame-panel__app), .aui-frame-menu__text)
+      > .aui-frame-menu__label {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+
+    .aui-frame-panel__org {
+      flex-wrap: wrap;
+    }
+
+    .aui-frame-panel__org > .aui-frame-menu__text {
+      flex-basis: 5rem;
+    }
+  }
+
+  .aui-frame-panel__switch {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  [data-radix-popper-content-wrapper]:has(> .aui-frame-panel) {
+    position: fixed !important;
+    inset: 0 0 calc(var(--aui-frame-tabs-h, 4.25rem) + env(safe-area-inset-bottom)) 0 !important;
+    transform: none !important;
+    min-width: 0 !important;
+  }
+
+  .aui-frame[data-page='detail'] [data-radix-popper-content-wrapper]:has(> .aui-frame-panel) {
+    bottom: 0 !important;
+  }
+
+  .aui-frame-panel {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    padding: 1rem;
+    border: 0;
+    border-radius: 0;
+    background: var(--ds-ground);
+    box-shadow: none;
+  }
+
+  .aui-frame-panel__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+
+  .aui-frame-panel__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: var(--ds-radius-sm);
+    cursor: pointer;
+  }
+
+  .aui-frame-panel__org {
+    padding-inline: 0;
+  }
+
+  .aui-frame-panel__apps {
+    display: grid;
+    /* A tile holds the longest app name, so a narrow screen gets two columns. */
+    grid-template-columns: repeat(auto-fill, minmax(7.0625rem, 1fr));
+    gap: 0.5625rem;
+    margin-block: 0.625rem;
+  }
+
+  .aui-frame-panel__group {
+    display: contents;
+  }
+
+  .aui-frame-panel__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .aui-frame-menu__row.aui-frame-panel__app {
+    position: relative;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 0.125rem;
+    min-width: 0;
+    padding: 0.75rem 0.5rem;
+    border: 1px solid var(--ds-line);
+    border-radius: 0.75rem;
+  }
+
+  .aui-frame-menu__row.aui-frame-panel__app:not([aria-current]) {
+    background: var(--ds-card);
+  }
+
+  .aui-frame-panel__app .aui-app-icon {
+    width: 2.375rem;
+    height: 2.375rem;
+    margin-bottom: 0.375rem;
+    border-radius: 0.625rem;
+  }
+
+  .aui-frame-panel__app .aui-app-icon .aui-frame-glyph {
+    width: 55%;
+    height: 55%;
+  }
+
+  .aui-frame-panel__app > .aui-frame-menu__label {
+    flex: none;
+    max-width: 100%;
+    font-weight: 600;
+  }
+
+  .aui-frame-panel__app > .aui-frame-count {
+    position: absolute;
+    top: 0.625rem;
+    right: 0.625rem;
+    padding: 0 0.5rem;
+    border: 1px solid var(--ds-line);
+    border-radius: 999px;
+    background: var(--ds-warning-soft);
+  }
+
+  .aui-frame-panel__stores {
+    max-width: 100%;
+    font-size: 0.8125rem;
+    color: var(--ds-muted);
+  }
+
+  .aui-frame-panel__total {
+    color: var(--ds-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .aui-frame-panel .aui-frame-menu__sep {
+    display: none;
+  }
+
+  .aui-frame-panel__links {
+    border: 1px solid var(--ds-line);
+    border-radius: 0.75rem;
+    background: var(--ds-card);
+  }
+
+  .aui-frame-panel__links > .aui-frame-menu__row {
+    min-height: 3.25rem;
+    padding-inline: 1rem;
+    border-radius: 0;
+  }
+
+  .aui-frame-panel__links > .aui-frame-menu__row + .aui-frame-menu__row {
+    border-top: 1px solid var(--ds-line);
+  }
+
+  .aui-frame-panel__links > .aui-frame-menu__row::after {
+    content: '';
+    flex-shrink: 0;
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-top: 1.5px solid var(--ds-muted);
+    border-right: 1.5px solid var(--ds-muted);
+    transform: rotate(45deg);
+  }
+}
+
+/* Tighter tiles keep three columns on a phone narrower than 390px. */
+@media not all and (min-width: 24.375rem) {
+  .aui-frame-panel__apps {
+    grid-template-columns: repeat(auto-fill, minmax(6.5625rem, 1fr));
+    gap: 0.375rem;
+  }
+
+  .aui-frame-menu__row.aui-frame-panel__app {
+    padding-inline: 0.25rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  .aui-frame {
+    display: grid;
+    grid-template-columns: var(--aui-frame-column) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .aui-frame[data-nav='list'] {
+    --aui-frame-column: min(19.25rem, 32vw);
+  }
+
+  .aui-frame__column {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    flex-direction: column;
+    height: 100dvh;
+    border-right: 1px solid var(--ds-line);
+    background: var(--ds-rail);
+  }
+
+  /* Above the floating assistant panel, so the store menu is not covered by it. */
+  .aui-frame__bar {
+    z-index: 46;
+    grid-column: 2 / -1;
+    grid-row: 1;
+    padding-inline: 1.75rem;
+    container-type: inline-size;
+  }
+
+  /* Search gives up its width first, then the title and actions wrap among themselves. */
+  .aui-frame__row {
+    display: flex;
+    flex: 1;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  /* As tall as the row, so a title alone in it centers on the same line as search. */
+  .aui-frame__page {
+    display: flex;
+    flex: 1 1 auto;
+    align-self: stretch;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  /* An open Archway panel stays above the bar. Closed, the column stays under a full-width panel. */
+  .aui-frame__column:has(> [data-radix-popper-content-wrapper]) {
+    z-index: 47;
+  }
+
+  /* Sized to its text, so actions move to a second line before the title or store is cut. */
+  .aui-frame__heading {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem 0.75rem;
+  }
+
+  .aui-frame__heading > * {
+    max-width: 100%;
+  }
+
+  a.aui-frame__back {
+    gap: 0.75rem;
+    color: var(--ds-muted);
+    font-size: 1.125rem;
+  }
+
+  .aui-frame__back::after {
+    content: '/';
+    content: '/' / '';
+  }
+
+  .aui-frame__back .aui-frame-glyph,
+  .aui-frame__back[data-in-column],
+  .aui-frame__lead,
+  .aui-frame__home-org,
+  .aui-frame__title-menu,
+  .aui-frame__subline,
+  .aui-frame__tabs,
+  .aui-frame-panel__head,
+  .aui-frame-panel__people,
+  .aui-frame-panel__stores,
+  .aui-frame-panel__total {
+    display: none;
+  }
+
+  .aui-frame[data-nav='list'] .aui-frame__bar {
+    padding-inline: 1.5rem;
+  }
+
+  .aui-frame__where > .aui-frame-glyph {
+    width: 0.875rem;
+    height: 0.875rem;
+    color: var(--ds-muted);
+  }
+
+  .aui-frame-panel {
+    padding-bottom: 0.6875rem;
+  }
+
+  .aui-frame-panel__org {
+    padding-block: 0.625rem 0.8125rem;
+  }
+
+  .aui-frame-panel__label {
+    padding-bottom: 0.25rem;
+  }
+
+  .aui-frame-panel .aui-frame-menu__row {
+    gap: 0.75rem;
+  }
+
+  .aui-frame-panel .aui-frame-menu__sep {
+    margin-block: 0.5rem;
+  }
+
+  /* Takes all the shrinking until search is only its icon. A smaller share for the title box
+     would cost it a fraction of a pixel, which is enough to wrap it. */
+  .aui-frame__tools {
+    display: grid;
+    grid-auto-flow: column;
+    flex: 0 1000000000 auto;
+    justify-content: end;
+  }
+
+  .aui-frame__tools:has(> .aui-frame__search) {
+    grid-template-columns: minmax(2.25rem, 14rem);
+  }
+
+  /* Large text on a narrow window leaves the title too little width beside the tools. */
+  @container (max-width: 16rem) {
+    .aui-frame__row {
+      flex-wrap: wrap;
+    }
+  }
+
+  @container (max-width: 24rem) {
+    .aui-frame__row:has(.aui-frame__assistant-button) {
+      flex-wrap: wrap;
+    }
+  }
+
+  /* A store switch and page actions together need more, or the store name is cut. */
+  @container (max-width: 29rem) {
+    .aui-frame__row:has(.aui-frame__store):has(.aui-frame__actions) {
+      flex-wrap: wrap;
+    }
+  }
+
+  button.aui-frame__search {
+    container-type: inline-size;
+    justify-content: flex-start;
+    min-width: 0;
+    height: 2.25rem;
+    padding-inline: 0.625rem;
+    border: 1px solid var(--ds-line);
+    background: var(--ds-card);
+    color: var(--ds-muted);
+    font-size: 0.8125rem;
+  }
+
+  .aui-frame__search .aui-frame-glyph {
+    flex-shrink: 0;
+  }
+
+  .aui-frame__search-label {
+    position: static;
+    flex: 1;
+    min-width: 0;
+    width: auto;
+    height: auto;
+    overflow: hidden;
+    clip-path: none;
+    text-align: left;
+    text-overflow: ellipsis;
+  }
+
+  .aui-frame__search-keys {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    font: inherit;
+  }
+
+  /* The shortcut goes first, then the words. Both stay readable to a screen reader. */
+  @container (max-width: 8rem) {
+    .aui-frame__search-keys {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+    }
+  }
+
+  @container (max-width: 4.5rem) {
+    .aui-frame__search-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+    }
+  }
+
+  button.aui-frame__assistant-button {
+    padding: 0 0.875rem 0 0.5rem;
+    border: 1px solid color-mix(in srgb, var(--ds-info) 28%, transparent);
+    border-radius: 999px;
+    background: var(--ds-info-soft);
+    color: var(--ds-info);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  button.aui-frame__assistant-button[aria-expanded='true'] {
+    border-color: var(--ds-info);
+  }
+
+  .aui-frame__main {
+    grid-column: 2;
+    grid-row: 2;
+    padding: 1.5rem 1.75rem;
+  }
+
+  /* Not enough room for a third column: the panel floats and the page stays usable. */
+  .aui-frame__assistant {
+    position: fixed;
+    top: var(--aui-frame-bar-now, var(--aui-frame-bar-h));
+    right: 0;
+    bottom: 0;
+    z-index: 45;
+    width: min(25rem, 100%);
+    box-shadow: var(--ds-shadow-float);
+  }
+
+  .aui-frame__scrim {
+    display: none;
+  }
+
+  .aui-frame__sheet {
+    height: 100%;
+    border-left: 1px solid var(--ds-line);
+  }
+}
+
+@media (min-width: 68rem) {
+  .aui-frame[data-assistant='open'] {
+    grid-template-columns: var(--aui-frame-column) minmax(0, 1fr) min(25rem, 36vw);
+  }
+
+  .aui-frame__assistant {
+    position: sticky;
+    top: var(--aui-frame-bar-now, var(--aui-frame-bar-h));
+    z-index: auto;
+    grid-column: 3;
+    grid-row: 2;
+    align-self: start;
+    width: auto;
+    height: calc(100dvh - var(--aui-frame-bar-now, var(--aui-frame-bar-h)));
+    box-shadow: none;
+  }
+}
+
+/* Attention list. It lays out by its own width, so it fits beside any column or panel. */
+.aui-attention {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  color: var(--ds-foreground);
+  font-family: var(--ds-font-sans);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+[class*='aui-attention'] {
+  box-sizing: border-box;
+}
+
+.aui-attention__heading {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.aui-attention__total {
+  font-weight: 400;
+  color: var(--ds-muted);
+}
+
+.aui-attention__empty {
+  margin: 0;
+  color: var(--ds-muted);
+}
+
+/* Sits close under the heading it qualifies. */
+.aui-attention__unread {
+  margin: -0.625rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--ds-muted);
+}
+
+.aui-attention__lead,
+.aui-attention__suggestion {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'icon what'
+    'open open';
+  align-items: start;
+  column-gap: 0.875rem;
+  row-gap: 0.375rem;
+  padding: 1rem;
+  border: 1px solid var(--ds-line);
+  border-radius: 0.625rem;
+  background: var(--ds-card);
+}
+
+.aui-attention__lead[data-problem='true'],
+.aui-attention__lead:has([data-tone='danger']) {
+  border-color: color-mix(in srgb, var(--ds-danger) 25%, transparent);
+}
+
+.aui-attention__suggestion {
+  border-color: color-mix(in srgb, var(--ds-info) 28%, transparent);
+  background: var(--ds-info-soft);
+}
+
+.aui-attention__lead > .aui-app-icon,
+.aui-attention__suggestion > .aui-frame-agent {
+  grid-area: icon;
+}
+
+.aui-attention__lead .aui-attention__title {
+  font-size: 1rem;
+}
+
+.aui-attention__what {
+  display: flex;
+  flex-direction: column;
+  grid-area: what;
+  min-width: 0;
+}
+
+.aui-attention__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.625rem;
+}
+
+.aui-attention__title {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.aui-attention__detail {
+  font-size: 0.8125rem;
+  color: var(--ds-muted);
+}
+
+.aui-attention__label,
+.aui-attention__due {
+  padding: 0 0.5rem;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.aui-attention__label {
+  border-color: color-mix(in srgb, var(--ds-info) 28%, transparent);
+  color: var(--ds-info);
+}
+
+.aui-attention__due::before {
+  content: '';
+  display: inline-block;
+  width: 0.375rem;
+  height: 0.375rem;
+  margin-right: 0.375rem;
+  border-radius: 999px;
+  background: currentColor;
+  vertical-align: middle;
+}
+
+.aui-attention__due[data-tone='danger'] {
+  border-color: color-mix(in srgb, var(--ds-danger) 25%, transparent);
+  background: var(--ds-danger-soft);
+  color: var(--ds-danger);
+}
+
+.aui-attention__due[data-tone='warning'] {
+  border-color: color-mix(in srgb, var(--ds-warning) 25%, transparent);
+  background: var(--ds-warning-soft);
+  color: var(--ds-warning);
+}
+
+.aui-attention__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  grid-area: meta;
+  column-gap: 0.75rem;
+  min-width: 0;
+  font-size: 0.8125rem;
+  color: var(--ds-muted);
+}
+
+.aui-attention__meta > [data-empty] {
+  display: none;
+}
+
+.aui-attention__store,
+.aui-attention__from {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.aui-attention__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aui-attention__person {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 999px;
+  background: var(--ds-surface-strong);
+  font-size: 0.625rem;
+  font-weight: 600;
+}
+
+.aui-attention__open {
+  grid-area: open;
+  margin-top: 0.375rem;
+  min-height: 2.75rem;
+}
+
+.aui-attention__table {
+  border: 1px solid var(--ds-line);
+  border-radius: 0.625rem;
+  background: var(--ds-card);
+  overflow: hidden;
+}
+
+.aui-attention__columns {
+  display: none;
+}
+
+.aui-attention__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aui-attention__row {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'icon what open'
+    'icon meta open';
+  align-items: center;
+  column-gap: 0.875rem;
+  min-height: 4rem;
+  padding: 0.75rem 1rem;
+}
+
+.aui-attention__row + .aui-attention__row {
+  border-top: 1px solid var(--ds-line);
+}
+
+.aui-attention__row > .aui-app-icon {
+  grid-area: icon;
+}
+
+.aui-attention__prefix {
+  display: none;
+}
+
+/* Narrow, as on a phone. A row is a title and one line of plain text. A suggestion is one compact
+   card. Each opens from a chevron whose link covers the whole of it. */
+@container not (min-width: 56rem) {
+  .aui-attention__lead .aui-attention__what {
+    flex-flow: row wrap;
+    align-items: center;
+    column-gap: 0.625rem;
+  }
+
+  .aui-attention__lead .aui-attention__line {
+    display: contents;
+  }
+
+  .aui-attention__lead .aui-attention__title {
+    flex-basis: 100%;
+  }
+
+  /* The due label goes on the line with the store. */
+  .aui-attention__lead .aui-attention__due {
+    order: 1;
+  }
+
+  .aui-attention__lead .aui-attention__detail {
+    flex-basis: 100%;
+    order: 2;
+  }
+
+  .aui-attention__lead .aui-attention__meta:not(:has(> :not([data-empty]))) {
+    display: none;
+  }
+
+  .aui-attention__suggestion {
+    position: relative;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'icon what open';
+    align-items: center;
+    column-gap: 0.75rem;
+    padding-block: 0.75rem;
+  }
+
+  .aui-attention__suggestion > .aui-frame-agent {
+    width: 2rem;
+    height: 2rem;
+    font-size: 0.875rem;
+  }
+
+  .aui-attention__row {
+    padding-inline: 0.875rem;
+  }
+
+  .aui-attention__suggestion .aui-attention__title,
+  .aui-attention__row .aui-attention__title {
+    font-size: 0.9375rem;
+  }
+
+  .aui-attention__suggestion .aui-attention__label,
+  .aui-attention__suggestion .aui-attention__meta,
+  .aui-attention__row .aui-attention__detail {
+    display: none;
+  }
+
+  .aui-attention__prefix {
+    display: inline;
+  }
+
+  .aui-attention__suggestion .aui-attention__detail {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* One sentence. When it does not fit, it breaks after a comma, under the start of its text. */
+  .aui-attention__row > .aui-attention__meta {
+    display: block;
+  }
+
+  .aui-attention__row .aui-attention__meta > * {
+    display: inline;
+    white-space: nowrap;
+  }
+
+  .aui-attention__row .aui-attention__meta > [data-empty],
+  .aui-attention__row .aui-attention__meta .aui-store-icon,
+  .aui-attention__row .aui-attention__meta .aui-frame-agent,
+  .aui-attention__row .aui-attention__meta .aui-attention__person {
+    display: none;
+  }
+
+  .aui-attention__row .aui-attention__meta > :not([data-empty]) ~ :not([data-empty])::before {
+    content: ', ';
+    white-space: normal;
+  }
+
+  .aui-attention__row .aui-attention__name {
+    white-space: normal;
+  }
+
+  .aui-attention__row .aui-attention__word {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .aui-attention__row .aui-attention__store:not([data-empty]) ~ * .aui-attention__word {
+    text-transform: lowercase;
+  }
+
+  :is(.aui-attention__row, .aui-attention__suggestion) > .aui-attention__open,
+  :is(.aui-attention__row, .aui-attention__suggestion) > .aui-attention__open:hover {
+    position: static;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  :is(.aui-attention__row, .aui-attention__suggestion) > .aui-attention__open::before {
+    content: '';
+    display: block;
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-top: 1.5px solid var(--ds-muted);
+    border-right: 1.5px solid var(--ds-muted);
+    transform: rotate(45deg);
+  }
+
+  .aui-attention__suggestion > .aui-attention__open::before {
+    border-color: var(--ds-info);
+  }
+
+  :is(.aui-attention__row, .aui-attention__suggestion) > .aui-attention__open::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  :is(.aui-attention__row, .aui-attention__suggestion) > .aui-attention__open:focus-visible {
+    outline: none;
+  }
+
+  :is(.aui-attention__row, .aui-attention__suggestion):has(> .aui-attention__open:focus-visible) {
+    outline: 2px solid var(--ds-accent);
+    outline-offset: -2px;
+  }
+
+  :is(.aui-attention__row, .aui-attention__suggestion) .aui-attention__open-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Narrower than this, the title has no room beside columns that hold the names. */
+@container (min-width: 56rem) {
+  .aui-attention__lead,
+  .aui-attention__suggestion {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'icon what open';
+    padding: 1rem 1.25rem;
+  }
+
+  .aui-attention__open {
+    align-self: center;
+    margin: 0;
+    min-height: 2.25rem;
+  }
+
+  .aui-attention__columns,
+  .aui-attention__row {
+    display: grid;
+    /* Every row is its own grid, so no column may size to its content. */
+    grid-template-columns:
+      2.5rem minmax(0, 2.6fr) minmax(10rem, 1.4fr) minmax(7.25rem, 0.9fr) minmax(4.5rem, 0.7fr)
+      8.5rem;
+    grid-template-areas: 'icon what store from waiting open';
+    align-items: center;
+    column-gap: 1rem;
+    padding-inline: 1.25rem;
+  }
+
+  .aui-attention__row {
+    min-height: 3.875rem;
+    padding-block: 0.5rem;
+  }
+
+  .aui-attention__row > .aui-app-icon {
+    width: 2.625rem;
+    height: 2.625rem;
+  }
+
+  .aui-attention__columns {
+    min-height: 2.25rem;
+    border-bottom: 1px solid var(--ds-line);
+    background: var(--ds-subtle);
+    font-size: 0.75rem;
+    color: var(--ds-muted);
+  }
+
+  .aui-attention__columns > :nth-child(2) {
+    grid-area: what;
+  }
+
+  .aui-attention__columns > :nth-child(3) {
+    grid-area: store;
+  }
+
+  .aui-attention__columns > :nth-child(4) {
+    grid-area: from;
+  }
+
+  .aui-attention__columns > :nth-child(5) {
+    grid-area: waiting;
+  }
+
+  .aui-attention__row > .aui-attention__meta {
+    display: contents;
+  }
+
+  .aui-attention__row .aui-attention__meta > * {
+    font-size: 0.875rem;
+  }
+
+  .aui-attention__row .aui-attention__meta > [data-empty] {
+    display: block;
+  }
+
+  .aui-attention__row .aui-attention__store {
+    grid-area: store;
+    color: var(--ds-foreground);
+  }
+
+  .aui-attention__row .aui-attention__from {
+    grid-area: from;
+    color: var(--ds-foreground);
+  }
+
+  .aui-attention__row .aui-attention__waiting {
+    grid-area: waiting;
+    color: var(--ds-muted);
+  }
+
+  .aui-attention__row .aui-attention__open {
+    justify-self: end;
+  }
+}

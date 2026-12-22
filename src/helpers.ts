@@ -247,6 +247,15 @@ export function isSafeNavigationHref(rawHref: string | undefined): boolean {
   }
 }
 
+const SAFE_FRAGMENT_HREF_RE = /^#[A-Za-z0-9._:/?&=%~+-]{0,2047}$/
+
+/** A safe navigation href or same-page fragment unchanged, otherwise `#`. */
+export function safeShellHref(href: string): string {
+  if (typeof href !== 'string') return '#'
+  if (isSafeNavigationHref(href) || SAFE_FRAGMENT_HREF_RE.test(href)) return href
+  return '#'
+}
+
 export function formatRatingAriaLabel(rating: number, max = 5, count?: number): string {
   const safeMax = Number.isFinite(max) && max > 0 ? Math.trunc(max) : 5
   const clamped = Number.isFinite(rating) ? Math.min(safeMax, Math.max(0, rating)) : 0
