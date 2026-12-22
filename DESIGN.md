@@ -46,7 +46,9 @@ the first npm release of that package. Check npm for it before you start.
 ## Put an app in the frame
 
 1. **Sign in.** Add `createConsoleSignIn` on the app's server. The access token stays there. It is
-   never in a page, an address or a log. Archway registers the app in Console once.
+   never in a page, an address or a log. Archway registers the app in Console once. The session ends
+   with its token, so keep a person's unsaved work before you send them to sign in again. Sign out is
+   a form that posts to `signOut`.
 2. **Read the frame data** with `fetchConsoleFrame`, on the server. It answers null on any failure.
    Turn that null into `'unavailable'`.
 3. **Draw `AppFrame`** around the page. Import `styles.css` and `shell.css`. Start `console` at
@@ -67,6 +69,10 @@ repository runs every case.
 
 `AppFrame` has no row for tabs below the title. An app that needs one adds it here first, not in the
 app. Until then it uses the menu in `nav`.
+
+An app cannot change the organization or the store through Console's sign-in yet. The token follows what
+the person chose in Console. Leave `onSwitchOrg` out, so the menu does not offer a switch that does
+nothing.
 
 An app that opens inside another platform's admin, such as Shopify's, draws no frame there. That admin
 already has a menu.
