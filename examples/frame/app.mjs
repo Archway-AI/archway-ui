@@ -1,4 +1,5 @@
-import { createElement as h, useState } from 'react'
+/* global window */
+import { createElement as h, useEffect, useRef, useState } from 'react'
 import { AppFrame, AttentionList, StoreIcon } from '../../dist/frame.js'
 import { ATTENTION, NOW, sample, TICKETS } from './data.mjs'
 
@@ -15,6 +16,8 @@ export function readOptions(url) {
     quiet: query.get('attention') === '0',
     incomplete: query.get('incomplete') === '1',
     open: query.get('open') ?? undefined,
+    /* 'none' never answers, 'late' answers after two seconds, 'failed' cannot be read. */
+    console: query.get('console') ?? 'ready',
     keep: kept.size ? `?${kept}` : '',
   }
 }
@@ -45,9 +48,79 @@ function card(...children) {
   return h('div', { className: 'ex-card' }, ...children)
 }
 
+/*
+ * Stands in for the app's own call to Console. A real app reads through its server, joins the
+ * links to its Console address, and passes null until then or when it cannot.
+ */
+function useConsole(kind, answer) {
+  const [received, setReceived] = useState(kind === 'ready' ? answer : null)
+  useEffect(() => {
+    if (kind !== 'late' && kind !== 'failed') return
+    let timer
+    new Promise((resolve, reject) => {
+      timer = setTimeout(
+        () => (kind === 'late' ? resolve(answer) : reject(new Error('down'))),
+        2000
+      )
+    }).then(setReceived, () => setReceived(null))
+    return () => clearTimeout(timer)
+    /* The sample answer is made new on each render and never changes, so only kind is watched. */
+  }, [kind])
+  return received
+}
+
+let mounts = 0
+
+/* Shows that the answer fills the frame in place: the page mounts once and keeps what you typed. */
+function MountCount() {
+  const [count, setCount] = useState(1)
+  useEffect(() => {
+    mounts += 1
+    setCount(mounts)
+  }, [])
+  return h(
+    'div',
+    { className: 'ex-card' },
+    h(
+      'p',
+      { id: 'ex-mounts' },
+      `This page has mounted ${count} ${count === 1 ? 'time' : 'times'}.`
+    ),
+    h('input', { className: 'ex-note', 'aria-label': 'A note that must survive' })
+  )
+}
+
+/* The app owns search and its keys. The frame only draws the button. */
+function useSearch() {
+  const dialog = useRef(null)
+  const onOpen = () => dialog.current?.showModal()
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        onOpen()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+  const element = h(
+    'dialog',
+    { ref: dialog, className: 'ex-search', 'aria-label': 'Jump to' },
+    h(
+      'form',
+      { method: 'dialog' },
+      h('input', { 'aria-label': 'Page or order', placeholder: 'Page or order' }),
+      h('button', { className: 'ex-primary' }, 'Close')
+    )
+  )
+  return { control: { label: 'Jump to', shortcut: 'Ctrl K', onOpen }, element }
+}
+
 const PAGES = {
   '/inbox': ({ to }) => ({
     appSlug: 'helpdesk',
+    appName: 'Help Desk',
     title: 'Inbox',
     nav: {
       kind: 'menu',
@@ -70,6 +143,7 @@ const PAGES = {
 
   '/inbox/ticket': ({ to }) => ({
     appSlug: 'helpdesk',
+    appName: 'Help Desk',
     title: 'Glaze chipped on arrival',
     nav: {
       kind: 'list',
@@ -99,6 +173,7 @@ const PAGES = {
 
   '/review': ({ to }) => ({
     appSlug: 'action-ledger',
+    appName: 'Action Ledger',
     title: 'Refund 2 moss bowls',
     back: { label: 'Action Ledger', href: to('/inbox') },
     nav: {
@@ -120,6 +195,7 @@ const PAGES = {
 
   '/routes': ({ to }) => ({
     appSlug: 'connections',
+    appName: 'Connections',
     title: 'Routes',
     nav: {
       kind: 'menu',
@@ -161,8 +237,9 @@ const PAGES = {
     body: card(h('p', null, 'Meta signed out at 8:22. 201 events are waiting.')),
   }),
 
-  '/home': ({ to, data, options }) => ({
+  '/home': ({ to, data, options, answer }) => ({
     appSlug: null,
+    appName: 'Home',
     title: 'Home',
     nav: {
       kind: 'menu',
@@ -176,7 +253,7 @@ const PAGES = {
               'warning',
               to('/home'),
               /* A menu count is a plain number, so none is shown when it may be too low. */
-              data.attention.incomplete.length ? undefined : data.attention.total
+              answer && !data.attention.incomplete.length ? data.attention.total : undefined
             ),
             item('approvals', 'Approvals', 'check', '#approvals', data.attention.total && 4),
             item('stores', 'Stores', 'store', '#stores'),
@@ -189,16 +266,19 @@ const PAGES = {
     body: h(
       'div',
       { className: 'ex-wide' },
-      h(AttentionList, {
-        items: options.quiet ? [] : ATTENTION.filter((entry) => entry.kind !== 'suggestion'),
-        suggestions: options.quiet ? [] : ATTENTION.filter((entry) => entry.kind === 'suggestion'),
-        total: data.attention.total,
-        incomplete: data.attention.incomplete,
-        apps: data.apps,
-        stores: data.stores,
-        now: NOW,
-        lead: { app: 'helpdesk', kind: 'due', id: 'parcel' },
-      })
+      answer &&
+        h(AttentionList, {
+          items: options.quiet ? [] : ATTENTION.filter((entry) => entry.kind !== 'suggestion'),
+          suggestions: options.quiet
+            ? []
+            : ATTENTION.filter((entry) => entry.kind === 'suggestion'),
+          total: data.attention.total,
+          incomplete: data.attention.incomplete,
+          apps: data.apps,
+          stores: data.stores,
+          now: NOW,
+          lead: { app: 'helpdesk', kind: 'due', id: 'parcel' },
+        })
     ),
   }),
 }
@@ -206,20 +286,41 @@ const PAGES = {
 export function Example({ options }) {
   const to = (path) => `${path}${options.keep}`
   const data = sample(options)
-  const page = (PAGES[options.path] ?? PAGES['/inbox'])({ to, data, options })
+  const answer = useConsole(options.console, {
+    org: data.org,
+    otherOrgs: data.otherOrgs,
+    apps: data.apps,
+    stores: data.stores,
+    attention: data.attention,
+    links: {
+      home: to('/home'),
+      stores: '#stores',
+      people: '#people',
+      attention: to('/home'),
+      orgSettings: '#organization',
+      mySettings: '#me',
+    },
+  })
+  const search = useSearch()
+  const page = (PAGES[options.path] ?? PAGES['/inbox'])({ to, data, options, answer })
   const preset = data.stores.some((store) => store.id === page.chosen?.id) && page.chosen
   const [chosen, setChosen] = useState(
     preset || (data.stores.length > 1 ? { kind: 'all' } : { kind: 'store', id: 'goods' })
   )
   const [questions, setQuestions] = useState([])
 
+  /* An app with one store names it itself, so it shows before Console answers. */
+  const own = data.stores[0]
+  const chosenStore = data.stores.find((candidate) => candidate.id === chosen.id)
   const store =
     page.stores === 'fixed'
-      ? data.stores[0] && { kind: 'fixed', storeId: data.stores[0].id }
+      ? own && { kind: 'fixed', name: own.name, host: own.host }
       : page.stores === 'all'
         ? {
             kind: 'menu',
             chosen,
+            /* Held in the header until Console lists the stores. */
+            chosenStore,
             onChoose: setChosen,
             all: data.stores.length > 1 ? {} : undefined,
             none: data.stores.length > 1 ? { detail: 'General inbox' } : undefined,
@@ -230,27 +331,17 @@ export function Example({ options }) {
     AppFrame,
     {
       appSlug: page.appSlug,
-      org: data.org,
-      otherOrgs: data.otherOrgs,
+      appName: page.appName,
+      console: answer,
       onSwitchOrg: () => {},
-      apps: data.apps,
-      stores: data.stores,
-      attention: data.attention,
-      links: {
-        home: to('/home'),
-        stores: '#stores',
-        people: '#people',
-        attention: to('/home'),
-        orgSettings: '#organization',
-        mySettings: '#me',
-      },
       nav: page.nav,
       title: page.title,
       back: page.back,
       store,
       actions: page.actions,
+      search: search.control,
       approvals: { href: '#approvals', count: data.attention.total ? 4 : 0 },
-      person: { name: 'Nora Reyes' },
+      account: { name: 'Nora Reyes', items: [{ label: 'Sign out', onSelect: () => {} }] },
       defaultOpen: options.open,
       assistant: {
         name: 'Assistant',
@@ -274,6 +365,8 @@ export function Example({ options }) {
         },
       },
     },
-    page.body
+    options.console !== 'ready' && h(MountCount),
+    page.body,
+    search.element
   )
 }
