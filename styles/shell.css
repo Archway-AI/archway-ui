@@ -721,7 +721,7 @@
   min-height: var(--aui-frame-bar-h);
 }
 
-button.aui-frame__where {
+.aui-frame__where {
   padding: 0.5rem 0.875rem 0.5rem 0.75rem;
   border-bottom: 1px solid var(--ds-line);
 }
@@ -748,6 +748,8 @@ button.aui-frame__where {
   flex: 1;
   flex-direction: column;
   min-width: 0;
+  /* Two lines, so the app's name stays put when the organization arrives under it. */
+  min-height: 2.125rem;
 }
 
 .aui-frame__where-app {
@@ -1345,7 +1347,8 @@ button.aui-frame__ask-send {
     font-weight: 600;
   }
 
-  .aui-frame[data-place='home'][data-page='list'] .aui-frame__heading {
+  /* The organization switcher stands in for the title, once there is one. */
+  .aui-frame[data-place='home'][data-page='list'] .aui-frame__home-org ~ .aui-frame__heading {
     position: absolute;
     width: 1px;
     height: 1px;

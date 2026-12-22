@@ -232,6 +232,19 @@ export interface FrameLinks {
   readonly mySettings: string
 }
 
+/**
+ * What Console knows, in the names and shapes of its `archway.console-frame.v1` answer. An app
+ * can pass that answer once it has joined the links to its Console address.
+ */
+export interface FrameConsole {
+  readonly org: FrameOrg
+  readonly otherOrgs: readonly FrameOrg[]
+  readonly apps: readonly FrameApp[]
+  readonly stores: readonly FrameStore[]
+  readonly attention: FrameAttention
+  readonly links: FrameLinks
+}
+
 export interface FrameNavItem {
   readonly id: string
   readonly label: string
@@ -290,7 +303,8 @@ export type FrameStoreControl =
       /** Offer work that belongs to no store. */
       readonly none?: StoreMenuEntry
     }
-  | { readonly kind: 'fixed'; readonly storeId: string }
+  /** A store the app knows by itself. The frame does not look it up in Console's list. */
+  | { readonly kind: 'fixed'; readonly name: string; readonly host: FrameStore['host'] }
 
 export interface FrameActions {
   readonly primary?: FrameAction
@@ -311,13 +325,15 @@ export type FrameAssistant = {
 export interface AppFrameProps {
   /** The app being shown. null is the organization's Home. Its desktop layout is not included yet. */
   readonly appSlug: string | null
-  readonly org: FrameOrg
-  readonly otherOrgs?: readonly FrameOrg[]
+  /** The app's own name, so the frame can say where you are before Console answers. */
+  readonly appName: string
+  /**
+   * Console's answer, or null while it has not arrived or could not be read. Without it the frame
+   * leaves out the organization, the other apps, the store list and the attention count. Keep the
+   * last answer while you read a new one.
+   */
+  readonly console: FrameConsole | null
   readonly onSwitchOrg?: (orgId: string) => void
-  readonly apps: readonly FrameApp[]
-  readonly stores: readonly FrameStore[]
-  readonly attention: FrameAttention
-  readonly links: FrameLinks
   readonly nav: FrameNav
   readonly title: string
   /** A link back shown in the title bar, before the title. */
@@ -408,14 +424,17 @@ function ActionControl({
 /* The Archway panel: which organization and app. It never picks a store. */
 function ArchwayMenu({
   frame,
+  answer,
   trigger,
   defaultOpen,
 }: {
   readonly frame: AppFrameProps
+  readonly answer: FrameConsole
   readonly trigger: ReactNode
   readonly defaultOpen?: boolean
 }) {
-  const { appSlug, org, otherOrgs = [], onSwitchOrg, apps, stores, attention, links } = frame
+  const { appSlug, onSwitchOrg } = frame
+  const { org, otherOrgs, apps, stores, attention, links } = answer
   const Link = frame.LinkComponent ?? DefaultAnchor
   return (
     <DropdownMenu.Root defaultOpen={defaultOpen}>
@@ -601,8 +620,12 @@ function choiceKey(choice: StoreChoice): string {
 }
 
 /* All stores, without a store, then stores. */
-function storeOptions(menu: StoreMenu, frame: AppFrameProps): readonly StoreOption[] {
-  const app = frame.apps.find((candidate) => candidate.slug === frame.appSlug)
+function storeOptions(
+  menu: StoreMenu,
+  { apps, stores, org }: FrameConsole,
+  appSlug: string | null
+): readonly StoreOption[] {
+  const app = apps.find((candidate) => candidate.slug === appSlug)
   const isOn = (storeId: string) => app === undefined || app.storeIds.includes(storeId)
   const options: StoreOption[] = []
   if (menu.all) {
@@ -610,7 +633,7 @@ function storeOptions(menu: StoreMenu, frame: AppFrameProps): readonly StoreOpti
       key: 'all',
       choice: { kind: 'all' },
       label: menu.all.label ?? 'All stores',
-      detail: menu.all.detail ?? `${frame.stores.filter((store) => isOn(store.id)).length} on`,
+      detail: menu.all.detail ?? `${stores.filter((store) => isOn(store.id)).length} on`,
       icon: { kind: 'all' },
       off: false,
     })
@@ -621,11 +644,11 @@ function storeOptions(menu: StoreMenu, frame: AppFrameProps): readonly StoreOpti
       choice: { kind: 'none' },
       label: menu.none.label ?? 'Without a store',
       detail: menu.none.detail,
-      icon: { kind: 'organization', name: frame.org.name },
+      icon: { kind: 'organization', name: org.name },
       off: false,
     })
   }
-  for (const store of frame.stores) {
+  for (const store of stores) {
     options.push({
       key: `store:${store.id}`,
       choice: { kind: 'store', id: store.id },
@@ -1014,10 +1037,8 @@ function useBarHeight(): RefObject<HTMLElement | null> {
 export function AppFrame(props: AppFrameProps) {
   const {
     appSlug,
-    org,
-    apps,
-    stores,
-    links,
+    appName,
+    console: answer,
     nav,
     title,
     back,
@@ -1035,6 +1056,8 @@ export function AppFrame(props: AppFrameProps) {
   const assistantId = useId()
   const sublineId = useId()
   const [ownOpen, setOwnOpen] = useState(defaultOpen === 'assistant')
+  /* A Console menu opens by default on the first render only, never when the answer arrives. */
+  const [openAtFirst] = useState(answer ? defaultOpen : undefined)
   const open = assistant !== undefined && (assistant.open ?? ownOpen)
   const openerRef = useRef<Element | null>(null)
   const assistantButton = useRef<HTMLButtonElement>(null)
@@ -1050,16 +1073,14 @@ export function AppFrame(props: AppFrameProps) {
     setOpen(!open)
   }
 
-  const app = apps.find((candidate) => candidate.slug === appSlug)
-  const appName = appSlug === null ? 'Home' : (app?.name ?? appSlug)
   const backLink = back ?? (nav.kind === 'list' ? nav.back : undefined)
   const detail = backLink !== undefined
 
-  const menu = store?.kind === 'menu' ? store : undefined
-  const options = menu ? storeOptions(menu, props) : []
+  /* A store menu lists the stores, which only Console knows. */
+  const menu = answer && store?.kind === 'menu' ? store : undefined
+  const options = answer && menu ? storeOptions(menu, answer, appSlug) : []
   const chosen = menu && options.find((option) => option.key === choiceKey(menu.chosen))
-  const fixed =
-    store?.kind === 'fixed' ? stores.find((candidate) => candidate.id === store.storeId) : undefined
+  const fixed = store?.kind === 'fixed' ? store : undefined
   /* "All stores" reads as part of a sentence in the phone subline. A store keeps its name. */
   const chosenName = chosen
     ? chosen.choice.kind === 'store'
@@ -1082,6 +1103,25 @@ export function AppFrame(props: AppFrameProps) {
       </button>
     ) : null
 
+  const where = (
+    <>
+      <span className="aui-frame__mark" aria-hidden="true">
+        <ArchwayMark />
+      </span>
+      <span className="aui-frame__where-text">
+        <span className="aui-frame__where-app" title={appName}>
+          {appName}
+        </span>
+        {answer ? (
+          <span className="aui-frame__where-org" title={answer.org.name}>
+            {answer.org.name}
+          </span>
+        ) : null}
+      </span>
+      {answer ? <Glyph name="chevron-down" /> : null}
+    </>
+  )
+
   return (
     <div
       className="aui-frame"
@@ -1096,26 +1136,20 @@ export function AppFrame(props: AppFrameProps) {
       </a>
 
       <div className="aui-frame__column">
-        <ArchwayMenu
-          frame={props}
-          defaultOpen={defaultOpen === 'apps'}
-          trigger={
-            <button type="button" className="aui-frame__where">
-              <span className="aui-frame__mark" aria-hidden="true">
-                <ArchwayMark />
-              </span>
-              <span className="aui-frame__where-text">
-                <span className="aui-frame__where-app" title={appName}>
-                  {appName}
-                </span>
-                <span className="aui-frame__where-org" title={org.name}>
-                  {org.name}
-                </span>
-              </span>
-              <Glyph name="chevron-down" />
-            </button>
-          }
-        />
+        {answer ? (
+          <ArchwayMenu
+            frame={props}
+            answer={answer}
+            defaultOpen={openAtFirst === 'apps'}
+            trigger={
+              <button type="button" className="aui-frame__where">
+                {where}
+              </button>
+            }
+          />
+        ) : (
+          <div className="aui-frame__where">{where}</div>
+        )}
         {nav.kind === 'menu' ? (
           <ColumnMenu nav={nav} label={appName} Link={Link} />
         ) : (
@@ -1153,18 +1187,21 @@ export function AppFrame(props: AppFrameProps) {
             <span className="aui-frame__back-label">{backLink.label}</span>
           </Link>
         ) : appSlug === null ? (
-          <ArchwayMenu
-            frame={props}
-            trigger={
-              <button type="button" className="aui-frame__home-org">
-                <StoreIcon kind="organization" name={org.name} size="lg" />
-                <span className="aui-frame-menu__label" title={org.name}>
-                  {org.name}
-                </span>
-                <Glyph name="chevron-down" />
-              </button>
-            }
-          />
+          answer ? (
+            <ArchwayMenu
+              frame={props}
+              answer={answer}
+              trigger={
+                <button type="button" className="aui-frame__home-org">
+                  <StoreIcon kind="organization" name={answer.org.name} size="lg" />
+                  <span className="aui-frame-menu__label" title={answer.org.name}>
+                    {answer.org.name}
+                  </span>
+                  <Glyph name="chevron-down" />
+                </button>
+              }
+            />
+          ) : null
         ) : (
           <span className="aui-frame__lead">
             <AppIcon slug={appSlug} size="lg" />
@@ -1180,7 +1217,7 @@ export function AppFrame(props: AppFrameProps) {
               menu={menu}
               options={options}
               chosen={chosen}
-              defaultOpen={defaultOpen === 'store'}
+              defaultOpen={openAtFirst === 'store'}
             />
           ) : null}
           {fixed ? (
@@ -1228,9 +1265,9 @@ export function AppFrame(props: AppFrameProps) {
           </div>
         ) : null}
         {assistantToggle('aui-frame__assistant-button', assistantButton)}
-        {person && !detail ? (
+        {person && answer && !detail ? (
           <Link
-            href={safeShellHref(links.mySettings)}
+            href={safeShellHref(answer.links.mySettings)}
             className="aui-frame__person"
             aria-label="My settings"
           >
@@ -1254,16 +1291,21 @@ export function AppFrame(props: AppFrameProps) {
         />
       ) : null}
 
-      {detail ? null : (
+      {detail || !(answer || approvals || assistant) ? null : (
         <nav aria-label="Archway" className="aui-frame__tabs">
-          <Link
-            href={safeShellHref(links.home)}
-            className="aui-frame__tab"
-            aria-current={appSlug === null ? 'page' : undefined}
-          >
-            <Glyph name="home" />
-            <span>Home</span>
-          </Link>
+          {/* Empty places keep Approvals and the assistant still when the answer arrives. */}
+          {answer ? (
+            <Link
+              href={safeShellHref(answer.links.home)}
+              className="aui-frame__tab"
+              aria-current={appSlug === null ? 'page' : undefined}
+            >
+              <Glyph name="home" />
+              <span>Home</span>
+            </Link>
+          ) : (
+            <span aria-hidden="true" />
+          )}
           {approvals ? (
             <Link href={safeShellHref(approvals.href)} className="aui-frame__tab">
               <span className="aui-frame__tab-icon">
@@ -1273,19 +1315,24 @@ export function AppFrame(props: AppFrameProps) {
               <span>Approvals</span>
             </Link>
           ) : null}
-          <ArchwayMenu
-            frame={props}
-            trigger={
-              <button
-                type="button"
-                className="aui-frame__tab"
-                data-active={appSlug === null ? undefined : 'true'}
-              >
-                <Glyph name="grid" />
-                <span>Apps</span>
-              </button>
-            }
-          />
+          {answer ? (
+            <ArchwayMenu
+              frame={props}
+              answer={answer}
+              trigger={
+                <button
+                  type="button"
+                  className="aui-frame__tab"
+                  data-active={appSlug === null ? undefined : 'true'}
+                >
+                  <Glyph name="grid" />
+                  <span>Apps</span>
+                </button>
+              }
+            />
+          ) : (
+            <span aria-hidden="true" />
+          )}
           {assistantToggle('aui-frame__tab aui-frame__tab-assistant', assistantTab)}
         </nav>
       )}

@@ -102,13 +102,20 @@ const LINKS = {
   orgSettings: '/org',
   mySettings: '/me',
 }
-const BASE = {
-  appSlug: 'helpdesk',
+const ANSWER = {
   org: ORG,
+  otherOrgs: [],
   apps: APPS,
   stores: STORES,
   attention: { total: 7, byApp: { helpdesk: 2, commerce: 5 }, incomplete: [] },
   links: LINKS,
+}
+/* Console's answer with parts of it changed. */
+const answered = (over: Record<string, unknown>) => ({ console: { ...ANSWER, ...over } })
+const BASE = {
+  appSlug: 'helpdesk',
+  appName: 'Help Desk',
+  console: ANSWER,
   title: 'Inbox',
   nav: {
     kind: 'menu',
@@ -218,8 +225,10 @@ test('AppFrame has one main, a skip link to it, and marks only the current page'
 
 test('AppFrame turns unsafe links into #, also for an app link component', async () => {
   const page = await render({
-    apps: [{ ...APPS[1], url: 'javascript:alert(1)' }],
-    links: { ...LINKS, home: 'data:text/html,x', orgSettings: '//evil.example' },
+    ...answered({
+      apps: [{ ...APPS[1], url: 'javascript:alert(1)' }],
+      links: { ...LINKS, home: 'data:text/html,x', orgSettings: '//evil.example' },
+    }),
     nav: { kind: 'list', back: { label: 'Inbox', href: 'javascript:alert(2)' }, children: null },
     defaultOpen: 'apps',
     LinkComponent: (props: Record<string, unknown>) => h('a', { ...props, 'data-custom': true }),
@@ -261,9 +270,47 @@ test('the Archway button names the app with no count, and the panel carries the 
 
   const quiet = await render({
     defaultOpen: 'apps',
-    attention: { total: 0, byApp: {}, incomplete: [] },
+    ...answered({ attention: { total: 0, byApp: {}, incomplete: [] } }),
   })
   assert.equal(name(named(role(quiet, 'menuitem'), /^Attention/)), 'Attention')
+})
+
+test('before Console answers, AppFrame draws what the app knows and nothing it does not', async () => {
+  const page = await render({
+    console: null,
+    store: { kind: 'fixed', name: 'Fieldwork Goods', host: 'archway' },
+    actions: { primary: { label: 'Reply', onSelect: () => {} } },
+    assistant: { name: 'Assistant' },
+    approvals: { href: '/approvals', count: 0 },
+    defaultOpen: 'apps',
+  })
+
+  assert.equal(name(tags(page, 'h1')[0]!), 'Inbox')
+  assert.match(text(page), /Help Desk/)
+  assert.match(text(page), /Fieldwork Goods/)
+  named(tags(page, 'a'), 'Inbox 14')
+  named(tags(page, 'button'), 'Reply')
+  named(tags(page, 'a'), 'Approvals')
+
+  assert.doesNotMatch(text(page), /Fieldwork Group|Attention|Stores|\b0\b/)
+  assert.equal(role(page, 'menu').length, 0)
+  assert.ok(!tags(page, 'button').some((button) => /^(Apps|Help Desk)/.test(name(button))))
+  assert.ok(!tags(page, 'a').some((link) => name(link) === 'Home' || link.attrs.href === '#'))
+})
+
+test('a store menu waits for the store list and says nothing until then', async () => {
+  const page = await render({ console: null, store: STORE_MENU, defaultOpen: 'store' })
+
+  assert.doesNotMatch(text(page), /No stores|All stores|Without a store/)
+  assert.equal(role(page, 'menu').length, 0)
+  assert.ok(!tags(page, 'button').some((button) => name(button).startsWith('Store ')))
+})
+
+test('a fixed store is named by the app, whether or not Console lists it', async () => {
+  const store = { kind: 'fixed', name: 'kiln-and-co.example.com', host: 'shopify' }
+
+  for (const console of [null, ANSWER])
+    assert.match(text(await render({ console, store })), /kiln-and-co\.example\.com/)
 })
 
 test('the panel says which counts may be too low', async () => {
@@ -272,7 +319,7 @@ test('the panel says which counts may be too low', async () => {
     byApp: { helpdesk: 2, commerce: 5 },
     incomplete: ['helpdesk', 'flows'],
   }
-  const items = role(await render({ defaultOpen: 'apps', attention }), 'menuitem')
+  const items = role(await render({ defaultOpen: 'apps', ...answered({ attention }) }), 'menuitem')
   const total = named(items, /^Attention/)
 
   assert.equal(name(total), 'Attention at least 7')
@@ -299,7 +346,10 @@ test('the panel lists Sell, Engage, Data, Run, then the organization links', asy
     ['Home', 'Stores', 'People', 'Fieldwork Group settings', 'My settings']
   )
 
-  const member = await render({ defaultOpen: 'apps', links: { ...LINKS, orgSettings: null } })
+  const member = await render({
+    defaultOpen: 'apps',
+    ...answered({ links: { ...LINKS, orgSettings: null } }),
+  })
   assert.ok(!role(member, 'menuitem').some((item) => name(item).endsWith('Group settings')))
 })
 
@@ -307,7 +357,10 @@ test('the panel links to People only for a person who may see it', async () => {
   const page = await render({ defaultOpen: 'apps' })
   assert.equal(named(role(page, 'menuitem'), 'People').attrs.href, '/people')
 
-  const hidden = await render({ defaultOpen: 'apps', links: { ...LINKS, people: null } })
+  const hidden = await render({
+    defaultOpen: 'apps',
+    ...answered({ links: { ...LINKS, people: null } }),
+  })
   assert.ok(!role(hidden, 'menuitem').some((item) => name(item) === 'People'))
 })
 
@@ -332,7 +385,7 @@ test('the store menu lists all, without a store, then stores, and an off store i
 
 test('a store menu with nothing to offer says there are no stores', async () => {
   const page = await render({
-    stores: [],
+    ...answered({ stores: [] }),
     store: { kind: 'menu', chosen: { kind: 'none' }, onChoose: () => {} },
   })
 
@@ -343,8 +396,10 @@ test('a store menu with nothing to offer says there are no stores', async () => 
 test('long names stay whole in the accessible name', async () => {
   const long = 'Fieldwork Wholesale and Export Trading Company of the Northern Regions'
   const page = await render({
-    org: { ...ORG, name: long },
-    stores: [{ id: 'goods', name: `${long} Store`, host: 'archway' }],
+    ...answered({
+      org: { ...ORG, name: long },
+      stores: [{ id: 'goods', name: `${long} Store`, host: 'archway' }],
+    }),
     store: { ...STORE_MENU, chosen: { kind: 'store', id: 'goods' } },
   })
 
