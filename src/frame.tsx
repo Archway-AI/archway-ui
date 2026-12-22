@@ -1438,7 +1438,7 @@ function AttentionFrom({ view: { item } }: { readonly view: AttentionView }) {
     <span className="aui-attention__from" data-empty={from ? undefined : 'true'}>
       {from ? (
         <>
-          <span className="aui-frame-sr">From </span>
+          <span className="aui-attention__word">From </span>
           {from.kind === 'agent' ? (
             <AgentMark name={from.name} />
           ) : (
@@ -1465,20 +1465,31 @@ function AttentionSummary({
   readonly children?: ReactNode
 }) {
   const { item, titleId } = view
+  const suggested = item.kind === 'suggestion'
   return (
     <div className="aui-attention__what">
       <div className="aui-attention__line">
         <Title id={titleId} className="aui-attention__title">
           {item.title}
         </Title>
-        {item.kind === 'suggestion' ? (
+        {suggested ? (
           <span className="aui-attention__label">Suggestion</span>
         ) : (
           <DueNote view={view} />
         )}
       </div>
       {children}
-      {item.detail ? <span className="aui-attention__detail">{item.detail}</span> : null}
+      {suggested || item.detail ? (
+        <span className="aui-attention__detail">
+          {suggested ? (
+            /* Stands in for the label on a narrow list. */
+            <span className="aui-attention__prefix">
+              {item.detail ? 'Suggestion, ' : 'Suggestion'}
+            </span>
+          ) : null}
+          {item.detail}
+        </span>
+      ) : null}
     </div>
   )
 }
@@ -1597,7 +1608,10 @@ export function AttentionList({
                   <span className="aui-attention__meta">
                     <AttentionStore view={view} />
                     <AttentionFrom view={view} />
-                    <span className="aui-attention__waiting">
+                    <span
+                      className="aui-attention__waiting"
+                      data-empty={waiting ? undefined : 'true'}
+                    >
                       <span className="aui-frame-sr">Waiting </span>
                       {waiting}
                     </span>

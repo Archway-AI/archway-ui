@@ -662,6 +662,7 @@
 }
 
 .aui-frame-sr,
+.aui-attention__word,
 .aui-frame__skip:not(:focus) {
   position: absolute;
   width: 1px;
@@ -2114,7 +2115,6 @@ button.aui-frame__ask-send {
   list-style: none;
 }
 
-/* Narrow: icon, two lines of text and a chevron. The link's ::after makes the whole row open it. */
 .aui-attention__row {
   position: relative;
   display: grid;
@@ -2136,47 +2136,154 @@ button.aui-frame__ask-send {
   grid-area: icon;
 }
 
-.aui-attention__row .aui-attention__open {
-  position: static;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
+.aui-attention__prefix {
+  display: none;
 }
 
-.aui-attention__row .aui-attention__open::before {
-  content: '';
-  display: block;
-  width: 0.4375rem;
-  height: 0.4375rem;
-  border-top: 1.5px solid var(--ds-muted);
-  border-right: 1.5px solid var(--ds-muted);
-  transform: rotate(45deg);
-}
+/* Narrow, as on a phone. A row is a title and one line of plain text. A suggestion is one compact
+   card. Each opens from a chevron whose link covers the whole of it. */
+@container not (min-width: 44rem) {
+  .aui-attention__lead .aui-attention__what {
+    flex-flow: row wrap;
+    align-items: center;
+    column-gap: 0.625rem;
+  }
 
-.aui-attention__row .aui-attention__open::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
+  .aui-attention__lead .aui-attention__line {
+    display: contents;
+  }
 
-.aui-attention__row .aui-attention__open:focus-visible {
-  outline: none;
-}
+  .aui-attention__lead .aui-attention__title {
+    flex-basis: 100%;
+  }
 
-.aui-attention__row:has(.aui-attention__open:focus-visible) {
-  outline: 2px solid var(--ds-accent);
-  outline-offset: -2px;
-}
+  /* The due label goes on the line with the store. */
+  .aui-attention__lead .aui-attention__due {
+    order: 1;
+  }
 
-.aui-attention__row .aui-attention__open-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  .aui-attention__lead .aui-attention__detail {
+    flex-basis: 100%;
+    order: 2;
+  }
+
+  .aui-attention__lead .aui-attention__meta:not(:has(> :not([data-empty]))) {
+    display: none;
+  }
+
+  .aui-attention__suggestion {
+    position: relative;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'icon what open';
+    align-items: center;
+  }
+
+  .aui-attention__suggestion .aui-attention__label,
+  .aui-attention__suggestion .aui-attention__meta,
+  .aui-attention__row .aui-attention__detail {
+    display: none;
+  }
+
+  .aui-attention__prefix {
+    display: inline;
+  }
+
+  .aui-attention__suggestion .aui-attention__detail {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* One sentence. When it does not fit, it breaks after a comma, under the start of its text. */
+  .aui-attention__row > .aui-attention__meta {
+    display: block;
+  }
+
+  .aui-attention__row .aui-attention__meta > * {
+    display: inline;
+    white-space: nowrap;
+  }
+
+  .aui-attention__row .aui-attention__meta > [data-empty],
+  .aui-attention__row .aui-attention__meta .aui-store-icon,
+  .aui-attention__row .aui-attention__meta .aui-frame-agent,
+  .aui-attention__row .aui-attention__meta .aui-attention__person {
+    display: none;
+  }
+
+  .aui-attention__row .aui-attention__meta > :not([data-empty]) ~ :not([data-empty]) {
+    margin-left: 0;
+  }
+
+  .aui-attention__row .aui-attention__meta > :not([data-empty]) ~ :not([data-empty])::before {
+    content: ', ';
+    white-space: normal;
+  }
+
+  .aui-attention__row .aui-attention__name {
+    white-space: normal;
+  }
+
+  .aui-attention__row .aui-attention__word {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .aui-attention__row .aui-attention__store:not([data-empty]) ~ * .aui-attention__word {
+    text-transform: lowercase;
+  }
+
+  :is(.aui-attention__row, .aui-attention__suggestion) > .aui-attention__open,
+  :is(.aui-attention__row, .aui-attention__suggestion) > .aui-attention__open:hover {
+    position: static;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  :is(.aui-attention__row, .aui-attention__suggestion) > .aui-attention__open::before {
+    content: '';
+    display: block;
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-top: 1.5px solid var(--ds-muted);
+    border-right: 1.5px solid var(--ds-muted);
+    transform: rotate(45deg);
+  }
+
+  .aui-attention__suggestion > .aui-attention__open::before {
+    border-color: var(--ds-info);
+  }
+
+  :is(.aui-attention__row, .aui-attention__suggestion) > .aui-attention__open::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  :is(.aui-attention__row, .aui-attention__suggestion) > .aui-attention__open:focus-visible {
+    outline: none;
+  }
+
+  :is(.aui-attention__row, .aui-attention__suggestion):has(> .aui-attention__open:focus-visible) {
+    outline: 2px solid var(--ds-accent);
+    outline-offset: -2px;
+  }
+
+  :is(.aui-attention__row, .aui-attention__suggestion) .aui-attention__open-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 @container (min-width: 44rem) {
@@ -2268,36 +2375,6 @@ button.aui-frame__ask-send {
   }
 
   .aui-attention__row .aui-attention__open {
-    grid-area: open;
     justify-self: end;
-    width: auto;
-    height: auto;
-    min-height: 2.25rem;
-    padding: 0.25rem 1rem;
-    border: 1px solid var(--ds-line-strong);
-    border-radius: var(--ds-radius-sm);
-    background: var(--ds-card);
-  }
-
-  .aui-attention__row .aui-attention__open::before,
-  .aui-attention__row .aui-attention__open::after {
-    content: none;
-  }
-
-  .aui-attention__row .aui-attention__open:focus-visible {
-    outline: 2px solid var(--ds-accent);
-    outline-offset: 2px;
-  }
-
-  .aui-attention__row:has(.aui-attention__open:focus-visible) {
-    outline: none;
-  }
-
-  .aui-attention__row .aui-attention__open-label {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
   }
 }
