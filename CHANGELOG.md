@@ -4,6 +4,12 @@ All notable changes to `@archwayai/ui` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `@archwayai/ui/frame` with `AppFrame`, `AttentionList`, `AppIcon` and `StoreIcon`: one frame for every app, in light, dark and on a phone, with app color tokens in `styles.css`. `helpers` also exports `safeShellHref` and `SHOPIFY_BRAND_ICON`. `ArchwayAppShell` and `AppShell` are unchanged.
+
 ## [0.11.5] - 2026-12-20
 
 ### Fixed

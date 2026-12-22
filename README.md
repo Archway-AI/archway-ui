@@ -15,6 +15,7 @@ Clean-room **Apache-2.0** React 19 UI system: Archway New v3 design tokens, Tail
 | `@archwayai/ui/brand`                            | Server & Client         | Archway Refined A 32x32 path constant (`ARCHWAY_MARK_PATH`, `BRAND_BOX`, `BRAND_VIEW_BOX`) and `<ArchwayMark />` SVG component (trademarks reserved per Apache-2.0 §6)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `@archwayai/ui/persistence`                      | Server & Client         | Zero-import pre-paint sidebar (`data-sidebar`) and theme (`data-ds-mode`) scripts + verified base64 SHA-256 constants for strict CSP                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `@archwayai/ui/shell`                            | Client (`'use client'`) | Radix + React 19 `AppShell`, `SidebarProvider`, `Sidebar*`, `Header`, `OrgSwitcher`, `NavUser`, `ArchwayAppShell`, `RolePerspectiveSwitch`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `@archwayai/ui/frame`                            | Client (`'use client'`) | The app frame: `AppFrame` (app and organization menu, store menu, menu or list column, title bar, assistant panel, phone layout), `AttentionList`, `AppIcon`, `StoreIcon`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `@archwayai/ui/ui`                               | Client (`'use client'`) | Core Radix & Archway New v3 primitives (`Button`, `Badge`, `Card`, `Dialog`, `Tabs`, `Select`, `SelectField`, `Checkbox`, `Switch`, `Toast`, `EmptyState`, `KpiCard`, `NavItem`, `Tooltip`, etc.)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `@archwayai/ui/commerce`                         | Client (`'use client'`) | Clean-room storefront primitives (`RatingStars`, `QuantityStepper`, `ProductCard`, `CartLineItem`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `@archwayai/ui/decision`                         | Client (`'use client'`) | Agent-first human-in-the-loop primitives: `DecisionCard`, fail-closed `EvidenceThumb`, deterministic `ImpactPreview`, read-only `ExecutiveAwarenessList`, `DeclineReasonPicker`, `AutonomyLadderBadge`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -36,6 +37,34 @@ pnpm add @archwayai/ui
 import '@archwayai/ui/styles.css'
 import '@archwayai/ui/shell.css'
 import { AppShell } from '@archwayai/ui/shell'
+```
+
+### App frame
+
+`AppFrame` takes data for everything it draws and `children` for the page. It needs both stylesheets. A custom `LinkComponent` must pass every prop, `ref` included, to its anchor. See `examples/frame/` for every option.
+
+```tsx
+import '@archwayai/ui/styles.css'
+import '@archwayai/ui/shell.css'
+import { AppFrame } from '@archwayai/ui/frame'
+
+export function Inbox(frame) {
+  const { org, apps, stores, attention, links, groups } = frame
+  return (
+    <AppFrame
+      appSlug="helpdesk"
+      org={org}
+      apps={apps}
+      stores={stores}
+      attention={attention}
+      links={links}
+      title="Inbox"
+      nav={{ kind: 'menu', currentId: 'inbox', groups }}
+    >
+      <TicketList />
+    </AppFrame>
+  )
+}
 ```
 
 ### Agent-First Decision Card (Human-in-the-Loop)
