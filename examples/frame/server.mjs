@@ -47,7 +47,24 @@ function page(url) {
 </html>`
 }
 
+/* The browser check. It loads the example pages in the frame below. */
+const CHECK = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>checking</title>
+<link rel="icon" href="data:,">
+</head>
+<body>
+<pre id="report">checking</pre>
+<iframe id="frame" title="Page under check" width="1280" height="800"></iframe>
+<script type="module" src="/check.js"></script>
+</body>
+</html>`
+
 async function answer(url) {
+  if (url.pathname === '/check') return ['text/html', CHECK]
+  if (url.pathname === '/check.js') return ['text/javascript', await file('./check.mjs')]
   if (url.pathname === '/client.js') return ['text/javascript', bundle.outputFiles[0].contents]
   if (styles[url.pathname]) return ['text/css', await file(styles[url.pathname])]
   return ['text/html', page(url)]

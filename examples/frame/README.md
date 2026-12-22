@@ -14,6 +14,7 @@ The server prints its address. Set `PORT` to choose the port.
 | `/inbox`        | A list page with the store menu                |
 | `/inbox/ticket` | A list beside a detail page                    |
 | `/routes`       | A grouped menu                                 |
+| `/routes/route` | A detail page with a store switch              |
 | `/review`       | A detail page with a back link and one primary |
 | `/home`         | Home, with the attention list                  |
 
@@ -21,8 +22,18 @@ The desktop layout of Home, with a top bar and no left column, is not included y
 same frame as an app.
 
 Add to the address: `mode=dark`, `stores=none` or `stores=one`, `names=long`, `apps=11`,
-`attention=0`, `incomplete=1` or `incomplete=all`, `open=apps`, `open=store`, `open=assistant` or `open=account`.
+`attention=0`, `incomplete=1` or `incomplete=all`, `open=apps`, `open=store`, `open=assistant` or
+`open=account`. `unlisted=1` chooses a store Console does not list, and `bare=1` leaves out
+approvals and the assistant.
 
-Add `console=none` for a page Console has not answered, `console=late` for an answer that arrives
-after two seconds, or `console=failed` for one that cannot be read. These pages also say how many
-times they have mounted.
+`console` is `ready` unless you say otherwise. `console=loading` and `console=unavailable` stay so,
+and `console=none` is an app without Console. `console=late` answers after two seconds and
+`console=failed` cannot be read, and both pages say how many times they have mounted. With `hold=1`
+they wait for an `ex:answer` event on the window instead of a timer.
+
+## Browser check
+
+Open `/check` on the running server. It loads every page at 1280, 390 and 320, at 100% and 200%
+text, lets the answer arrive or fail, and lists anything that remounted, moved, opened or changed an
+open account menu. The page's title ends as `passed` or `failed`. The tests cover what a
+server render shows; this covers what only a browser can.

@@ -457,6 +457,28 @@ test('the account menu names the person, then My settings once Console answers, 
   assert.equal(named(role(refused, 'menuitem'), 'Script').attrs.href, '#')
 })
 
+test('account links are made safe before an app link component sees them', async () => {
+  const given: string[] = []
+  await render({
+    ...answered({ links: { ...LINKS, mySettings: 'javascript:alert(1)' } }),
+    account: {
+      name: 'Nora Reyes',
+      items: [
+        { label: 'Script', href: 'javascript:alert(2)' },
+        { label: 'Elsewhere', href: '//evil.example' },
+      ],
+    },
+    defaultOpen: 'account',
+    /* A router link may use the address it is handed, so it must already be safe. */
+    LinkComponent: (props: Record<string, unknown>) => {
+      if (props.role === 'menuitem') given.push(String(props.href))
+      return h('a', props)
+    },
+  })
+
+  assert.deepEqual(given, ['#', '#', '#'])
+})
+
 test('the account initials are the last control in the header, on a detail page too', async () => {
   for (const back of [undefined, { label: 'Inbox', href: '/inbox' }]) {
     const page = await render({ account: ACCOUNT, back, assistant: { name: 'Assistant' } })
