@@ -34,7 +34,7 @@ export const TICKETS = [
 ]
 
 /* On for the whole organization, so Console lists every store. The other apps are off for one. */
-const EVERY_STORE = ['campaigns', 'connections', 'attribution', 'flows', 'action-ledger', 'links']
+const EVERY_STORE = ['campaigns', 'connections', 'attribution', 'flows', 'action-ledger']
 
 export function sample(options) {
   const long = (name) => (options.long ? name + LONG : name)

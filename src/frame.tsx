@@ -720,7 +720,9 @@ function storeOptions(
       key: 'all',
       choice: { kind: 'all' },
       label: menu.all.label ?? 'All stores',
-      detail: menu.all.detail ?? `${stores.filter((store) => isOn(store.id)).length} on`,
+      detail:
+        menu.all.detail ??
+        (stores.length > 0 ? `${stores.filter((store) => isOn(store.id)).length} on` : undefined),
       icon: { kind: 'all' },
       off: false,
     })
