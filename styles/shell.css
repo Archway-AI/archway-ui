@@ -1514,6 +1514,11 @@ button.aui-frame__ask-send {
     min-height: 2.75rem;
   }
 
+  /* A store switch needs the width. Search stays on list pages, as the account menu does. */
+  .aui-frame[data-page='detail']:has(.aui-frame__store) .aui-frame__search {
+    display: none;
+  }
+
   .aui-frame__subline {
     display: -webkit-box;
     -webkit-box-orient: vertical;
