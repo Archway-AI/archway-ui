@@ -1578,11 +1578,7 @@ export function AttentionList({
             {rows.map((view) => {
               const waiting = waitingFor(view.item.since, now)
               return (
-                <li
-                  key={view.key}
-                  className="aui-attention__row"
-                  data-problem={view.item.kind === 'problem'}
-                >
+                <li key={view.key} className="aui-attention__row">
                   <AttentionIcon view={view} />
                   <AttentionSummary view={view} Title="p" />
                   <span className="aui-attention__meta">

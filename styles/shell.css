@@ -2131,10 +2131,6 @@ button.aui-frame__ask-send {
   border-top: 1px solid var(--ds-line);
 }
 
-.aui-attention__row[data-problem='true'] {
-  background: var(--ds-danger-soft);
-}
-
 .aui-attention__row > .aui-app-icon {
   grid-area: icon;
 }
