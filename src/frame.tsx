@@ -217,6 +217,10 @@ export interface FrameAttention {
   readonly incomplete: readonly string[]
 }
 
+/**
+ * Where the frame's own entries go. These are paths in Console, so join them to the Console
+ * address your app already uses before passing them in. `apps[].url` is already a full address.
+ */
 export interface FrameLinks {
   readonly home: string
   readonly stores: string

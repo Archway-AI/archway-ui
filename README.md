@@ -41,19 +41,35 @@ import { AppShell } from '@archwayai/ui/shell'
 
 ### App frame
 
-`AppFrame` takes data for everything it draws and `children` for the page. It needs both stylesheets. A custom `LinkComponent` must pass every prop, `ref` included, to its anchor. See `examples/frame/` for every option.
+`AppFrame` takes data for everything it draws and `children` for the page. It needs both stylesheets. A custom `LinkComponent` must pass every prop, `ref` included, to its anchor. `links` are paths in Console, so join them to your Console address first. `apps[].url` is already a full address. See `examples/frame/` for every option.
 
 ```tsx
 import '@archwayai/ui/styles.css'
 import '@archwayai/ui/shell.css'
-import { AppFrame, type AppFrameProps } from '@archwayai/ui/frame'
+import { AppFrame, type AppFrameProps, type FrameLinks } from '@archwayai/ui/frame'
 
 type Frame = Pick<AppFrameProps, 'org' | 'apps' | 'stores' | 'attention' | 'links'>
+
+/* The address your app already uses to sign in, with no slash at the end. */
+const CONSOLE = 'https://console.example.com'
+
+function inConsole(links: FrameLinks): FrameLinks {
+  const join = (path: string) => `${CONSOLE}${path}`
+  return {
+    home: join(links.home),
+    stores: join(links.stores),
+    people: links.people === null ? null : join(links.people),
+    attention: join(links.attention),
+    orgSettings: links.orgSettings === null ? null : join(links.orgSettings),
+    mySettings: join(links.mySettings),
+  }
+}
 
 export function Inbox({ frame }: { frame: Frame }) {
   return (
     <AppFrame
       {...frame}
+      links={inConsole(frame.links)}
       appSlug="helpdesk"
       title="Inbox"
       nav={{
