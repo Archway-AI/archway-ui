@@ -22,6 +22,7 @@ import {
   isCurrent,
   isSafeNavigationHref,
   isWithin,
+  safeShellHref,
   type ShellNavChild,
   type ShellNavGroup,
   type ShellNavItem,
@@ -64,14 +65,6 @@ export interface ArchwayAppShellProps {
   readonly mode?: ArchwayMode
   readonly className?: string
   readonly children: ReactNode
-}
-
-const SAFE_FRAGMENT_HREF_RE = /^#[A-Za-z0-9._:/?&=%~+-]{0,2047}$/
-
-function safeShellHref(href: string): string {
-  if (typeof href !== 'string') return '#'
-  if (isSafeNavigationHref(href) || SAFE_FRAGMENT_HREF_RE.test(href)) return href
-  return '#'
 }
 
 function DefaultAnchor({ href, ...rest }: ArchwayShellLinkProps) {

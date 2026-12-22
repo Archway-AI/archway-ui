@@ -1,9 +1,22 @@
 'use client'
 
-import type { CSSProperties, ReactNode } from 'react'
+import { Dialog, DropdownMenu } from 'radix-ui'
+import {
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type FormEvent,
+  type MouseEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react'
 import { ArchwayMark } from './brand.js'
 import { SHOPIFY_BRAND_ICON } from './connect-icons.js'
-import { initialsOf } from './helpers.js'
+import { initialsOf, safeShellHref } from './helpers.js'
+import type { ArchwayShellLink, ArchwayShellLinkProps } from './shell.js'
+import type { ArchwayMode } from './tokens.js'
 
 export type AppSlug =
   | 'commerce'
@@ -20,6 +33,7 @@ export type AppSlug =
 /* 16 by 16 line icons, drawn with the current color. */
 const GLYPHS = {
   arrow: <path d="M4.5 11.5l7-7M5.5 4.5h6v6" />,
+  building: <path d="M3.5 13.5v-11h6v11M9.5 6.5h3v7M2 13.5h12M5.5 5h2M5.5 7.5h2M5.5 10h2" />,
   bag: <path d="M3.5 5.5h9l-.6 8h-7.8zM5.8 7V4.7a2.2 2.2 0 0 1 4.4 0V7" />,
   chart: <path d="M3.5 13V9M8 13V3.5M12.5 13V6.5" />,
   check: <path d="M3 8.5l3.2 3.2L13 4.8" />,
@@ -51,7 +65,16 @@ const GLYPHS = {
 
 export type FrameIconName = keyof typeof GLYPHS
 
-function Glyph({ name }: { readonly name: FrameIconName }) {
+/* Controls the frame draws for itself. Apps cannot name these. */
+const CONTROL_GLYPHS = {
+  'chevron-down': <path d="M4.5 6.5L8 10l3.5-3.5" />,
+  'chevron-left': <path d="M9.8 3.5L5.3 8l4.5 4.5" />,
+  close: <path d="M4 4l8 8M12 4l-8 8" />,
+  search: <path d="M7 2.8a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4zM10.2 10.2L13.5 13.5" />,
+  send: <path d="M8 13V3.5M4 7.5l4-4 4 4" />,
+} satisfies Record<string, ReactNode>
+
+function Glyph({ name }: { readonly name: FrameIconName | keyof typeof CONTROL_GLYPHS }) {
   return (
     <svg
       className="aui-frame-glyph"
@@ -64,7 +87,7 @@ function Glyph({ name }: { readonly name: FrameIconName }) {
       aria-hidden="true"
       focusable="false"
     >
-      {GLYPHS[name]}
+      {{ ...GLYPHS, ...CONTROL_GLYPHS }[name]}
     </svg>
   )
 }
@@ -160,5 +183,1028 @@ export function StoreIcon(props: StoreIconProps) {
     >
       {storeGlyph(props)}
     </span>
+  )
+}
+
+export interface FrameOrg {
+  readonly id: string
+  readonly name: string
+  readonly role: string
+}
+
+export type FrameAppGroup = 'sell' | 'engage' | 'data' | 'run'
+
+export interface FrameApp {
+  readonly slug: AppSlug | (string & Record<never, never>)
+  readonly name: string
+  readonly url: string
+  readonly group: FrameAppGroup
+  /** Stores where this app is on. */
+  readonly storeIds: readonly string[]
+}
+
+export interface FrameStore {
+  readonly id: string
+  readonly name: string
+  readonly host: 'archway' | 'shopify'
+}
+
+export interface FrameAttention {
+  readonly total: number
+  readonly byApp: Readonly<Partial<Record<string, number>>>
+}
+
+export interface FrameLinks {
+  readonly home: string
+  readonly stores: string
+  readonly attention: string
+  /** null unless the person is an owner or admin. */
+  readonly orgSettings: string | null
+  readonly mySettings: string
+}
+
+export interface FrameNavItem {
+  readonly id: string
+  readonly label: string
+  readonly href: string
+  readonly icon?: FrameIconName
+  readonly count?: number
+}
+
+export interface FrameNavGroup {
+  readonly label?: string
+  readonly items: readonly FrameNavItem[]
+}
+
+export interface FrameBackLink {
+  readonly label: string
+  readonly href: string
+  readonly count?: number
+}
+
+export type FrameAction =
+  | { readonly label: string; readonly href: string; readonly onSelect?: never }
+  | { readonly label: string; readonly onSelect: () => void; readonly href?: never }
+
+/** The left column: the app's menu, or the list beside a detail page. */
+export type FrameNav =
+  | {
+      readonly kind: 'menu'
+      readonly currentId?: string
+      readonly groups: readonly FrameNavGroup[]
+      readonly settings?: FrameNavItem
+    }
+  | {
+      readonly kind: 'list'
+      readonly back: FrameBackLink
+      readonly search?: FrameAction
+      readonly children: ReactNode
+    }
+
+export type StoreChoice =
+  | { readonly kind: 'store'; readonly id: string }
+  | { readonly kind: 'all' }
+  | { readonly kind: 'none' }
+
+export interface StoreMenuEntry {
+  readonly label?: string
+  readonly detail?: string
+}
+
+export type FrameStoreControl =
+  | {
+      readonly kind: 'menu'
+      readonly chosen: StoreChoice
+      readonly onChoose: (choice: StoreChoice) => void
+      /** Offer every store at once. Leave out when the app cannot show them together. */
+      readonly all?: StoreMenuEntry
+      /** Offer work that belongs to no store. */
+      readonly none?: StoreMenuEntry
+    }
+  | { readonly kind: 'fixed'; readonly storeId: string }
+
+export interface FrameActions {
+  readonly primary?: FrameAction
+  readonly secondary?: readonly FrameAction[]
+}
+
+export type FrameAssistant = {
+  readonly name: string
+  /** What the assistant is looking at. */
+  readonly context?: string
+  readonly content?: ReactNode
+  readonly ask?: { readonly placeholder: string; readonly onAsk: (question: string) => void }
+} & (
+  | { readonly open: boolean; readonly onOpenChange: (open: boolean) => void }
+  | { readonly open?: never; readonly onOpenChange?: (open: boolean) => void }
+)
+
+export interface AppFrameProps {
+  /** The app being shown. null is the organization's Home. */
+  readonly appSlug: string | null
+  readonly org: FrameOrg
+  readonly otherOrgs?: readonly FrameOrg[]
+  readonly onSwitchOrg?: (orgId: string) => void
+  readonly apps: readonly FrameApp[]
+  readonly stores: readonly FrameStore[]
+  readonly attention: FrameAttention
+  readonly links: FrameLinks
+  readonly nav: FrameNav
+  readonly title: string
+  /** A link back shown in the title bar, before the title. */
+  readonly back?: FrameBackLink
+  readonly store?: FrameStoreControl
+  readonly actions?: FrameActions
+  readonly assistant?: FrameAssistant
+  /** An entry in the phone tab bar. The frame shows the count it is given. */
+  readonly approvals?: { readonly href: string; readonly count?: number }
+  /** Shown as initials beside the title on phones. */
+  readonly person?: { readonly name: string }
+  /** What is open on the first render. */
+  readonly defaultOpen?: 'apps' | 'store' | 'assistant'
+  readonly LinkComponent?: ArchwayShellLink
+  /** Leave out to follow the mode set on the document. */
+  readonly mode?: ArchwayMode
+  readonly mainId?: string
+  readonly children: ReactNode
+}
+
+const APP_GROUPS: readonly (readonly [FrameAppGroup, string])[] = [
+  ['sell', 'Sell'],
+  ['engage', 'Engage'],
+  ['data', 'Data'],
+  ['run', 'Run'],
+]
+
+function DefaultAnchor({ href, ...rest }: ArchwayShellLinkProps) {
+  return <a href={safeShellHref(href)} {...rest} />
+}
+
+function themeAttrs(mode: ArchwayMode | undefined) {
+  return mode ? { 'data-ds-theme': 'archway', 'data-ds-mode': mode } : {}
+}
+
+function Count({ value }: { readonly value: number | undefined }) {
+  return value ? <span className="aui-frame-count">{value}</span> : null
+}
+
+function ActionControl({
+  action,
+  className,
+  Link,
+  children = action.label,
+  label,
+}: {
+  readonly action: FrameAction
+  readonly className: string
+  readonly Link: ArchwayShellLink
+  readonly children?: ReactNode
+  readonly label?: string
+}) {
+  return action.href !== undefined ? (
+    <Link href={safeShellHref(action.href)} className={className} aria-label={label}>
+      {children}
+    </Link>
+  ) : (
+    <button type="button" className={className} aria-label={label} onClick={action.onSelect}>
+      {children}
+    </button>
+  )
+}
+
+/* The Archway panel: which organization and app. It never picks a store. */
+function ArchwayMenu({
+  frame,
+  trigger,
+  defaultOpen,
+}: {
+  readonly frame: AppFrameProps
+  readonly trigger: ReactNode
+  readonly defaultOpen?: boolean
+}) {
+  const { appSlug, org, otherOrgs = [], onSwitchOrg, apps, stores, attention, links } = frame
+  const Link = frame.LinkComponent ?? DefaultAnchor
+  return (
+    <DropdownMenu.Root defaultOpen={defaultOpen}>
+      <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
+      <DropdownMenu.Content
+        className="aui-frame-menu aui-frame-panel"
+        align="start"
+        sideOffset={6}
+        collisionPadding={8}
+      >
+        <div className="aui-frame-panel__head">
+          <span aria-hidden="true">Apps</span>
+          <DropdownMenu.Item className="aui-frame-panel__close" aria-label="Close">
+            <Glyph name="close" />
+          </DropdownMenu.Item>
+        </div>
+        <div className="aui-frame-panel__org">
+          <StoreIcon kind="organization" name={org.name} size="lg" />
+          <span className="aui-frame-menu__text">
+            <span className="aui-frame-menu__label aui-frame-panel__name" title={org.name}>
+              {org.name}
+            </span>
+            <span className="aui-frame-menu__detail aui-frame-panel__role">{org.role}</span>
+          </span>
+          {onSwitchOrg && otherOrgs.length > 0 ? (
+            <DropdownMenu.Sub>
+              <DropdownMenu.SubTrigger className="aui-frame-panel__switch">
+                Switch
+              </DropdownMenu.SubTrigger>
+              <DropdownMenu.Portal>
+                <DropdownMenu.SubContent
+                  className="aui-frame-menu"
+                  collisionPadding={8}
+                  data-ds-surface="app"
+                  {...themeAttrs(frame.mode)}
+                >
+                  {otherOrgs.map((other) => (
+                    <DropdownMenu.Item
+                      key={other.id}
+                      className="aui-frame-menu__row"
+                      onSelect={() => onSwitchOrg(other.id)}
+                    >
+                      <StoreIcon kind="organization" name={other.name} size="md" />
+                      <span className="aui-frame-menu__text">
+                        <span className="aui-frame-menu__label" title={other.name}>
+                          {other.name}
+                        </span>
+                        <span className="aui-frame-menu__detail aui-frame-panel__role">
+                          {other.role}
+                        </span>
+                      </span>
+                    </DropdownMenu.Item>
+                  ))}
+                </DropdownMenu.SubContent>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Sub>
+          ) : null}
+        </div>
+        <DropdownMenu.Item asChild>
+          <Link
+            href={safeShellHref(links.attention)}
+            className="aui-frame-menu__row aui-frame-panel__attention"
+          >
+            <Glyph name="warning" />
+            <span className="aui-frame-menu__label">Attention</span>
+            <Count value={attention.total} />
+          </Link>
+        </DropdownMenu.Item>
+        <div className="aui-frame-panel__apps">
+          {APP_GROUPS.map(([group, heading]) => {
+            const members = apps.filter((app) => app.group === group)
+            if (members.length === 0) return null
+            return (
+              <DropdownMenu.Group
+                key={group}
+                className="aui-frame-panel__group"
+                aria-label={heading}
+              >
+                <DropdownMenu.Label className="aui-frame-panel__label">
+                  {heading}
+                </DropdownMenu.Label>
+                {members.map((app) => {
+                  const waiting = attention.byApp[app.slug]
+                  return (
+                    <DropdownMenu.Item key={app.slug} asChild>
+                      <Link
+                        href={safeShellHref(app.url)}
+                        className="aui-frame-menu__row aui-frame-panel__app"
+                        aria-current={app.slug === appSlug ? 'true' : undefined}
+                      >
+                        <AppIcon slug={app.slug} />
+                        <span className="aui-frame-menu__label" title={app.name}>
+                          {app.name}
+                        </span>
+                        {app.storeIds.length > 0 ? (
+                          <span className="aui-frame-panel__stores">
+                            {app.storeIds.length === 1
+                              ? '1 store'
+                              : `${app.storeIds.length} stores`}
+                          </span>
+                        ) : null}
+                        {waiting ? (
+                          <span className="aui-frame-count">
+                            {waiting}
+                            <span className="aui-frame-sr"> need attention</span>
+                          </span>
+                        ) : null}
+                      </Link>
+                    </DropdownMenu.Item>
+                  )
+                })}
+              </DropdownMenu.Group>
+            )
+          })}
+        </div>
+        <DropdownMenu.Separator className="aui-frame-menu__sep" />
+        <div className="aui-frame-panel__links">
+          <DropdownMenu.Item asChild>
+            <Link
+              href={safeShellHref(links.home)}
+              className="aui-frame-menu__row"
+              aria-current={appSlug === null ? 'page' : undefined}
+            >
+              <Glyph name="home" />
+              <span className="aui-frame-menu__label">Home</span>
+            </Link>
+          </DropdownMenu.Item>
+          <DropdownMenu.Item asChild>
+            <Link href={safeShellHref(links.stores)} className="aui-frame-menu__row">
+              <Glyph name="store" />
+              <span className="aui-frame-menu__label">Stores</span>
+              <span className="aui-frame-panel__total">{stores.length}</span>
+            </Link>
+          </DropdownMenu.Item>
+          {links.orgSettings !== null ? (
+            <DropdownMenu.Item asChild>
+              <Link href={safeShellHref(links.orgSettings)} className="aui-frame-menu__row">
+                <Glyph name="building" />
+                <span className="aui-frame-menu__label" title={`${org.name} settings`}>
+                  {org.name} settings
+                </span>
+              </Link>
+            </DropdownMenu.Item>
+          ) : null}
+          <DropdownMenu.Item asChild>
+            <Link href={safeShellHref(links.mySettings)} className="aui-frame-menu__row">
+              <Glyph name="people" />
+              <span className="aui-frame-menu__label">My settings</span>
+            </Link>
+          </DropdownMenu.Item>
+        </div>
+      </DropdownMenu.Content>
+    </DropdownMenu.Root>
+  )
+}
+
+type StoreMenu = Extract<FrameStoreControl, { kind: 'menu' }>
+
+interface StoreOption {
+  readonly key: string
+  readonly choice: StoreChoice
+  readonly label: string
+  readonly detail?: string
+  readonly icon: StoreIconProps
+  readonly off: boolean
+}
+
+function choiceKey(choice: StoreChoice): string {
+  return choice.kind === 'store' ? `store:${choice.id}` : choice.kind
+}
+
+/* All stores, without a store, then stores. */
+function storeOptions(menu: StoreMenu, frame: AppFrameProps): readonly StoreOption[] {
+  const app = frame.apps.find((candidate) => candidate.slug === frame.appSlug)
+  const isOn = (storeId: string) => app === undefined || app.storeIds.includes(storeId)
+  const options: StoreOption[] = []
+  if (menu.all) {
+    options.push({
+      key: 'all',
+      choice: { kind: 'all' },
+      label: menu.all.label ?? 'All stores',
+      detail: menu.all.detail ?? `${frame.stores.filter((store) => isOn(store.id)).length} on`,
+      icon: { kind: 'all' },
+      off: false,
+    })
+  }
+  if (menu.none) {
+    options.push({
+      key: 'none',
+      choice: { kind: 'none' },
+      label: menu.none.label ?? 'Without a store',
+      detail: menu.none.detail,
+      icon: { kind: 'organization', name: frame.org.name },
+      off: false,
+    })
+  }
+  for (const store of frame.stores) {
+    options.push({
+      key: `store:${store.id}`,
+      choice: { kind: 'store', id: store.id },
+      label: store.name,
+      detail: store.host === 'shopify' ? 'Shopify' : 'Commerce',
+      icon: { kind: store.host },
+      off: !isOn(store.id),
+    })
+  }
+  return options
+}
+
+function StoreOptions({
+  menu,
+  options,
+}: {
+  readonly menu: StoreMenu
+  readonly options: readonly StoreOption[]
+}) {
+  return (
+    <DropdownMenu.RadioGroup
+      value={choiceKey(menu.chosen)}
+      onValueChange={(key) => {
+        const picked = options.find((option) => option.key === key)
+        if (picked) menu.onChoose(picked.choice)
+      }}
+    >
+      {options.map((option) => (
+        <DropdownMenu.RadioItem
+          key={option.key}
+          value={option.key}
+          disabled={option.off}
+          className="aui-frame-menu__row aui-frame-menu__store"
+        >
+          <span className="aui-frame-menu__check">
+            <DropdownMenu.ItemIndicator>
+              <Glyph name="check" />
+            </DropdownMenu.ItemIndicator>
+          </span>
+          <StoreIcon {...option.icon} size="md" />
+          <span className="aui-frame-menu__text">
+            <span className="aui-frame-menu__label" title={option.label}>
+              {option.label}
+            </span>
+            {option.detail ? <span className="aui-frame-menu__detail">{option.detail}</span> : null}
+          </span>
+          {option.off ? <span className="aui-frame-menu__off">Off</span> : null}
+        </DropdownMenu.RadioItem>
+      ))}
+    </DropdownMenu.RadioGroup>
+  )
+}
+
+function StoreSwitch({
+  menu,
+  options,
+  chosen,
+  defaultOpen,
+}: {
+  readonly menu: StoreMenu
+  readonly options: readonly StoreOption[]
+  readonly chosen: StoreOption | undefined
+  readonly defaultOpen: boolean
+}) {
+  if (options.length === 0) return <span className="aui-frame__store-label">No stores</span>
+  const label = chosen?.label ?? 'Choose a store'
+  return (
+    <DropdownMenu.Root defaultOpen={defaultOpen}>
+      <DropdownMenu.Trigger asChild>
+        <button type="button" className="aui-frame__store">
+          <span className="aui-frame__store-word">Store</span>
+          {chosen ? <StoreIcon {...chosen.icon} /> : null}
+          <span className="aui-frame__store-name" title={label}>
+            {label}
+          </span>
+          <Glyph name="chevron-down" />
+        </button>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Content
+        className="aui-frame-menu aui-frame-stores"
+        align="start"
+        sideOffset={6}
+        collisionPadding={8}
+      >
+        <StoreOptions menu={menu} options={options} />
+      </DropdownMenu.Content>
+    </DropdownMenu.Root>
+  )
+}
+
+function NavLink({
+  item,
+  current,
+  Link,
+  className,
+}: {
+  readonly item: FrameNavItem
+  readonly current: boolean
+  readonly Link: ArchwayShellLink
+  readonly className: string
+}) {
+  return (
+    <Link
+      href={safeShellHref(item.href)}
+      className={className}
+      aria-current={current ? 'page' : undefined}
+    >
+      {item.icon ? <Glyph name={item.icon} /> : null}
+      <span className="aui-frame-menu__label" title={item.label}>
+        {item.label}
+      </span>
+      <Count value={item.count} />
+    </Link>
+  )
+}
+
+type MenuNav = Extract<FrameNav, { kind: 'menu' }>
+
+function ColumnMenu({
+  nav,
+  label,
+  Link,
+}: {
+  readonly nav: MenuNav
+  readonly label: string
+  readonly Link: ArchwayShellLink
+}) {
+  const id = useId()
+  const link = (item: FrameNavItem, className: string) => (
+    <NavLink item={item} current={item.id === nav.currentId} Link={Link} className={className} />
+  )
+  return (
+    <nav aria-label={label} className="aui-frame__menu">
+      {nav.groups.map((group, index) => (
+        <div
+          key={group.label ?? index}
+          className="aui-frame__group"
+          role={group.label ? 'group' : undefined}
+          aria-labelledby={group.label ? `${id}-${index}` : undefined}
+        >
+          {group.label ? (
+            <p id={`${id}-${index}`} className="aui-frame__group-label">
+              {group.label}
+            </p>
+          ) : null}
+          <ul className="aui-frame__items">
+            {group.items.map((item) => (
+              <li key={item.id}>{link(item, 'aui-frame__item')}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      {nav.settings
+        ? link({ icon: 'gear', ...nav.settings }, 'aui-frame__item aui-frame__settings')
+        : null}
+    </nav>
+  )
+}
+
+/* On a phone the column is gone, so the title opens the app's menu and its store choices. */
+function TitleMenu({
+  nav,
+  menu,
+  options,
+  title,
+  describedBy,
+  Link,
+}: {
+  readonly nav: MenuNav
+  readonly menu: StoreMenu | undefined
+  readonly options: readonly StoreOption[]
+  readonly title: string
+  readonly describedBy: string
+  readonly Link: ArchwayShellLink
+}) {
+  const link = (item: FrameNavItem) => (
+    <DropdownMenu.Item key={item.id} asChild>
+      <NavLink
+        item={item}
+        current={item.id === nav.currentId}
+        Link={Link}
+        className="aui-frame-menu__row"
+      />
+    </DropdownMenu.Item>
+  )
+  return (
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger asChild>
+        <button
+          type="button"
+          className="aui-frame__title-menu"
+          aria-label={`${title} menu`}
+          aria-describedby={describedBy}
+        >
+          <Glyph name="chevron-down" />
+        </button>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Content
+        className="aui-frame-menu aui-frame-title-menu"
+        align="start"
+        sideOffset={6}
+        collisionPadding={{ top: 8, right: 8, bottom: 80, left: 8 }}
+      >
+        {nav.groups.map((group, index) => (
+          <DropdownMenu.Group key={group.label ?? index} aria-label={group.label}>
+            {group.label ? (
+              <DropdownMenu.Label className="aui-frame-menu__heading">
+                {group.label}
+              </DropdownMenu.Label>
+            ) : null}
+            {group.items.map(link)}
+          </DropdownMenu.Group>
+        ))}
+        {nav.settings ? link({ icon: 'gear', ...nav.settings }) : null}
+        {menu && options.length > 0 ? (
+          <>
+            <DropdownMenu.Separator className="aui-frame-menu__sep" />
+            <DropdownMenu.Label className="aui-frame-menu__heading">Store</DropdownMenu.Label>
+            <StoreOptions menu={menu} options={options} />
+          </>
+        ) : null}
+      </DropdownMenu.Content>
+    </DropdownMenu.Root>
+  )
+}
+
+const PHONE_QUERY = 'not all and (min-width: 48rem)'
+
+function subscribePhone(onChange: () => void) {
+  const query = window.matchMedia(PHONE_QUERY)
+  query.addEventListener('change', onChange)
+  return () => query.removeEventListener('change', onChange)
+}
+
+const readPhone = () => window.matchMedia(PHONE_QUERY).matches
+const subscribeNothing = () => () => {}
+
+/* Decided when the panel opens. Changing it while open would remount the app's content. */
+function useModalWhileOpen(open: boolean): boolean {
+  const phone = useSyncExternalStore(subscribePhone, readPhone, () => false)
+  const hydrated = useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false
+  )
+  const [modal, setModal] = useState<boolean | null>(null)
+  if (!open && modal !== null) setModal(null)
+  if (open && modal === null && hydrated) setModal(phone)
+  return modal ?? false
+}
+
+function AgentMark({ name, size }: { readonly name: string; readonly size?: 'lg' }) {
+  return (
+    <span className="aui-frame-agent" data-size={size} aria-hidden="true">
+      {initialsOf(name).slice(0, 1)}
+    </span>
+  )
+}
+
+function AssistantPanel({
+  id,
+  assistant,
+  open,
+  onOpenChange,
+  openerRef,
+  fallbackRef,
+}: {
+  readonly id: string
+  readonly assistant: FrameAssistant
+  readonly open: boolean
+  readonly onOpenChange: (open: boolean) => void
+  readonly openerRef: RefObject<Element | null>
+  readonly fallbackRef: RefObject<HTMLButtonElement | null>
+}) {
+  const modal = useModalWhileOpen(open)
+  const panel = useRef<HTMLDivElement>(null)
+  const ask = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const form = event.currentTarget
+    const question = new FormData(form).get('question')
+    if (typeof question !== 'string' || !question.trim()) return
+    assistant.ask?.onAsk(question.trim())
+    form.reset()
+  }
+  return (
+    <div id={id} className="aui-frame__assistant">
+      <Dialog.Root open={open} onOpenChange={onOpenChange} modal={modal}>
+        <Dialog.Overlay className="aui-frame__scrim" />
+        <Dialog.Content
+          ref={panel}
+          className="aui-frame__sheet"
+          aria-modal={modal || undefined}
+          {...(assistant.context ? {} : { 'aria-describedby': undefined })}
+          onOpenAutoFocus={() => {
+            openerRef.current ??= document.activeElement
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            const from = openerRef.current
+            openerRef.current = null
+            /* Leave focus alone when the person has already moved it elsewhere. */
+            if (document.activeElement && document.activeElement !== document.body) return
+            if (from instanceof HTMLElement && from !== document.body) from.focus()
+            else fallbackRef.current?.focus()
+          }}
+          onInteractOutside={(event) => {
+            if (!modal) event.preventDefault()
+          }}
+          onEscapeKeyDown={(event) => {
+            const target = event.target as Element
+            const ours =
+              panel.current?.contains(target) || target.getAttribute('aria-controls') === id
+            if (!modal && !ours) event.preventDefault()
+          }}
+        >
+          <div className="aui-frame__sheet-head">
+            <AgentMark name={assistant.name} size="lg" />
+            <div className="aui-frame__sheet-who">
+              <Dialog.Title className="aui-frame__sheet-name">{assistant.name}</Dialog.Title>
+              {assistant.context ? (
+                <Dialog.Description className="aui-frame__sheet-context">
+                  {assistant.context}
+                </Dialog.Description>
+              ) : null}
+            </div>
+            <Dialog.Close className="aui-frame__icon-button" aria-label={`Close ${assistant.name}`}>
+              <Glyph name="close" />
+            </Dialog.Close>
+          </div>
+          <div className="aui-frame__sheet-body">{assistant.content}</div>
+          {assistant.ask ? (
+            <form className="aui-frame__ask" onSubmit={ask}>
+              <input
+                name="question"
+                className="aui-frame__ask-input"
+                aria-label={assistant.ask.placeholder}
+                placeholder={assistant.ask.placeholder}
+                autoComplete="off"
+              />
+              <button type="submit" className="aui-frame__ask-send" aria-label="Send">
+                <Glyph name="send" />
+              </button>
+            </form>
+          ) : null}
+        </Dialog.Content>
+      </Dialog.Root>
+    </div>
+  )
+}
+
+/**
+ * The frame every app shares: where you are, which store, what needs attention, and the
+ * assistant. The page goes in `children`.
+ */
+export function AppFrame(props: AppFrameProps) {
+  const {
+    appSlug,
+    org,
+    apps,
+    stores,
+    links,
+    nav,
+    title,
+    back,
+    store,
+    actions,
+    assistant,
+    approvals,
+    person,
+    defaultOpen,
+    mode,
+    mainId = 'main-content',
+    children,
+  } = props
+  const Link = props.LinkComponent ?? DefaultAnchor
+  const assistantId = useId()
+  const sublineId = useId()
+  const [ownOpen, setOwnOpen] = useState(defaultOpen === 'assistant')
+  const open = assistant !== undefined && (assistant.open ?? ownOpen)
+  const openerRef = useRef<Element | null>(null)
+  const assistantButton = useRef<HTMLButtonElement>(null)
+
+  const setOpen = (next: boolean) => {
+    if (assistant?.open === undefined) setOwnOpen(next)
+    assistant?.onOpenChange?.(next)
+  }
+  const toggle = (event: MouseEvent<HTMLButtonElement>) => {
+    if (!open) openerRef.current = event.currentTarget
+    setOpen(!open)
+  }
+
+  const app = apps.find((candidate) => candidate.slug === appSlug)
+  const appName = appSlug === null ? 'Home' : (app?.name ?? appSlug)
+  const backLink = back ?? (nav.kind === 'list' ? nav.back : undefined)
+  const detail = backLink !== undefined
+
+  const menu = store?.kind === 'menu' ? store : undefined
+  const options = menu ? storeOptions(menu, props) : []
+  const chosen = menu && options.find((option) => option.key === choiceKey(menu.chosen))
+  const fixed =
+    store?.kind === 'fixed' ? stores.find((candidate) => candidate.id === store.storeId) : undefined
+
+  const assistantToggle = (className: string, ref?: RefObject<HTMLButtonElement | null>) =>
+    assistant ? (
+      <button
+        ref={ref}
+        type="button"
+        className={className}
+        aria-expanded={open}
+        aria-controls={assistantId}
+        onClick={toggle}
+      >
+        <AgentMark name={assistant.name} />
+        <span className="aui-frame__assistant-name">{assistant.name}</span>
+      </button>
+    ) : null
+
+  return (
+    <div
+      className="aui-frame"
+      data-nav={nav.kind}
+      data-page={detail ? 'detail' : 'list'}
+      data-place={appSlug === null ? 'home' : 'app'}
+      data-assistant={open ? 'open' : undefined}
+      data-ds-surface="app"
+      {...themeAttrs(mode)}
+    >
+      <a className="aui-frame__skip" href={safeShellHref(`#${mainId}`)}>
+        Skip to main content
+      </a>
+
+      <div className="aui-frame__column">
+        <ArchwayMenu
+          frame={props}
+          defaultOpen={defaultOpen === 'apps'}
+          trigger={
+            <button type="button" className="aui-frame__where">
+              <span className="aui-frame__mark" aria-hidden="true">
+                <ArchwayMark />
+              </span>
+              <span className="aui-frame__where-text">
+                <span className="aui-frame__where-app" title={appName}>
+                  {appName}
+                </span>
+                <span className="aui-frame__where-org" title={org.name}>
+                  {org.name}
+                </span>
+              </span>
+              <Glyph name="chevron-down" />
+            </button>
+          }
+        />
+        {nav.kind === 'menu' ? (
+          <ColumnMenu nav={nav} label={appName} Link={Link} />
+        ) : (
+          <nav aria-label={nav.back.label} className="aui-frame__list">
+            <div className="aui-frame__list-head">
+              <Link href={safeShellHref(nav.back.href)} className="aui-frame__list-back">
+                <Glyph name="chevron-left" />
+                <span>{nav.back.label}</span>
+                <Count value={nav.back.count} />
+              </Link>
+              {nav.search ? (
+                <ActionControl
+                  action={nav.search}
+                  Link={Link}
+                  className="aui-frame__icon-button"
+                  label={nav.search.label}
+                >
+                  <Glyph name="search" />
+                </ActionControl>
+              ) : null}
+            </div>
+            <div className="aui-frame__list-body">{nav.children}</div>
+          </nav>
+        )}
+      </div>
+
+      <header className="aui-frame__bar">
+        {backLink ? (
+          <Link
+            href={safeShellHref(backLink.href)}
+            className="aui-frame__back"
+            data-in-column={back ? undefined : 'true'}
+          >
+            <Glyph name="chevron-left" />
+            <span className="aui-frame__back-label">{backLink.label}</span>
+          </Link>
+        ) : appSlug === null ? (
+          <ArchwayMenu
+            frame={props}
+            trigger={
+              <button type="button" className="aui-frame__home-org">
+                <StoreIcon kind="organization" name={org.name} size="lg" />
+                <span className="aui-frame-menu__label" title={org.name}>
+                  {org.name}
+                </span>
+                <Glyph name="chevron-down" />
+              </button>
+            }
+          />
+        ) : (
+          <span className="aui-frame__lead">
+            <AppIcon slug={appSlug} size="lg" />
+          </span>
+        )}
+
+        <div className="aui-frame__heading">
+          <h1 className="aui-frame__title" title={title}>
+            {title}
+          </h1>
+          {menu ? (
+            <StoreSwitch
+              menu={menu}
+              options={options}
+              chosen={chosen}
+              defaultOpen={defaultOpen === 'store'}
+            />
+          ) : null}
+          {fixed ? (
+            <span className="aui-frame__store-label">
+              <StoreIcon kind={fixed.host} />
+              <span className="aui-frame__store-name" title={fixed.name}>
+                {fixed.name}
+              </span>
+            </span>
+          ) : null}
+          {!detail && appSlug !== null && nav.kind === 'menu' ? (
+            <>
+              <TitleMenu
+                nav={nav}
+                menu={menu}
+                options={options}
+                title={title}
+                describedBy={sublineId}
+                Link={Link}
+              />
+              <p id={sublineId} className="aui-frame__subline">
+                {chosen ? `${appName}, ${chosen.label}` : appName}
+              </p>
+            </>
+          ) : null}
+        </div>
+
+        {actions?.primary || actions?.secondary?.length ? (
+          <div className="aui-frame__actions">
+            {actions.secondary?.map((action) => (
+              <ActionControl
+                key={action.label}
+                action={action}
+                Link={Link}
+                className="aui-frame-button"
+              />
+            ))}
+            {actions.primary ? (
+              <ActionControl
+                action={actions.primary}
+                Link={Link}
+                className="aui-frame-button aui-frame-button--primary"
+              />
+            ) : null}
+          </div>
+        ) : null}
+        {assistantToggle('aui-frame__assistant-button', assistantButton)}
+        {person && !detail ? (
+          <Link
+            href={safeShellHref(links.mySettings)}
+            className="aui-frame__person"
+            aria-label="My settings"
+          >
+            {initialsOf(person.name)}
+          </Link>
+        ) : null}
+      </header>
+
+      <main id={mainId} tabIndex={-1} className="aui-frame__main">
+        {children}
+      </main>
+
+      {assistant ? (
+        <AssistantPanel
+          id={assistantId}
+          assistant={assistant}
+          open={open}
+          onOpenChange={setOpen}
+          openerRef={openerRef}
+          fallbackRef={assistantButton}
+        />
+      ) : null}
+
+      {detail ? null : (
+        <nav aria-label="Archway" className="aui-frame__tabs">
+          <Link
+            href={safeShellHref(links.home)}
+            className="aui-frame__tab"
+            aria-current={appSlug === null ? 'page' : undefined}
+          >
+            <Glyph name="home" />
+            <span>Home</span>
+          </Link>
+          {approvals ? (
+            <Link href={safeShellHref(approvals.href)} className="aui-frame__tab">
+              <span className="aui-frame__tab-icon">
+                <Glyph name="check" />
+                <Count value={approvals.count} />
+              </span>
+              <span>Approvals</span>
+            </Link>
+          ) : null}
+          <ArchwayMenu
+            frame={props}
+            trigger={
+              <button
+                type="button"
+                className="aui-frame__tab"
+                data-active={appSlug === null ? undefined : 'true'}
+              >
+                <Glyph name="grid" />
+                <span>Apps</span>
+              </button>
+            }
+          />
+          {assistantToggle('aui-frame__tab aui-frame__tab-assistant')}
+        </nav>
+      )}
+    </div>
   )
 }
