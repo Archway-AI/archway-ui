@@ -1298,23 +1298,23 @@ interface AttentionBase {
   readonly app: string
   readonly storeId: string | null
   readonly title: string
-  readonly detail?: string
+  readonly detail?: string | undefined
   /** ISO time this started waiting. */
   readonly since: string
   /** A path inside the app's own studio, such as `/tickets/1`. It is appended to the app's url. */
   readonly link: string
-  readonly actionLabel?: string
+  readonly actionLabel?: string | undefined
 }
 
 export type AttentionItem = AttentionBase &
   (
     | { readonly kind: 'due'; readonly due: string }
-    | { readonly kind: 'problem'; readonly due?: string }
+    | { readonly kind: 'problem'; readonly due?: string | undefined }
     | {
         readonly kind: 'request'
         readonly actionId: string
         readonly from: AttentionActor
-        readonly due?: string
+        readonly due?: string | undefined
       }
     | { readonly kind: 'suggestion'; readonly actionId: string; readonly from: AttentionActor }
   )
