@@ -681,8 +681,6 @@
 .aui-frame-menu__label,
 .aui-frame__where-app,
 .aui-frame__where-org,
-.aui-frame__title,
-.aui-frame__subline,
 .aui-frame__store-name {
   min-width: 0;
   overflow: hidden;
@@ -907,7 +905,9 @@ a.aui-frame__item[aria-current='page'] {
 }
 
 .aui-frame__title {
+  min-width: 0;
   margin: 0;
+  overflow-wrap: anywhere;
   font-size: 1.125rem;
   font-weight: 600;
   line-height: 1.35;
@@ -1336,10 +1336,25 @@ button.aui-frame__ask-send {
 
   .aui-frame__heading {
     position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, max-content) auto minmax(0, 1fr);
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
     column-gap: 0.25rem;
+  }
+
+  .aui-frame__heading > * {
+    max-width: 100%;
+  }
+
+  /* Room for the title menu button on the same line. */
+  .aui-frame[data-page='list'] .aui-frame__title {
+    max-width: calc(100% - 3rem);
+  }
+
+  .aui-frame[data-page='detail'] .aui-frame__heading {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
   }
 
   .aui-frame[data-page='detail'] .aui-frame__title {
@@ -1356,8 +1371,6 @@ button.aui-frame__ask-send {
 
   .aui-frame__store,
   .aui-frame__store-label {
-    grid-column: 1 / -1;
-    justify-self: start;
     font-size: 0.8125rem;
   }
 
@@ -1366,7 +1379,12 @@ button.aui-frame__ask-send {
   }
 
   .aui-frame__subline {
-    grid-column: 1 / -1;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    flex-basis: 100%;
     margin: 0;
     font-size: 0.8125rem;
     color: var(--ds-muted);
@@ -1809,7 +1827,7 @@ button.aui-frame__ask-send {
   /* Not enough room for a third column: the panel floats and the page stays usable. */
   .aui-frame__assistant {
     position: fixed;
-    top: var(--aui-frame-bar-h);
+    top: var(--aui-frame-bar-now, var(--aui-frame-bar-h));
     right: 0;
     bottom: 0;
     z-index: 45;
@@ -1834,13 +1852,13 @@ button.aui-frame__ask-send {
 
   .aui-frame__assistant {
     position: sticky;
-    top: var(--aui-frame-bar-h);
+    top: var(--aui-frame-bar-now, var(--aui-frame-bar-h));
     z-index: auto;
     grid-column: 3;
     grid-row: 2;
     align-self: start;
     width: auto;
-    height: calc(100dvh - var(--aui-frame-bar-h));
+    height: calc(100dvh - var(--aui-frame-bar-now, var(--aui-frame-bar-h)));
     box-shadow: none;
   }
 }

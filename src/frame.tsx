@@ -2,6 +2,7 @@
 
 import { Dialog, DropdownMenu } from 'radix-ui'
 import {
+  useEffect,
   useId,
   useRef,
   useState,
@@ -938,6 +939,21 @@ function AssistantPanel({
   )
 }
 
+/* The title bar grows when its actions wrap. The assistant panel starts below its real height. */
+function useBarHeight(): RefObject<HTMLElement | null> {
+  const ref = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const bar = ref.current
+    if (!bar) return
+    const observer = new ResizeObserver(() => {
+      bar.parentElement?.style.setProperty('--aui-frame-bar-now', `${bar.offsetHeight}px`)
+    })
+    observer.observe(bar)
+    return () => observer.disconnect()
+  }, [])
+  return ref
+}
+
 /**
  * The frame every app shares: where you are, which store, what needs attention, and the
  * assistant. The page goes in `children`.
@@ -969,6 +985,7 @@ export function AppFrame(props: AppFrameProps) {
   const open = assistant !== undefined && (assistant.open ?? ownOpen)
   const openerRef = useRef<Element | null>(null)
   const assistantButton = useRef<HTMLButtonElement>(null)
+  const barRef = useBarHeight()
 
   const setOpen = (next: boolean) => {
     if (assistant?.open === undefined) setOwnOpen(next)
@@ -989,6 +1006,7 @@ export function AppFrame(props: AppFrameProps) {
   const chosen = menu && options.find((option) => option.key === choiceKey(menu.chosen))
   const fixed =
     store?.kind === 'fixed' ? stores.find((candidate) => candidate.id === store.storeId) : undefined
+  const chosenName = chosen?.label ?? fixed?.name
 
   const assistantToggle = (className: string, ref?: RefObject<HTMLButtonElement | null>) =>
     assistant ? (
@@ -1066,7 +1084,7 @@ export function AppFrame(props: AppFrameProps) {
         )}
       </div>
 
-      <header className="aui-frame__bar">
+      <header ref={barRef} className="aui-frame__bar">
         {backLink ? (
           <Link
             href={safeShellHref(backLink.href)}
@@ -1126,7 +1144,7 @@ export function AppFrame(props: AppFrameProps) {
                 Link={Link}
               />
               <p id={sublineId} className="aui-frame__subline">
-                {chosen ? `${appName}, ${chosen.label}` : appName}
+                {chosenName ? `${appName}, ${chosenName}` : appName}
               </p>
             </>
           ) : null}
