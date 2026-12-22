@@ -668,6 +668,17 @@ test('the store menu lists all, without a store, then stores, and an off store i
   named(tags(page, 'button'), 'Store All stores')
 })
 
+test('the store menu counts no stores for a person who sees none', async () => {
+  const apps = ANSWER.apps.map((app) => ({ ...app, storeIds: [] }))
+  const page = await render({
+    defaultOpen: 'store',
+    ...answered({ stores: [], apps }),
+    store: STORE_MENU,
+  })
+
+  assert.deepEqual(role(page, 'menuitemradio').map(name), ['All stores', 'Without a store'])
+})
+
 test('a store menu with nothing to offer says there are no stores', async () => {
   const page = await render({
     ...answered({ stores: [] }),
