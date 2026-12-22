@@ -1255,7 +1255,7 @@ interface AttentionBase {
   readonly detail?: string
   /** ISO time this started waiting. */
   readonly since: string
-  /** A path inside the app's own studio, such as `/tickets/1`. */
+  /** A path inside the app's own studio, such as `/tickets/1`. It is appended to the app's url. */
   readonly link: string
   readonly actionLabel?: string
 }
@@ -1314,10 +1314,20 @@ function dueNote(item: AttentionItem, now: string) {
   }
 }
 
+/* Stands in for the origin of a root-relative app address. */
+const ANY_ORIGIN = 'https://app.invalid'
+
+/* The link is appended to the app's address, which may have a path of its own. */
 function itemHref(link: string, app: FrameApp | undefined): string {
-  if (!app || !link.startsWith('/')) return '#'
+  if (!app || !link.startsWith('/') || /[?#]/.test(app.url)) return '#'
   if (!isSafeNavigationHref(link) || !isSafeNavigationHref(app.url)) return '#'
-  return app.url.startsWith('/') ? link : safeShellHref(new URL(link, app.url).href)
+  const base = app.url.replace(/\/+$/, '')
+  const href = `${base}${link}`
+  /* Resolved as a browser would, so dot segments cannot climb out of the address. */
+  const root = new URL(`${base}/`, ANY_ORIGIN)
+  const target = new URL(href, ANY_ORIGIN)
+  const inside = target.origin === root.origin && target.pathname.startsWith(root.pathname)
+  return inside ? safeShellHref(href) : '#'
 }
 
 interface AttentionView {

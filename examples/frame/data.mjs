@@ -44,7 +44,7 @@ export function sample(options) {
     slug,
     name: slug === 'helpdesk' ? long(name) : name,
     group,
-    url: `/inbox${options.keep}`,
+    url: `/studio/${slug}`,
     storeIds: stores.filter((store) => store.id !== 'kiln').map((store) => store.id),
   }))
   return {

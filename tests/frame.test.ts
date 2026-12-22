@@ -319,12 +319,37 @@ test('AttentionList opens each item inside its app, and unsafe links become #', 
   })
   const links = tags(page, 'a')
 
-  assert.equal(named(links, 'Open ticket').attrs.href, 'https://help.example.com/tickets/1')
+  assert.equal(named(links, 'Open ticket').attrs.href, 'https://help.example.com/studio/tickets/1')
   for (const unsafe of ['Network path', 'Script', 'No app'])
     assert.equal(named(links, unsafe).attrs.href, '#', unsafe)
 
   const title = all(page, (node) => node.attrs.id === links[0]!.attrs['aria-describedby'])[0]!
   assert.equal(name(title), 'Parcel stuck in customs')
+})
+
+test('AttentionList keeps the path of the app address and refuses a link that leaves it', async () => {
+  const href = async (url: string, link: string) => {
+    const page = await list({ apps: [{ ...APPS[1], url }], items: [item({ link })] })
+    return tags(page, 'a')[0]!.attrs.href
+  }
+  const studio = 'https://a.example/studio'
+
+  assert.equal(await href(studio, '/tickets/1'), `${studio}/tickets/1`)
+  assert.equal(await href(`${studio}/`, '/tickets/1?tab=2'), `${studio}/tickets/1?tab=2`)
+  assert.equal(await href('https://a.example', '/tickets/1'), 'https://a.example/tickets/1')
+  assert.equal(await href('/studio', '/tickets/1'), '/studio/tickets/1')
+  assert.equal(await href('/', '/tickets/1'), '/tickets/1')
+
+  for (const link of [
+    '/..',
+    '/../admin',
+    '/../studio-old/tickets/1',
+    '/%2e%2e/admin',
+    '/tickets/.%2E/../admin',
+  ])
+    assert.equal(await href(studio, link), '#', link)
+  for (const url of [`${studio}?mode=dark`, `${studio}#top`])
+    assert.equal(await href(url, '/tickets/1'), '#', url)
 })
 
 test('AttentionList says how long, how soon, which store and from whom', async () => {
