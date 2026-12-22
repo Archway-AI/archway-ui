@@ -213,6 +213,8 @@ export interface FrameStore {
 export interface FrameAttention {
   readonly total: number
   readonly byApp: Readonly<Partial<Record<string, number>>>
+  /** Slugs of apps that could not be read in full, so a number may be too low. */
+  readonly incomplete: readonly string[]
 }
 
 export interface FrameLinks {
@@ -346,8 +348,26 @@ function themeAttrs(mode: ArchwayMode | undefined) {
   return mode ? { 'data-ds-theme': 'archway', 'data-ds-mode': mode } : {}
 }
 
-function Count({ value }: { readonly value: number | undefined }) {
-  return value ? <span className="aui-frame-count">{value}</span> : null
+/* For a number that may be too low. */
+function AtLeast({ value }: { readonly value: number }) {
+  return (
+    <>
+      <span aria-hidden="true">{value}+</span>
+      <span className="aui-frame-sr">at least {value}</span>
+    </>
+  )
+}
+
+function Count({
+  value,
+  atLeast,
+}: {
+  readonly value: number | undefined
+  readonly atLeast?: boolean
+}) {
+  return value ? (
+    <span className="aui-frame-count">{atLeast ? <AtLeast value={value} /> : value}</span>
+  ) : null
 }
 
 function ActionControl({
@@ -450,7 +470,7 @@ function ArchwayMenu({
           >
             <Glyph name="warning" />
             <span className="aui-frame-menu__label">Attention</span>
-            <Count value={attention.total} />
+            <Count value={attention.total} atLeast={attention.incomplete.length > 0} />
           </Link>
         </DropdownMenu.Item>
         <div className="aui-frame-panel__apps">
@@ -468,6 +488,7 @@ function ArchwayMenu({
                 </DropdownMenu.Label>
                 {members.map((app) => {
                   const waiting = attention.byApp[app.slug]
+                  const unread = attention.incomplete.includes(app.slug)
                   return (
                     <DropdownMenu.Item key={app.slug} asChild>
                       <Link
@@ -488,9 +509,11 @@ function ArchwayMenu({
                         ) : null}
                         {waiting ? (
                           <span className="aui-frame-count">
-                            {waiting}
+                            {unread ? <AtLeast value={waiting} /> : waiting}
                             <span className="aui-frame-sr"> need attention</span>
                           </span>
+                        ) : unread ? (
+                          <span className="aui-frame-panel__unread">Not read</span>
                         ) : null}
                       </Link>
                     </DropdownMenu.Item>
@@ -1278,6 +1301,8 @@ export interface AttentionListProps {
   readonly items: readonly AttentionItem[]
   /** How many things need attention. The list shows this number and never counts for itself. */
   readonly total: number
+  /** Slugs of apps that could not be read in full, so the total may be too low. */
+  readonly incomplete: readonly string[]
   readonly apps: readonly FrameApp[]
   readonly stores: readonly FrameStore[]
   /** ISO time to measure waiting and due times against, so server and browser agree. */
@@ -1290,6 +1315,7 @@ export interface AttentionListProps {
 }
 
 const HOUR_MS = 3_600_000
+const APP_NAMES = new Intl.ListFormat('en-GB')
 
 function duration(ms: number): string {
   const minutes = Math.floor(ms / 60_000)
@@ -1442,6 +1468,7 @@ function AttentionIcon({ view: { item, app } }: { readonly view: AttentionView }
 export function AttentionList({
   items,
   total,
+  incomplete,
   apps,
   stores,
   now,
@@ -1462,14 +1489,25 @@ export function AttentionList({
   const counted = views.filter((view) => view.item.kind !== 'suggestion')
   const lead = counted.find((view) => view.item.id === leadId)
   const rows = counted.filter((view) => view !== lead)
+  const unread = incomplete.map((slug) => apps.find((app) => app.slug === slug)?.name ?? slug)
 
   return (
     <section className="aui-attention" aria-labelledby={id}>
       <h2 id={id} className="aui-attention__heading">
         {heading}
-        {total > 0 ? <span className="aui-attention__total"> {total}</span> : null}
+        {total > 0 ? (
+          <span className="aui-attention__total">
+            {' '}
+            {unread.length > 0 ? <AtLeast value={total} /> : total}
+          </span>
+        ) : null}
       </h2>
-      {items.length === 0 ? (
+      {unread.length > 0 ? (
+        <p className="aui-attention__unread">
+          {APP_NAMES.format(unread)} could not be read in full. There may be more.
+        </p>
+      ) : null}
+      {items.length === 0 && unread.length === 0 ? (
         <p className="aui-attention__empty">Nothing needs your attention.</p>
       ) : null}
       {lead ? (

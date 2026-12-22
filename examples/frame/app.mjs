@@ -13,6 +13,7 @@ export function readOptions(url) {
     long: query.get('names') === 'long',
     elevenApps: query.get('apps') === '11',
     quiet: query.get('attention') === '0',
+    incomplete: query.get('incomplete') === '1',
     open: query.get('open') ?? undefined,
     keep: kept.size ? `?${kept}` : '',
   }
@@ -169,7 +170,14 @@ const PAGES = {
       groups: [
         {
           items: [
-            item('attention', 'Attention', 'warning', to('/home'), data.attention.total),
+            item(
+              'attention',
+              'Attention',
+              'warning',
+              to('/home'),
+              /* A menu count is a plain number, so none is shown when it may be too low. */
+              data.attention.incomplete.length ? undefined : data.attention.total
+            ),
             item('approvals', 'Approvals', 'check', '#approvals', data.attention.total && 4),
             item('stores', 'Stores', 'store', '#stores'),
             item('people', 'People', 'people', '#people'),
@@ -184,6 +192,7 @@ const PAGES = {
       h(AttentionList, {
         items: options.quiet ? [] : ATTENTION,
         total: data.attention.total,
+        incomplete: data.attention.incomplete,
         apps: data.apps,
         stores: data.stores,
         now: NOW,

@@ -1274,6 +1274,12 @@ button.aui-frame__ask-send {
   color: var(--ds-muted);
 }
 
+.aui-frame-panel__unread {
+  flex-shrink: 0;
+  font-size: 0.8125rem;
+  color: var(--ds-muted);
+}
+
 @media not all and (min-width: 48rem) {
   /* The column is gone. An open panel stays, so a resize never hides an open menu. */
   .aui-frame__column {
@@ -1929,6 +1935,13 @@ button.aui-frame__ask-send {
 
 .aui-attention__empty {
   margin: 0;
+  color: var(--ds-muted);
+}
+
+/* Sits close under the heading it qualifies. */
+.aui-attention__unread {
+  margin: -0.625rem 0 0;
+  font-size: 0.8125rem;
   color: var(--ds-muted);
 }
 

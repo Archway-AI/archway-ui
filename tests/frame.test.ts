@@ -59,6 +59,11 @@ function text(node: Node): string {
 }
 
 const name = (node: Node) => (node.attrs['aria-label'] ?? text(node)).replace(/\s+/g, ' ').trim()
+/* What is drawn but not read out, where a screen reader gets other words. */
+const drawn = (node: Node) =>
+  all(node, (child) => child.attrs['aria-hidden'] === 'true').map((child) =>
+    child.children.join('')
+  )
 const role = (node: Node, value: string) => all(node, (child) => child.attrs.role === value)
 const tags = (node: Node, tag: string) => all(node, (child) => child.tag === tag)
 
@@ -100,7 +105,7 @@ const BASE = {
   org: ORG,
   apps: APPS,
   stores: STORES,
-  attention: { total: 7, byApp: { helpdesk: 2, commerce: 5 } },
+  attention: { total: 7, byApp: { helpdesk: 2, commerce: 5 }, incomplete: [] },
   links: LINKS,
   title: 'Inbox',
   nav: {
@@ -171,8 +176,30 @@ test('the Archway button names the app with no count, and the panel carries the 
   assert.match(name(named(items, /^Commerce/)), /5 need attention$/)
   assert.equal(named(items, /^Help Desk/).attrs['aria-current'], 'true')
 
-  const quiet = await render({ defaultOpen: 'apps', attention: { total: 0, byApp: {} } })
+  const quiet = await render({
+    defaultOpen: 'apps',
+    attention: { total: 0, byApp: {}, incomplete: [] },
+  })
   assert.equal(name(named(role(quiet, 'menuitem'), /^Attention/)), 'Attention')
+})
+
+test('the panel says which counts may be too low', async () => {
+  const attention = {
+    total: 7,
+    byApp: { helpdesk: 2, commerce: 5 },
+    incomplete: ['helpdesk', 'flows'],
+  }
+  const items = role(await render({ defaultOpen: 'apps', attention }), 'menuitem')
+  const total = named(items, /^Attention/)
+
+  assert.equal(name(total), 'Attention at least 7')
+  assert.ok(drawn(total).includes('7+'))
+  assert.match(name(named(items, /^Help Desk/)), /at least 2 need attention$/)
+  assert.ok(drawn(named(items, /^Help Desk/)).includes('2+'))
+  assert.match(name(named(items, /^Automations/)), /Not read$/)
+  assert.match(name(named(items, /^Commerce/)), /5 need attention$/)
+  assert.doesNotMatch(name(named(items, /^Commerce/)), /at least|Not read/)
+  assert.doesNotMatch(name(named(items, /^Connections/)), /Not read/)
 })
 
 test('the panel lists Sell, Engage, Data, Run, then the organization links', async () => {
@@ -273,7 +300,15 @@ async function list(props: Record<string, unknown>): Promise<Node> {
   const List = frame.AttentionList as unknown as (props: Record<string, unknown>) => null
   return parse(
     renderToStaticMarkup(
-      h(List, { items: [], total: 0, apps: HOSTED, stores: STORES, now: NOW, ...props })
+      h(List, {
+        items: [],
+        incomplete: [],
+        total: 0,
+        apps: HOSTED,
+        stores: STORES,
+        now: NOW,
+        ...props,
+      })
     )
   )
 }
@@ -305,6 +340,26 @@ test('AttentionList with nothing waiting has no number', async () => {
 
   assert.equal(name(tags(page, 'h2')[0]!), 'Attention')
   assert.match(text(page), /Nothing needs your attention/)
+})
+
+test('AttentionList says the total may be too low and names the apps it could not read', async () => {
+  const one = await list({ total: 7, items: [item({})], incomplete: ['helpdesk'] })
+  const heading = tags(one, 'h2')[0]!
+
+  assert.equal(name(heading), 'Attention at least 7')
+  assert.ok(drawn(heading).includes('7+'))
+  assert.match(text(one), /Help Desk could not be read in full\. There may be more\./)
+
+  const two = await list({ apps: APPS, incomplete: ['helpdesk', 'commerce'] })
+  assert.match(text(two), /Help Desk and Commerce could not be read in full\./)
+})
+
+test('AttentionList with nothing listed and an app unread does not say all is well', async () => {
+  const page = await list({ incomplete: ['helpdesk'] })
+
+  assert.equal(name(tags(page, 'h2')[0]!), 'Attention')
+  assert.match(text(page), /There may be more\./)
+  assert.doesNotMatch(text(page), /Nothing needs/)
 })
 
 test('AttentionList opens each item inside its app, and unsafe links become #', async () => {

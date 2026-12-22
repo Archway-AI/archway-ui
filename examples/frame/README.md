@@ -18,4 +18,4 @@ The server prints its address. Set `PORT` to choose the port.
 | `/home`         | Home, with the attention list                  |
 
 Add to the address: `mode=dark`, `stores=none` or `stores=one`, `names=long`, `apps=11`,
-`attention=0`, `open=apps`, `open=store` or `open=assistant`.
+`attention=0`, `incomplete=1`, `open=apps`, `open=store` or `open=assistant`.
