@@ -167,6 +167,20 @@ test('AppFrame turns unsafe links into #, also for an app link component', async
     assert.equal(named(links, wanted).attrs.href, '#', String(wanted))
 })
 
+test('AppFrame turns an unsafe menu link into # before an app link component gets it', async () => {
+  const page = await render({
+    nav: {
+      kind: 'menu',
+      groups: [{ items: [{ id: 'a', label: 'Script', href: 'javascript:alert(1)' }] }],
+      settings: { id: 's', label: 'Menu settings', href: '//evil.example' },
+    },
+    LinkComponent: (props: Record<string, unknown>) => h('a', props),
+  })
+
+  for (const wanted of ['Script', 'Menu settings'])
+    assert.equal(named(tags(page, 'a'), wanted).attrs.href, '#', wanted)
+})
+
 test('the Archway button names the app with no count, and the panel carries the total', async () => {
   const page = await render({ defaultOpen: 'apps' })
 
