@@ -33,7 +33,7 @@ they wait for an `ex:answer` event on the window instead of a timer.
 
 ## Browser check
 
-Open `/check` on the running server. It loads every page at 1280, 390 and 320, at 100% and 200%
-text, lets the answer arrive or fail, and lists anything that remounted, moved, opened or changed an
+Open `/check` on the running server. It loads every page at 1280, 768, 390 and 320, at 100% and 200%
+text, lets the answer arrive or fail, also with no stores, an unlisted store and no tabs, and lists anything that remounted, moved, opened or changed an
 open account menu. The page's title ends as `passed` or `failed`. The tests cover what a
 server render shows; this covers what only a browser can.

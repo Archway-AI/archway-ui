@@ -647,7 +647,9 @@ test('a store menu with nothing to offer says there are no stores', async () => 
   })
 
   assert.ok(!tags(page, 'button').some((button) => name(button).startsWith('Store ')))
-  assert.match(text(page), /No stores/)
+  /* In the box the switch had, so the header keeps its height and search stays where it was. */
+  const [box] = classed(page, 'aui-frame__store')
+  assert.match(text(box!), /No stores/)
 })
 
 test('long names stay whole in the accessible name', async () => {

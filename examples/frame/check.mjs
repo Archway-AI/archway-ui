@@ -7,11 +7,13 @@
  */
 
 const PAGES = ['/inbox', '/routes', '/inbox/ticket', '/review', '/routes/route', '/home']
-const SIZES = [
-  [1280, 800],
-  [390, 664],
-  [320, 640],
-]
+/* Pages with a store menu, and what else can change the header or the tab bar on arrival. */
+const STORE_PAGES = ['/inbox', '/routes', '/routes/route']
+const ALSO = ['&stores=none', '&unlisted=1', '&bare=1']
+const WIDE = [1280, 800]
+const PHONE = [390, 664]
+/* 768 is the narrowest window with the left column, where the header has least room. */
+const SIZES = [WIDE, [768, 900], PHONE, [320, 640]]
 
 /* Where each of these starts, and how tall the header and the rail head are. */
 const PLACES = {
@@ -72,7 +74,9 @@ function places(page) {
   return Object.entries(PLACES).map(([name, [selector, side]]) => {
     const box = page.querySelector(selector)?.getBoundingClientRect()
     if (!box || box.width <= 1) return `${name} absent`
-    const sides = [box.x, box.y, box.width, box.height].map(Math.round)
+    /* Search fills what the words beside it leave, so it is its far end that must stay. */
+    const x = name === 'search' ? box.right : box.x
+    const sides = [x, box.y, box.width, box.height].map(Math.round)
     return `${name} ${side === undefined ? sides.slice(0, 2) : sides[side]}`
   })
 }
@@ -89,9 +93,9 @@ function expect(label, what, passed, detail = '') {
   if (!passed) failures.push(`${label}: ${what} ${detail}`.trim())
 }
 
-async function arrival(path, size, text, kind) {
-  const label = `${path} ${size[0]} at ${text}%, ${kind}`
-  const page = await load(`${path}?console=${kind}&hold=1`, size, text)
+async function arrival(path, size, text, kind, query = '') {
+  const label = `${path} ${size[0]} at ${text}%, ${kind}${query}`
+  const page = await load(`${path}?console=${kind}&hold=1${query}`, size, text)
   const note = page.querySelector('.ex-note')
   note.value = 'kept'
   note.focus()
@@ -159,7 +163,10 @@ async function run() {
     for (const size of SIZES)
       for (const text of [100, 200])
         for (const kind of ['late', 'failed']) all.push(() => arrival(path, size, text, kind))
-  for (const size of SIZES.slice(0, 2)) {
+  for (const path of STORE_PAGES)
+    for (const size of SIZES)
+      for (const query of ALSO) all.push(() => arrival(path, size, 100, 'late', query))
+  for (const size of [WIDE, PHONE]) {
     for (const menu of ['apps', 'store', 'account']) all.push(() => opensNothing(menu, size))
     all.push(() => accountRows(size))
   }

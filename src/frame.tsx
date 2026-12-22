@@ -830,7 +830,8 @@ function StoreSwitch({
   readonly shown: ShownChoice
   readonly defaultOpen: boolean
 }) {
-  if (options.length === 0) return <span className="aui-frame__store-label">No stores</span>
+  /* Nothing to pick. The box stays as it was while the list was on its way. */
+  if (options.length === 0) return <StoreWaiting shown={{ ...shown, label: 'No stores' }} />
   return (
     <DropdownMenu.Root defaultOpen={defaultOpen}>
       <DropdownMenu.Trigger asChild>
