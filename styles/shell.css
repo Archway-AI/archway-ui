@@ -1531,6 +1531,14 @@ button.aui-frame__ask-send {
     color: var(--ds-muted);
   }
 
+  /* An address moves to the next line whole. A longer one breaks before a dot, not at a hyphen. */
+  .aui-frame__domain,
+  .aui-frame__domain > span {
+    display: inline-block;
+    max-width: 100%;
+    line-break: anywhere;
+  }
+
   /* The button sits beside the title, and its ::before covers the whole heading. */
   .aui-frame__title-menu {
     display: inline-flex;

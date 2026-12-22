@@ -63,7 +63,12 @@ function card(...children) {
  * Stands in for the app's own call to Console. A real app reads through its server, joins the
  * links to its Console address, and passes 'loading' until then and 'unavailable' when it cannot.
  */
-const UNLISTED = { kind: 'store', id: 'annex', name: 'Fieldwork Annex', host: 'shopify' }
+const UNLISTED = {
+  kind: 'store',
+  id: 'annex',
+  name: 'fieldwork-annex.example.com',
+  host: 'shopify',
+}
 
 function useConsole({ console: kind, hold }, answer) {
   const settled = { ready: answer, unavailable: 'unavailable', none: null }

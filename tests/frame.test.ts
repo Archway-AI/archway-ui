@@ -408,6 +408,24 @@ test('a chosen store Console does not list keeps the name the app gave', async (
   }
 })
 
+test('the phone line says neither the title again nor a broken address', async () => {
+  const line = async (props: Record<string, unknown>) => {
+    const page = await render(props)
+    const [found] = classed(page, 'aui-frame__subline')
+    const [menu] = classed(page, 'aui-frame__title-menu')
+    assert.equal(menu!.attrs['aria-describedby'], found?.attrs.id)
+    return found ? text(found).replace(/\s+/g, ' ').trim() : null
+  }
+  const address = { kind: 'fixed', name: 'fieldwork-annex.example.com', host: 'shopify' }
+
+  assert.equal(await line({ store: STORE_MENU }), 'Help Desk, all stores')
+  assert.equal(await line({ store: STORE_MENU, title: 'Help Desk' }), 'All stores')
+  assert.equal(await line({ title: 'Help Desk' }), null)
+  assert.equal(await line({ title: 'Help Desk', store: address }), address.name)
+  assert.equal(classed(await render({ store: address }), 'aui-frame__domain').length, 1)
+  assert.equal(classed(await render({ store: STORE_MENU }), 'aui-frame__domain').length, 0)
+})
+
 test('a fixed store is named by the app, whether or not Console lists it', async () => {
   const store = { kind: 'fixed', name: 'kiln-and-co.example.com', host: 'shopify' }
 

@@ -671,6 +671,26 @@ interface StoreOption {
   readonly off: boolean
 }
 
+/* Labels joined by dots and no spaces, such as a shop's address. */
+const DOMAIN = /^[^\s.]+(\.[^\s.]+)+$/
+
+/*
+ * Drawn label by label so a long one breaks before a dot. A screen reader hears it whole, because
+ * it would hear a space between boxes.
+ */
+function Address({ value }: { readonly value: string }) {
+  return (
+    <>
+      <span className="aui-frame-sr">{value}</span>
+      <span className="aui-frame__domain" aria-hidden="true">
+        {value.split(/(?=\.)/).map((label, index) => (
+          <span key={index}>{label}</span>
+        ))}
+      </span>
+    </>
+  )
+}
+
 /* What the switch shows. */
 interface ShownChoice {
   readonly label: string
@@ -916,7 +936,7 @@ function TitleMenu({
   readonly menu: StoreMenu | undefined
   readonly options: readonly StoreOption[]
   readonly title: string
-  readonly describedBy: string
+  readonly describedBy: string | undefined
   readonly Link: ArchwayShellLink
 }) {
   const link = (item: FrameNavItem) => (
@@ -1251,14 +1271,19 @@ export function AppFrame(props: AppFrameProps) {
   const shown = listed
     ? { label: listed.label, icon: <StoreIcon {...listed.icon} /> }
     : control && appChoice(control)
-  /* "All stores" reads as part of a sentence in the phone subline. A store keeps its name. */
-  const chosenName = !control
+  /* The phone's line under the title says the app and the store, and nothing the title says. */
+  const lineApp = appName === title ? undefined : appName
+  const said = !control
     ? fixed?.name
-    : control.chosen.kind === 'store'
-      ? shown?.label
-      : control.chosen.kind === 'all' || control.none
-        ? shown?.label.replace(/^[A-Z](?=[a-z ])/, (first) => first.toLowerCase())
-        : undefined
+    : control.chosen.kind === 'none' && !control.none
+      ? undefined
+      : shown?.label
+  /* "All stores" reads as part of a sentence after the app name. A store keeps its name. */
+  const lineStore =
+    lineApp && control && control.chosen.kind !== 'store'
+      ? said?.replace(/^[A-Z](?=[a-z ])/, (first) => first.toLowerCase())
+      : said
+  const hasLine = Boolean(lineApp || lineStore)
 
   const assistantToggle = (className: string, ref?: RefObject<HTMLButtonElement | null>) =>
     assistant ? (
@@ -1470,12 +1495,19 @@ export function AppFrame(props: AppFrameProps) {
                     menu={menu}
                     options={options}
                     title={title}
-                    describedBy={sublineId}
+                    describedBy={hasLine ? sublineId : undefined}
                     Link={Link}
                   />
-                  <p id={sublineId} className="aui-frame__subline">
-                    {chosenName ? `${appName}, ${chosenName}` : appName}
-                  </p>
+                  {hasLine ? (
+                    <p id={sublineId} className="aui-frame__subline">
+                      {lineApp && lineStore ? `${lineApp}, ` : lineApp}
+                      {lineStore && DOMAIN.test(lineStore) ? (
+                        <Address value={lineStore} />
+                      ) : (
+                        lineStore
+                      )}
+                    </p>
+                  ) : null}
                 </>
               ) : null}
             </div>
