@@ -1927,9 +1927,11 @@ button.aui-frame__ask-send {
     min-width: 0;
   }
 
+  /* As tall as the row, so a title alone in it centers on the same line as search. */
   .aui-frame__page {
     display: flex;
     flex: 1 1 auto;
+    align-self: stretch;
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;

@@ -405,6 +405,15 @@ test('the title and actions are boxed apart from the tools, so only they wrap', 
   assert.ok(!inBox.includes('Jump to') && !inBox.includes('Account, Nora Reyes'))
 })
 
+/* Layout needs a browser, so this only holds the rule that puts a lone title on the search line. */
+test('the title box is as tall as the header row and centers what is in it', async () => {
+  const css = await readFile(new URL('../dist/shell.css', import.meta.url), 'utf8')
+  const [rule] = /\.aui-frame__page \{\s*display: flex;[^}]*\}/.exec(css)!
+
+  assert.match(rule, /align-self: stretch;/)
+  assert.match(rule, /align-items: center;/)
+})
+
 test('the panel says which counts may be too low', async () => {
   const attention = {
     total: 7,
