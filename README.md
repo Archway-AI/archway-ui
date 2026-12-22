@@ -46,22 +46,23 @@ import { AppShell } from '@archwayai/ui/shell'
 ```tsx
 import '@archwayai/ui/styles.css'
 import '@archwayai/ui/shell.css'
-import { AppFrame } from '@archwayai/ui/frame'
+import { AppFrame, type AppFrameProps } from '@archwayai/ui/frame'
 
-export function Inbox(frame) {
-  const { org, apps, stores, attention, links, groups } = frame
+type Frame = Pick<AppFrameProps, 'org' | 'apps' | 'stores' | 'attention' | 'links'>
+
+export function Inbox({ frame }: { frame: Frame }) {
   return (
     <AppFrame
+      {...frame}
       appSlug="helpdesk"
-      org={org}
-      apps={apps}
-      stores={stores}
-      attention={attention}
-      links={links}
       title="Inbox"
-      nav={{ kind: 'menu', currentId: 'inbox', groups }}
+      nav={{
+        kind: 'menu',
+        currentId: 'inbox',
+        groups: [{ items: [{ id: 'inbox', label: 'Inbox', href: '/inbox' }] }],
+      }}
     >
-      <TicketList />
+      <p>Your page.</p>
     </AppFrame>
   )
 }
