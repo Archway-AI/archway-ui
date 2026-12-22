@@ -33,6 +33,9 @@ export const TICKETS = [
   ['Kai Lund', 'Change delivery address', '6 h'],
 ]
 
+/* On for the whole organization, so Console lists every store. The other apps are off for one. */
+const EVERY_STORE = ['campaigns', 'connections', 'attribution', 'flows', 'action-ledger', 'links']
+
 export function sample(options) {
   const long = (name) => (options.long ? name + LONG : name)
   const stores = STORES.slice(
@@ -45,7 +48,9 @@ export function sample(options) {
     name: slug === 'helpdesk' ? long(name) : name,
     group,
     url: `/studio/${slug}`,
-    storeIds: stores.filter((store) => store.id !== 'kiln').map((store) => store.id),
+    storeIds: stores
+      .filter((store) => EVERY_STORE.includes(slug) || store.id !== 'kiln')
+      .map((store) => store.id),
   }))
   return {
     org: { id: 'org_fieldwork', name: long('Fieldwork Group'), role: 'owner' },

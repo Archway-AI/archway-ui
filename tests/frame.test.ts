@@ -610,6 +610,34 @@ test('the panel lists Sell, Engage, Data, Run, then the organization links', asy
   assert.ok(!role(member, 'menuitem').some((item) => name(item).endsWith('Group settings')))
 })
 
+test('the panel links to Stores for everyone but a person who has none and may not add one', async () => {
+  const hasStores = async (over: Record<string, unknown>) =>
+    role(await render({ defaultOpen: 'apps', ...answered(over) }), 'menuitem').some((item) =>
+      name(item).startsWith('Stores')
+    )
+  const none = { stores: [], apps: ANSWER.apps.map((app) => ({ ...app, storeIds: [] })) }
+  const member = { links: { ...LINKS, orgSettings: null } }
+
+  assert.equal(await hasStores({}), true)
+  assert.equal(await hasStores(none), true)
+  assert.equal(await hasStores(member), true)
+  assert.equal(await hasStores({ ...none, ...member }), false)
+})
+
+test('the panel counts stores only beside an app that is on for some of them', async () => {
+  const all = ANSWER.stores.map((store) => store.id)
+  const shown = async (storeIds: readonly string[]) => {
+    const apps = ANSWER.apps.map((app) => (app.slug === 'flows' ? { ...app, storeIds } : app))
+    const items = role(await render({ defaultOpen: 'apps', ...answered({ apps }) }), 'menuitem')
+    return name(named(items, /^Automations/)).match(/\d+ stores?/)?.[0] ?? null
+  }
+
+  assert.equal(await shown(all.slice(0, 1)), '1 store')
+  assert.equal(await shown(all.slice(0, 2)), '2 stores')
+  assert.equal(await shown(all), null)
+  assert.equal(await shown([]), null)
+})
+
 test('the panel links to People only for a person who may see it', async () => {
   const page = await render({ defaultOpen: 'apps' })
   assert.equal(named(role(page, 'menuitem'), 'People').attrs.href, '/people')
