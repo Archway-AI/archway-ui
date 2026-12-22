@@ -1297,8 +1297,10 @@ export type AttentionItem = AttentionBase &
   )
 
 export interface AttentionListProps {
-  /** Shown in this order. Suggestions are set apart above the rest. */
+  /** What needs a person, shown in this order. */
   readonly items: readonly AttentionItem[]
+  /** Offered and never counted. Set apart above the items. */
+  readonly suggestions: readonly AttentionItem[]
   /** How many things need attention. The list shows this number and never counts for itself. */
   readonly total: number
   /** Slugs of apps that could not be read in full, so the total may be too low. */
@@ -1307,8 +1309,15 @@ export interface AttentionListProps {
   readonly stores: readonly FrameStore[]
   /** ISO time to measure waiting and due times against, so server and browser agree. */
   readonly now: string
-  /** An item to show first and large, with the view's one primary button. */
-  readonly leadId?: string
+  /**
+   * The item to show first and large, with the view's one primary button. An id can repeat
+   * across apps and kinds. If several items still match, the first one leads.
+   */
+  readonly lead?: {
+    readonly app: string
+    readonly kind: AttentionItem['kind']
+    readonly id: string
+  }
   readonly heading?: string
   /** Must pass every prop to its anchor. */
   readonly LinkComponent?: ArchwayShellLink
@@ -1358,6 +1367,7 @@ function itemHref(link: string, app: FrameApp | undefined): string {
 
 interface AttentionView {
   readonly item: AttentionItem
+  readonly key: string
   readonly titleId: string
   readonly app: FrameApp | undefined
   readonly store: FrameStore | undefined
@@ -1467,28 +1477,44 @@ function AttentionIcon({ view: { item, app } }: { readonly view: AttentionView }
 /** What needs a person, across apps. A suggestion is labelled and is never part of the count. */
 export function AttentionList({
   items,
+  suggestions,
   total,
   incomplete,
   apps,
   stores,
   now,
-  leadId,
+  lead,
   heading = 'Attention',
   LinkComponent: Link = DefaultAnchor,
 }: AttentionListProps) {
   const id = useId()
-  const views = items.map((item, index): AttentionView => ({
-    item,
-    titleId: `${id}-${index}`,
-    app: apps.find((app) => app.slug === item.app),
-    store: stores.find((store) => store.id === item.storeId),
-    now,
-    Link,
-  }))
-  const suggestions = views.filter((view) => view.item.kind === 'suggestion')
-  const counted = views.filter((view) => view.item.kind !== 'suggestion')
-  const lead = counted.find((view) => view.item.id === leadId)
-  const rows = counted.filter((view) => view !== lead)
+  const viewsOf = (list: readonly AttentionItem[], name: string) => {
+    const seen = new Map<string, number>()
+    return list.map((item, index): AttentionView => {
+      /* App, kind, id and action tell items apart. The repeat number separates exact copies. */
+      const action = 'actionId' in item ? item.actionId : null
+      const identity = JSON.stringify([item.app, item.kind, item.id, action])
+      const repeat = seen.get(identity) ?? 0
+      seen.set(identity, repeat + 1)
+      return {
+        item,
+        key: `${identity}${repeat}`,
+        titleId: `${id}-${name}${index}`,
+        app: apps.find((app) => app.slug === item.app),
+        store: stores.find((store) => store.id === item.storeId),
+        now,
+        Link,
+      }
+    })
+  }
+  const counted = viewsOf(items, 'item')
+  const offered = viewsOf(suggestions, 'suggestion')
+  const first =
+    lead &&
+    counted.find(
+      ({ item }) => item.app === lead.app && item.kind === lead.kind && item.id === lead.id
+    )
+  const rows = counted.filter((view) => view !== first)
   const unread = incomplete.map((slug) => apps.find((app) => app.slug === slug)?.name ?? slug)
 
   return (
@@ -1507,23 +1533,23 @@ export function AttentionList({
           {APP_NAMES.format(unread)} could not be read in full. There may be more.
         </p>
       ) : null}
-      {items.length === 0 && unread.length === 0 ? (
+      {items.length + suggestions.length + unread.length === 0 ? (
         <p className="aui-attention__empty">Nothing needs your attention.</p>
       ) : null}
-      {lead ? (
-        <div className="aui-attention__lead" data-problem={lead.item.kind === 'problem'}>
-          <AttentionIcon view={lead} />
-          <AttentionSummary view={lead} Title="h3">
+      {first ? (
+        <div className="aui-attention__lead" data-problem={first.item.kind === 'problem'}>
+          <AttentionIcon view={first} />
+          <AttentionSummary view={first} Title="h3">
             <span className="aui-attention__meta">
-              <AttentionStore view={lead} />
-              <AttentionFrom view={lead} />
+              <AttentionStore view={first} />
+              <AttentionFrom view={first} />
             </span>
           </AttentionSummary>
-          <AttentionOpen view={lead} primary />
+          <AttentionOpen view={first} primary />
         </div>
       ) : null}
-      {suggestions.map((view) => (
-        <div key={view.item.id} className="aui-attention__suggestion">
+      {offered.map((view) => (
+        <div key={view.key} className="aui-attention__suggestion">
           {'from' in view.item ? <AgentMark name={view.item.from.name} size="lg" /> : null}
           <AttentionSummary view={view} Title="h3">
             {'from' in view.item ? (
@@ -1553,7 +1579,7 @@ export function AttentionList({
               const waiting = waitingFor(view.item.since, now)
               return (
                 <li
-                  key={view.item.id}
+                  key={view.key}
                   className="aui-attention__row"
                   data-problem={view.item.kind === 'problem'}
                 >

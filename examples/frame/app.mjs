@@ -190,13 +190,14 @@ const PAGES = {
       'div',
       { className: 'ex-wide' },
       h(AttentionList, {
-        items: options.quiet ? [] : ATTENTION,
+        items: options.quiet ? [] : ATTENTION.filter((entry) => entry.kind !== 'suggestion'),
+        suggestions: options.quiet ? [] : ATTENTION.filter((entry) => entry.kind === 'suggestion'),
         total: data.attention.total,
         incomplete: data.attention.incomplete,
         apps: data.apps,
         stores: data.stores,
         now: NOW,
-        leadId: 'parcel',
+        lead: { app: 'helpdesk', kind: 'due', id: 'parcel' },
       })
     ),
   }),

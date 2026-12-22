@@ -302,6 +302,7 @@ async function list(props: Record<string, unknown>): Promise<Node> {
     renderToStaticMarkup(
       h(List, {
         items: [],
+        suggestions: [],
         incomplete: [],
         total: 0,
         apps: HOSTED,
@@ -313,26 +314,72 @@ async function list(props: Record<string, unknown>): Promise<Node> {
   )
 }
 
+const SUGGESTION = item({
+  id: 'two',
+  kind: 'suggestion',
+  title: 'Bowls are arriving chipped',
+  actionId: 'action_1',
+  from: AGENT,
+})
+const rowTitles = (page: Node) => tags(page, 'li').map((row) => name(tags(row, 'p')[0]!))
+
 test('AttentionList shows the total it is given and labels a suggestion', async () => {
-  const page = await list({
-    total: 1,
-    items: [
-      item({}),
-      item({
-        id: 'two',
-        kind: 'suggestion',
-        title: 'Bowls are arriving chipped',
-        actionId: 'action_1',
-        from: AGENT,
-      }),
-    ],
-  })
+  const page = await list({ total: 1, items: [item({})], suggestions: [SUGGESTION] })
 
   assert.equal(name(tags(page, 'h2')[0]!), 'Attention 1')
   assert.equal(tags(page, 'li').length, 1)
   assert.match(name(tags(page, 'h3')[0]!), /Bowls are arriving chipped/)
   assert.match(text(page), /Suggestion/)
   assert.doesNotMatch(text(tags(page, 'li')[0]!), /Suggestion/)
+
+  const offered = await list({ suggestions: [SUGGESTION] })
+  assert.equal(name(tags(offered, 'h2')[0]!), 'Attention')
+  assert.equal(tags(offered, 'li').length, 0)
+  assert.doesNotMatch(text(offered), /Nothing needs/)
+})
+
+test('AttentionList shows every item when apps and kinds share an id', async () => {
+  const items = [
+    item({ id: 'order_7', kind: 'due', due: ago(-14), title: 'Order 7 is due' }),
+    item({
+      id: 'order_7',
+      kind: 'request',
+      actionId: 'action_7',
+      from: AGENT,
+      title: 'Order 7 waits for approval',
+    }),
+    item({ id: 'order_7', app: 'commerce', title: 'Order 7 has a problem' }),
+  ]
+
+  const plain = await list({ total: 3, apps: APPS, items })
+  assert.deepEqual(rowTitles(plain), [
+    'Order 7 is due',
+    'Order 7 waits for approval',
+    'Order 7 has a problem',
+  ])
+
+  const lead = { app: 'helpdesk', kind: 'request', id: 'order_7' }
+  const led = await list({ total: 3, apps: APPS, items, lead })
+  assert.equal(name(tags(led, 'h3')[0]!), 'Order 7 waits for approval')
+  assert.deepEqual(rowTitles(led), ['Order 7 is due', 'Order 7 has a problem'])
+})
+
+test('AttentionList leads with the first item that matches lead and keeps the rest', async () => {
+  const lead = { app: 'helpdesk', kind: 'problem', id: 'one' }
+  const items = [item({ title: 'First' }), item({ title: 'Second' })]
+  const page = await list({ total: 2, items, lead })
+
+  assert.equal(name(tags(page, 'h3')[0]!), 'First')
+  assert.deepEqual(rowTitles(page), ['Second'])
+})
+
+test('AttentionList gives each link the title of its own item', async () => {
+  const page = await list({ total: 1, items: [item({})], suggestions: [SUGGESTION] })
+  const described = tags(page, 'a').map((link) =>
+    name(all(page, (node) => node.attrs.id === link.attrs['aria-describedby'])[0]!)
+  )
+
+  assert.deepEqual(described, ['Bowls are arriving chipped', 'Parcel stuck in customs'])
 })
 
 test('AttentionList with nothing waiting has no number', async () => {
