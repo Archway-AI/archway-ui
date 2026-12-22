@@ -1031,6 +1031,10 @@ button.aui-frame__store {
   color: var(--ds-foreground);
 }
 
+.aui-frame__sheet-keys {
+  display: contents;
+}
+
 .aui-frame__sheet-head {
   display: flex;
   align-items: center;

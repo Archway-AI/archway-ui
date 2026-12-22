@@ -322,6 +322,7 @@ export interface AppFrameProps {
   readonly person?: { readonly name: string }
   /** What is open on the first render. */
   readonly defaultOpen?: 'apps' | 'store' | 'assistant'
+  /** Must pass every prop, `ref` included, to its anchor. Menus depend on it. */
   readonly LinkComponent?: ArchwayShellLink
   /** Leave out to follow the mode set on the document. */
   readonly mode?: ArchwayMode
@@ -670,23 +671,19 @@ function StoreSwitch({
   )
 }
 
+/* A menu item renders this with `asChild`, so every extra prop and the ref must reach the link. */
 function NavLink({
   item,
   current,
   Link,
-  className,
+  ...rest
 }: {
   readonly item: FrameNavItem
   readonly current: boolean
   readonly Link: ArchwayShellLink
-  readonly className: string
-}) {
+} & Omit<ArchwayShellLinkProps, 'href'>) {
   return (
-    <Link
-      href={safeShellHref(item.href)}
-      className={className}
-      aria-current={current ? 'page' : undefined}
-    >
+    <Link {...rest} href={safeShellHref(item.href)} aria-current={current ? 'page' : undefined}>
       {item.icon ? <Glyph name={item.icon} /> : null}
       <span className="aui-frame-menu__label" title={item.label}>
         {item.label}
@@ -895,35 +892,46 @@ function AssistantPanel({
             if (!modal && !ours) event.preventDefault()
           }}
         >
-          <div className="aui-frame__sheet-head">
-            <AgentMark name={assistant.name} size="lg" />
-            <div className="aui-frame__sheet-who">
-              <Dialog.Title className="aui-frame__sheet-name">{assistant.name}</Dialog.Title>
-              {assistant.context ? (
-                <Dialog.Description className="aui-frame__sheet-context">
-                  {assistant.context}
-                </Dialog.Description>
-              ) : null}
+          {/* Radix loops Tab even when not modal, which would shut the keyboard out of the page. */}
+          <div
+            className="aui-frame__sheet-keys"
+            onKeyDown={(event) => {
+              if (!modal && event.key === 'Tab') event.stopPropagation()
+            }}
+          >
+            <div className="aui-frame__sheet-head">
+              <AgentMark name={assistant.name} size="lg" />
+              <div className="aui-frame__sheet-who">
+                <Dialog.Title className="aui-frame__sheet-name">{assistant.name}</Dialog.Title>
+                {assistant.context ? (
+                  <Dialog.Description className="aui-frame__sheet-context">
+                    {assistant.context}
+                  </Dialog.Description>
+                ) : null}
+              </div>
+              <Dialog.Close
+                className="aui-frame__icon-button"
+                aria-label={`Close ${assistant.name}`}
+              >
+                <Glyph name="close" />
+              </Dialog.Close>
             </div>
-            <Dialog.Close className="aui-frame__icon-button" aria-label={`Close ${assistant.name}`}>
-              <Glyph name="close" />
-            </Dialog.Close>
+            <div className="aui-frame__sheet-body">{assistant.content}</div>
+            {assistant.ask ? (
+              <form className="aui-frame__ask" onSubmit={ask}>
+                <input
+                  name="question"
+                  className="aui-frame__ask-input"
+                  aria-label={assistant.ask.placeholder}
+                  placeholder={assistant.ask.placeholder}
+                  autoComplete="off"
+                />
+                <button type="submit" className="aui-frame__ask-send" aria-label="Send">
+                  <Glyph name="send" />
+                </button>
+              </form>
+            ) : null}
           </div>
-          <div className="aui-frame__sheet-body">{assistant.content}</div>
-          {assistant.ask ? (
-            <form className="aui-frame__ask" onSubmit={ask}>
-              <input
-                name="question"
-                className="aui-frame__ask-input"
-                aria-label={assistant.ask.placeholder}
-                placeholder={assistant.ask.placeholder}
-                autoComplete="off"
-              />
-              <button type="submit" className="aui-frame__ask-send" aria-label="Send">
-                <Glyph name="send" />
-              </button>
-            </form>
-          ) : null}
         </Dialog.Content>
       </Dialog.Root>
     </div>
