@@ -18,8 +18,15 @@ export function readOptions(url) {
     /* No app was read. */
     uncounted: query.get('incomplete') === 'all',
     open: query.get('open') ?? undefined,
-    /* 'none' never answers, 'late' answers after two seconds, 'failed' cannot be read. */
+    /*
+     * 'loading' and 'unavailable' stay so, 'none' runs without Console. 'late' loads and then
+     * answers, 'failed' loads and then cannot be read: after two seconds, or with hold=1 when the
+     * page is sent an 'ex:answer' event.
+     */
     console: query.get('console') ?? 'ready',
+    hold: query.get('hold') === '1',
+    /* Without approvals and an assistant, so the app has no tabs of its own. */
+    bare: query.get('bare') === '1',
     keep: kept.size ? `?${kept}` : '',
   }
 }
@@ -52,19 +59,19 @@ function card(...children) {
 
 /*
  * Stands in for the app's own call to Console. A real app reads through its server, joins the
- * links to its Console address, and passes null until then or when it cannot.
+ * links to its Console address, and passes 'loading' until then and 'unavailable' when it cannot.
  */
-function useConsole(kind, answer) {
-  const [received, setReceived] = useState(kind === 'ready' ? answer : null)
+function useConsole({ console: kind, hold }, answer) {
+  const settled = { ready: answer, unavailable: 'unavailable', none: null }
+  const [received, setReceived] = useState(kind in settled ? settled[kind] : 'loading')
   useEffect(() => {
     if (kind !== 'late' && kind !== 'failed') return
-    let timer
-    new Promise((resolve, reject) => {
-      timer = setTimeout(
-        () => (kind === 'late' ? resolve(answer) : reject(new Error('down'))),
-        2000
-      )
-    }).then(setReceived, () => setReceived(null))
+    const arrive = () => setReceived(kind === 'late' ? answer : 'unavailable')
+    if (hold) {
+      window.addEventListener('ex:answer', arrive)
+      return () => window.removeEventListener('ex:answer', arrive)
+    }
+    const timer = setTimeout(arrive, 2000)
     return () => clearTimeout(timer)
     /* The sample answer is made new on each render and never changes, so only kind is watched. */
   }, [kind])
@@ -239,7 +246,7 @@ const PAGES = {
     body: card(h('p', null, 'Meta signed out at 8:22. 201 events are waiting.')),
   }),
 
-  '/home': ({ to, data, options, answer }) => ({
+  '/home': ({ to, data, options, answered }) => ({
     appSlug: null,
     appName: 'Home',
     title: 'Home',
@@ -255,7 +262,7 @@ const PAGES = {
               'warning',
               to('/home'),
               /* A menu count is a plain number, so none is shown when it may be too low. */
-              answer && !data.attention.incomplete.length ? data.attention.total : undefined
+              answered && !data.attention.incomplete.length ? data.attention.total : undefined
             ),
             item('approvals', 'Approvals', 'check', '#approvals', data.attention.total && 4),
             item('stores', 'Stores', 'store', '#stores'),
@@ -268,7 +275,7 @@ const PAGES = {
     body: h(
       'div',
       { className: 'ex-wide' },
-      answer &&
+      answered &&
         h(AttentionList, {
           items: options.quiet ? [] : ATTENTION.filter((entry) => entry.kind !== 'suggestion'),
           suggestions: options.quiet
@@ -288,7 +295,7 @@ const PAGES = {
 export function Example({ options }) {
   const to = (path) => `${path}${options.keep}`
   const data = sample(options)
-  const answer = useConsole(options.console, {
+  const state = useConsole(options, {
     org: data.org,
     otherOrgs: data.otherOrgs,
     apps: data.apps,
@@ -304,7 +311,8 @@ export function Example({ options }) {
     },
   })
   const search = useSearch()
-  const page = (PAGES[options.path] ?? PAGES['/inbox'])({ to, data, options, answer })
+  const answered = typeof state === 'object' && state !== null
+  const page = (PAGES[options.path] ?? PAGES['/inbox'])({ to, data, options, answered })
   const preset = data.stores.some((store) => store.id === page.chosen?.id) && page.chosen
   const [chosen, setChosen] = useState(
     preset || (data.stores.length > 1 ? { kind: 'all' } : { kind: 'store', id: 'goods' })
@@ -334,7 +342,7 @@ export function Example({ options }) {
     {
       appSlug: page.appSlug,
       appName: page.appName,
-      console: answer,
+      console: state,
       onSwitchOrg: () => {},
       nav: page.nav,
       title: page.title,
@@ -342,30 +350,34 @@ export function Example({ options }) {
       store,
       actions: page.actions,
       search: search.control,
-      approvals: { href: '#approvals', count: data.attention.total ? 4 : 0 },
+      approvals: options.bare
+        ? undefined
+        : { href: '#approvals', count: data.attention.total ? 4 : 0 },
       account: { name: 'Nora Reyes', items: [{ label: 'Sign out', onSelect: () => {} }] },
       defaultOpen: options.open,
-      assistant: {
-        name: 'Assistant',
-        context: page.context,
-        content: h(
-          'div',
-          { className: 'ex-chat' },
-          h(
-            'p',
-            null,
-            h(StoreIcon, { kind: 'archway' }),
-            ' Three tickets this morning report chipped glaze.'
-          ),
-          questions.map((question, index) =>
-            h('p', { key: index, className: 'ex-asked' }, question)
-          )
-        ),
-        ask: {
-          placeholder: 'Ask about this page',
-          onAsk: (question) => setQuestions((asked) => [...asked, question]),
-        },
-      },
+      assistant: options.bare
+        ? undefined
+        : {
+            name: 'Assistant',
+            context: page.context,
+            content: h(
+              'div',
+              { className: 'ex-chat' },
+              h(
+                'p',
+                null,
+                h(StoreIcon, { kind: 'archway' }),
+                ' Three tickets this morning report chipped glaze.'
+              ),
+              questions.map((question, index) =>
+                h('p', { key: index, className: 'ex-asked' }, question)
+              )
+            ),
+            ask: {
+              placeholder: 'Ask about this page',
+              onAsk: (question) => setQuestions((asked) => [...asked, question]),
+            },
+          },
     },
     options.console !== 'ready' && h(MountCount),
     page.body,

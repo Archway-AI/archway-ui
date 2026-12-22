@@ -352,11 +352,12 @@ export interface AppFrameProps {
   /** The app's own name, so the frame can say where you are before Console answers. */
   readonly appName: string
   /**
-   * Console's answer, or null while it has not arrived or could not be read. Without it the frame
-   * leaves out the organization, the other apps, the store list and the attention count. Keep the
-   * last answer while you read a new one.
+   * Console's answer, or why there is none. `'loading'` and `'unavailable'` hold its places, so an
+   * answer moves nothing. Pass null for an app that runs without Console, such as a self-hosted
+   * one. Without an answer the frame leaves out the organization, the other apps, the store list
+   * and the attention count. Keep the last answer while you read a new one.
    */
-  readonly console: FrameConsole | null
+  readonly console: FrameConsole | 'loading' | 'unavailable' | null
   readonly onSwitchOrg?: (orgId: string) => void
   readonly nav: FrameNav
   readonly title: string
@@ -399,6 +400,20 @@ function DefaultAnchor({ href, ...rest }: ArchwayShellLinkProps) {
  */
 function themeAttrs(mode: ArchwayMode | undefined) {
   return mode ? { 'data-ds-surface': 'app', 'data-ds-theme': 'archway', 'data-ds-mode': mode } : {}
+}
+
+const LOADING = 'Loading organization'
+const UNAVAILABLE = 'Organization unavailable'
+
+/* A tab that has not arrived: its shape, and words for a screen reader on one of the two. */
+function WaitingTab({ label }: { readonly label?: string }) {
+  return (
+    <span className="aui-frame__tab" aria-hidden={label ? undefined : 'true'}>
+      <span className="aui-frame__waiting aui-frame__waiting--icon" aria-hidden="true" />
+      <span className="aui-frame__waiting" aria-hidden="true" />
+      {label ? <span className="aui-frame-sr">{label}</span> : null}
+    </span>
+  )
 }
 
 /* For a number that may be too low. */
@@ -1168,7 +1183,7 @@ export function AppFrame(props: AppFrameProps) {
   const {
     appSlug,
     appName,
-    console: answer,
+    console: source,
     nav,
     title,
     back,
@@ -1183,6 +1198,8 @@ export function AppFrame(props: AppFrameProps) {
     mainId = 'main-content',
     children,
   } = props
+  /* A string says why there is no answer, so only the answer itself is read below. */
+  const answer = typeof source === 'string' ? null : source
   const Link = props.LinkComponent ?? DefaultAnchor
   const assistantId = useId()
   const sublineId = useId()
@@ -1250,11 +1267,70 @@ export function AppFrame(props: AppFrameProps) {
           <span className="aui-frame__where-org" title={answer.org.name}>
             {answer.org.name}
           </span>
+        ) : source === 'loading' ? (
+          <span className="aui-frame__where-org">
+            <span className="aui-frame__waiting" aria-hidden="true" />
+            <span className="aui-frame-sr">{LOADING}</span>
+          </span>
+        ) : source === 'unavailable' ? (
+          <span className="aui-frame__where-org" title={UNAVAILABLE}>
+            {UNAVAILABLE}
+          </span>
         ) : null}
       </span>
-      {answer ? <Glyph name="chevron-down" /> : null}
+      {answer ? (
+        <Glyph name="chevron-down" />
+      ) : source === 'loading' ? (
+        <span className="aui-frame__where-room" />
+      ) : null}
     </>
   )
+
+  /* Home and Apps are Console's. Their places are held so the app's own tabs never move. */
+  const ownTabs = Boolean(approvals || assistant)
+  const homePlace = answer ? (
+    <Link
+      href={safeShellHref(answer.links.home)}
+      className="aui-frame__tab"
+      aria-current={appSlug === null ? 'page' : undefined}
+    >
+      <Glyph name="home" />
+      <span>Home</span>
+    </Link>
+  ) : source === 'loading' ? (
+    <WaitingTab />
+  ) : source === 'unavailable' && ownTabs ? (
+    <span aria-hidden="true" />
+  ) : null
+  const appsPlace = answer ? (
+    <ArchwayMenu
+      frame={props}
+      answer={answer}
+      trigger={
+        <button
+          type="button"
+          className="aui-frame__tab"
+          data-active={appSlug === null ? undefined : 'true'}
+        >
+          <Glyph name="grid" />
+          <span>Apps</span>
+        </button>
+      }
+    />
+  ) : source === 'loading' ? (
+    <WaitingTab label={LOADING} />
+  ) : source === 'unavailable' ? (
+    /* Beside the app's own tabs the whole sentence would break inside a word. */
+    ownTabs ? (
+      <span className="aui-frame__tab aui-frame__tab-note">
+        <Glyph name="grid" />
+        <span aria-hidden="true">Unavailable</span>
+        <span className="aui-frame-sr">{UNAVAILABLE}</span>
+      </span>
+    ) : (
+      <span className="aui-frame__tab aui-frame__tab-note">{UNAVAILABLE}</span>
+    )
+  ) : null
 
   return (
     <div
@@ -1262,6 +1338,7 @@ export function AppFrame(props: AppFrameProps) {
       data-nav={nav.kind}
       data-page={detail ? 'detail' : 'list'}
       data-place={appSlug === null ? 'home' : 'app'}
+      data-console={typeof source === 'string' ? source : source ? 'ready' : 'none'}
       data-assistant={open ? 'open' : undefined}
       {...themeAttrs(mode)}
     >
@@ -1444,21 +1521,9 @@ export function AppFrame(props: AppFrameProps) {
         />
       ) : null}
 
-      {detail || !(answer || approvals || assistant) ? null : (
+      {detail || (source === null && !ownTabs) ? null : (
         <nav aria-label="Archway" className="aui-frame__tabs">
-          {/* Empty places keep Approvals and the assistant still when the answer arrives. */}
-          {answer ? (
-            <Link
-              href={safeShellHref(answer.links.home)}
-              className="aui-frame__tab"
-              aria-current={appSlug === null ? 'page' : undefined}
-            >
-              <Glyph name="home" />
-              <span>Home</span>
-            </Link>
-          ) : (
-            <span aria-hidden="true" />
-          )}
+          {homePlace}
           {approvals ? (
             <Link href={safeShellHref(approvals.href)} className="aui-frame__tab">
               <span className="aui-frame__tab-icon">
@@ -1468,24 +1533,7 @@ export function AppFrame(props: AppFrameProps) {
               <span>Approvals</span>
             </Link>
           ) : null}
-          {answer ? (
-            <ArchwayMenu
-              frame={props}
-              answer={answer}
-              trigger={
-                <button
-                  type="button"
-                  className="aui-frame__tab"
-                  data-active={appSlug === null ? undefined : 'true'}
-                >
-                  <Glyph name="grid" />
-                  <span>Apps</span>
-                </button>
-              }
-            />
-          ) : (
-            <span aria-hidden="true" />
-          )}
+          {appsPlace}
           {assistantToggle('aui-frame__tab aui-frame__tab-assistant', assistantTab)}
         </nav>
       )}

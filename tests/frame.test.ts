@@ -275,32 +275,106 @@ test('the Archway button names the app with no count, and the panel carries the 
   assert.equal(name(named(role(quiet, 'menuitem'), /^Attention/)), 'Attention')
 })
 
-test('before Console answers, AppFrame draws what the app knows and nothing it does not', async () => {
-  const page = await render({
-    console: null,
-    store: { kind: 'fixed', name: 'Fieldwork Goods', host: 'archway' },
-    actions: { primary: { label: 'Reply', onSelect: () => {} } },
-    assistant: { name: 'Assistant' },
-    approvals: { href: '/approvals', count: 0 },
-    defaultOpen: 'apps',
-  })
+const WITHOUT_ANSWER = ['loading', 'unavailable', null] as const
 
-  assert.equal(name(tags(page, 'h1')[0]!), 'Inbox')
-  assert.match(text(page), /Help Desk/)
-  assert.match(text(page), /Fieldwork Goods/)
-  named(tags(page, 'a'), 'Inbox 14')
-  named(tags(page, 'button'), 'Reply')
-  named(tags(page, 'a'), 'Approvals')
+test('without an answer, AppFrame draws what the app knows and nothing it does not', async () => {
+  for (const console of WITHOUT_ANSWER) {
+    const page = await render({
+      console,
+      store: { kind: 'fixed', name: 'Fieldwork Goods', host: 'archway' },
+      actions: { primary: { label: 'Reply', onSelect: () => {} } },
+      assistant: { name: 'Assistant' },
+      approvals: { href: '/approvals', count: 0 },
+      defaultOpen: 'apps',
+    })
 
-  assert.doesNotMatch(text(page), /Fieldwork Group|Attention|Stores|\b0\b/)
-  assert.equal(role(page, 'menu').length, 0)
-  assert.ok(!tags(page, 'button').some((button) => /^(Apps|Help Desk)/.test(name(button))))
-  assert.ok(!tags(page, 'a').some((link) => name(link) === 'Home' || link.attrs.href === '#'))
+    assert.equal(name(tags(page, 'h1')[0]!), 'Inbox')
+    assert.match(text(page), /Help Desk/)
+    assert.match(text(page), /Fieldwork Goods/)
+    named(tags(page, 'a'), 'Inbox 14')
+    named(tags(page, 'button'), 'Reply')
+    named(tags(page, 'a'), 'Approvals')
+
+    assert.doesNotMatch(text(page), /Fieldwork Group|Attention|Stores|\b0\b/)
+    assert.equal(role(page, 'menu').length, 0)
+    assert.ok(!tags(page, 'button').some((button) => /^(Apps|Help Desk)/.test(name(button))))
+    assert.ok(!tags(page, 'a').some((link) => name(link) === 'Home' || link.attrs.href === '#'))
+  }
+})
+
+const classed = (page: Node, value: string) =>
+  all(page, (node) => (node.attrs.class ?? '').split(' ').includes(value))
+
+/* What each place in the phone tab bar says. null when there is no bar. */
+function places(page: Node): string[] | null {
+  const [bar] = classed(page, 'aui-frame__tabs')
+  return bar ? bar.children.map((child) => (typeof child === 'string' ? child : name(child))) : null
+}
+
+test('each Console state says what it is under the app name', async () => {
+  const line = async (console: unknown) => {
+    const page = await render({ console })
+    const [second] = classed(page, 'aui-frame__where-org')
+    return second ? name(second) : null
+  }
+
+  assert.equal(await line(ANSWER), 'Fieldwork Group')
+  assert.equal(await line('loading'), 'Loading organization')
+  assert.equal(await line('unavailable'), 'Organization unavailable')
+  assert.equal(await line(null), null)
+})
+
+test('the phone tab bar holds Home and Apps until there is no Console to come', async () => {
+  const own = { approvals: { href: '/approvals' }, assistant: { name: 'Assistant' } }
+  const bar = async (console: unknown, props = {}) => places(await render({ console, ...props }))
+
+  assert.deepEqual(await bar(ANSWER, own), ['Home', 'Approvals', 'Apps', 'Assistant'])
+  assert.deepEqual(await bar('loading', own), [
+    '',
+    'Approvals',
+    'Loading organization',
+    'Assistant',
+  ])
+  assert.deepEqual(await bar('unavailable', own), [
+    '',
+    'Approvals',
+    'Organization unavailable',
+    'Assistant',
+  ])
+  /* The short word fits a quarter of a narrow phone. It is not read out twice. */
+  const [shown] = classed(await render({ console: 'unavailable', ...own }), 'aui-frame__tab-note')
+  assert.ok(drawn(shown!).includes('Unavailable'))
+  assert.deepEqual(await bar(null, own), ['Approvals', 'Assistant'])
+
+  assert.deepEqual(await bar(ANSWER), ['Home', 'Apps'])
+  assert.deepEqual(await bar('loading'), ['', 'Loading organization'])
+  assert.deepEqual(await bar('unavailable'), ['Organization unavailable'])
+  assert.equal(await bar(null), null)
+
+  const detail = { back: { label: 'Inbox', href: '/inbox' } }
+  assert.equal(await bar('loading', { ...own, ...detail }), null)
+})
+
+/* A page stays mounted only while every element above it keeps its kind and its place. */
+test('the page sits at the same place in the frame whatever Console says', async () => {
+  const path = async (console: unknown) => {
+    const page = await render({ console })
+    const chain = chains(page, []).find(
+      (nodes) => text(nodes.at(-1)!).trim() === 'Page body' && nodes.at(-1)!.tag === 'p'
+    )!
+    return chain.map((node, depth) => {
+      const siblings = depth ? chain[depth - 1]!.children : page.children
+      return `${node.tag}@${siblings.indexOf(node)}`
+    })
+  }
+
+  const answered = await path(ANSWER)
+  for (const console of WITHOUT_ANSWER) assert.deepEqual(await path(console), answered)
 })
 
 test('before the store list arrives, the app choice holds the place and is no control', async () => {
   const held = async (store: Record<string, unknown>) => {
-    const page = await render({ console: null, store, defaultOpen: 'store' })
+    const page = await render({ console: 'loading', store, defaultOpen: 'store' })
     assert.equal(role(page, 'menu').length, 0)
     assert.ok(!tags(page, 'button').some((button) => name(button).startsWith('Store ')))
     const [header] = tags(page, 'header')
@@ -320,7 +394,7 @@ test('before the store list arrives, the app choice holds the place and is no co
 test('a fixed store is named by the app, whether or not Console lists it', async () => {
   const store = { kind: 'fixed', name: 'kiln-and-co.example.com', host: 'shopify' }
 
-  for (const console of [null, ANSWER])
+  for (const console of [...WITHOUT_ANSWER, ANSWER])
     assert.match(text(await render({ console, store })), /kiln-and-co\.example\.com/)
 })
 
@@ -340,7 +414,7 @@ test('the account menu names the person, then My settings once Console answers, 
   assert.deepEqual(role(menu!, 'menuitem').map(name), ['My settings', 'Help', 'Sign out'])
   assert.equal(named(role(menu!, 'menuitem'), 'My settings').attrs.href, '/me')
 
-  const waiting = await render({ console: null, account: ACCOUNT, defaultOpen: 'account' })
+  const waiting = await render({ console: 'loading', account: ACCOUNT, defaultOpen: 'account' })
   assert.deepEqual(role(waiting, 'menuitem').map(name), ['Help', 'Sign out'])
 
   const unsafe = { ...ACCOUNT, items: [{ label: 'Script', href: 'javascript:alert(1)' }] }
