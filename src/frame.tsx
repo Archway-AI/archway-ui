@@ -901,6 +901,9 @@ function ColumnMenu({
 }
 
 /* On a phone the column is gone, so the title opens the app's menu and its store choices. */
+/* Room for the phone tab bar, so a long menu of the header ends above it at normal text size. */
+const HEADER_MENU_PADDING = { top: 8, right: 8, bottom: 80, left: 8 }
+
 function TitleMenu({
   nav,
   menu,
@@ -942,7 +945,7 @@ function TitleMenu({
         className="aui-frame-menu aui-frame-title-menu"
         align="start"
         sideOffset={6}
-        collisionPadding={{ top: 8, right: 8, bottom: 80, left: 8 }}
+        collisionPadding={HEADER_MENU_PADDING}
       >
         {nav.groups.map((group, index) => (
           <DropdownMenu.Group key={group.label ?? index} aria-label={group.label}>
@@ -1165,7 +1168,7 @@ function AccountMenu({
         className="aui-frame-menu aui-frame-account"
         align="end"
         sideOffset={6}
-        collisionPadding={8}
+        collisionPadding={HEADER_MENU_PADDING}
       >
         <DropdownMenu.Label className="aui-frame-account__name">{account.name}</DropdownMenu.Label>
         {entries.map((entry) =>

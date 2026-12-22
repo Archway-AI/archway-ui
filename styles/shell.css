@@ -1651,6 +1651,11 @@ button.aui-frame__ask-send {
     font-size: 1rem;
   }
 
+  /* Large text makes the tab bar taller than menus leave for it, so an open menu covers it. */
+  .aui-frame__bar:has([data-radix-popper-content-wrapper]) {
+    z-index: 41;
+  }
+
   .aui-frame__tabs {
     position: fixed;
     right: 0;
