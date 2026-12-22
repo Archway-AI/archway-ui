@@ -305,7 +305,7 @@ export type FrameAssistant = {
 )
 
 export interface AppFrameProps {
-  /** The app being shown. null is the organization's Home. */
+  /** The app being shown. null is the organization's Home. Its desktop layout is not included yet. */
   readonly appSlug: string | null
   readonly org: FrameOrg
   readonly otherOrgs?: readonly FrameOrg[]
