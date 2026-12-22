@@ -99,7 +99,7 @@ export function Inbox(props: {
 | `'unavailable'` | "Organization unavailable"                                     | The same words in the Apps place |
 | `'none'`        | Nothing. For an app without Console, such as a self-hosted one | Your own tabs, or no bar         |
 
-Start with `'loading'`, not `'none'`, so that nothing moves when the answer arrives. If your read gives `null` when it fails, pass `'unavailable'` instead. It fills in around your page, which does not remount. Keep the last answer while you read a new one. Without an answer the frame still shows the app's name and menu, the title, the store, your actions and the account.
+Start with `'loading'`, not `'none'`, so that nothing moves when the answer arrives. If your read gives `null` when it fails, pass `'unavailable'` instead. The answer fills in around your page, which does not remount. Keep the last answer while you read a new one. Without an answer the frame still shows the app's name and menu, the title, the store, your actions and the account.
 
 **Store.** An app with one store passes `store={{ kind: 'fixed', name, host }}`. A store menu passes `chosen`: `{ kind: 'store', id, name, host }`, `{ kind: 'all' }` or `{ kind: 'none' }`. `onChoose` hands back a listed store with its name and host, so keep all of it. The header shows your name for a store before Console answers and when Console does not list it. `'none'` reads as your `none` entry, or "Choose a store" when you have none. The list is Console's, so without an answer the header shows the choice and offers no other.
 
