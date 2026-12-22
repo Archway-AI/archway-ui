@@ -487,6 +487,8 @@ function ArchwayMenu({
     apps.length > 0 &&
     attention.total === 0 &&
     apps.every((app) => attention.incomplete.includes(app.slug))
+  /* Console leaves this link out for a person who may not change the organization or add a store. */
+  const mayManage = links.orgSettings !== null
   const Link = frame.LinkComponent ?? DefaultAnchor
   return (
     <DropdownMenu.Root defaultOpen={defaultOpen}>
@@ -585,7 +587,7 @@ function ArchwayMenu({
                         <span className="aui-frame-menu__label" title={app.name}>
                           {app.name}
                         </span>
-                        {app.storeIds.length > 0 ? (
+                        {app.storeIds.length > 0 && app.storeIds.length < stores.length ? (
                           <span className="aui-frame-panel__stores">
                             {app.storeIds.length === 1
                               ? '1 store'
@@ -620,13 +622,15 @@ function ArchwayMenu({
               <span className="aui-frame-menu__label">Home</span>
             </Link>
           </DropdownMenu.Item>
-          <DropdownMenu.Item asChild>
-            <Link href={safeShellHref(links.stores)} className="aui-frame-menu__row">
-              <Glyph name="store" />
-              <span className="aui-frame-menu__label">Stores</span>
-              <span className="aui-frame-panel__total">{stores.length}</span>
-            </Link>
-          </DropdownMenu.Item>
+          {stores.length > 0 || mayManage ? (
+            <DropdownMenu.Item asChild>
+              <Link href={safeShellHref(links.stores)} className="aui-frame-menu__row">
+                <Glyph name="store" />
+                <span className="aui-frame-menu__label">Stores</span>
+                <span className="aui-frame-panel__total">{stores.length}</span>
+              </Link>
+            </DropdownMenu.Item>
+          ) : null}
           {links.people !== null ? (
             <DropdownMenu.Item asChild>
               <Link
