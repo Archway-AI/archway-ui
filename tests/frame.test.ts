@@ -313,6 +313,48 @@ test('a fixed store is named by the app, whether or not Console lists it', async
     assert.match(text(await render({ console, store })), /kiln-and-co\.example\.com/)
 })
 
+const ACCOUNT = {
+  name: 'Nora Reyes',
+  items: [
+    { label: 'Help', href: '/help' },
+    { label: 'Sign out', onSelect: () => {} },
+  ],
+}
+
+test('the account menu names the person, then My settings once Console answers, then app entries', async () => {
+  const page = await render({ account: ACCOUNT, defaultOpen: 'account' })
+  const [menu] = role(page, 'menu')
+
+  assert.match(text(menu!), /^\s*Nora Reyes/)
+  assert.deepEqual(role(menu!, 'menuitem').map(name), ['My settings', 'Help', 'Sign out'])
+  assert.equal(named(role(menu!, 'menuitem'), 'My settings').attrs.href, '/me')
+
+  const waiting = await render({ console: null, account: ACCOUNT, defaultOpen: 'account' })
+  assert.deepEqual(role(waiting, 'menuitem').map(name), ['Help', 'Sign out'])
+
+  const unsafe = { ...ACCOUNT, items: [{ label: 'Script', href: 'javascript:alert(1)' }] }
+  const refused = await render({ account: unsafe, defaultOpen: 'account' })
+  assert.equal(named(role(refused, 'menuitem'), 'Script').attrs.href, '#')
+})
+
+test('the account initials are the last control in the header, on a detail page too', async () => {
+  for (const back of [undefined, { label: 'Inbox', href: '/inbox' }]) {
+    const page = await render({ account: ACCOUNT, back, assistant: { name: 'Assistant' } })
+    const [header] = tags(page, 'header')
+    const controls = all(header!, (node) => node.tag === 'button' || node.tag === 'a')
+
+    assert.equal(name(controls.at(-1)!), 'Account, Nora Reyes')
+    assert.equal(name(controls.at(-2)!), 'Assistant')
+  }
+})
+
+test('an account with nothing to open shows who is signed in and is not a menu', async () => {
+  const page = await render({ console: null, account: { name: 'Nora Reyes', items: [] } })
+
+  assert.ok(!tags(page, 'button').some((button) => /Nora Reyes/.test(name(button))))
+  named(role(page, 'img'), 'Nora Reyes')
+})
+
 test('the panel says which counts may be too low', async () => {
   const attention = {
     total: 7,

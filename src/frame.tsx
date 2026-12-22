@@ -268,6 +268,13 @@ export type FrameAction =
   | { readonly label: string; readonly href: string; readonly onSelect?: never }
   | { readonly label: string; readonly onSelect: () => void; readonly href?: never }
 
+export interface FrameAccount {
+  /** The signed-in person. The frame draws their initials and starts the menu with the name. */
+  readonly name: string
+  /** The app's own entries, such as Sign out. My settings comes first once Console answers. */
+  readonly items: readonly FrameAction[]
+}
+
 /** The left column: the app's menu, or the list beside a detail page. */
 export type FrameNav =
   | {
@@ -343,10 +350,10 @@ export interface AppFrameProps {
   readonly assistant?: FrameAssistant
   /** An entry in the phone tab bar. The frame shows the count it is given. */
   readonly approvals?: { readonly href: string; readonly count?: number }
-  /** Shown as initials beside the title on phones. */
-  readonly person?: { readonly name: string }
+  /** The last control in the header. A phone detail page leaves it out, one step back has it. */
+  readonly account?: FrameAccount
   /** What is open on the first render. */
-  readonly defaultOpen?: 'apps' | 'store' | 'assistant'
+  readonly defaultOpen?: 'apps' | 'store' | 'assistant' | 'account'
   /** Must pass every prop, `ref` included, to its anchor. Menus depend on it. */
   readonly LinkComponent?: ArchwayShellLink
   /** Leave out to follow the mode set on the document. */
@@ -1030,6 +1037,64 @@ function useBarHeight(): RefObject<HTMLElement | null> {
   return ref
 }
 
+function AccountMenu({
+  account,
+  mySettings,
+  Link,
+  defaultOpen,
+}: {
+  readonly account: FrameAccount
+  readonly mySettings: string | undefined
+  readonly Link: ArchwayShellLink
+  readonly defaultOpen: boolean
+}) {
+  const entries: readonly FrameAction[] = [
+    ...(mySettings === undefined ? [] : [{ label: 'My settings', href: mySettings }]),
+    ...account.items,
+  ]
+  const initials = initialsOf(account.name)
+  if (entries.length === 0)
+    return (
+      <span className="aui-frame__person" role="img" aria-label={account.name}>
+        {initials}
+      </span>
+    )
+  return (
+    <DropdownMenu.Root defaultOpen={defaultOpen}>
+      <DropdownMenu.Trigger asChild>
+        <button type="button" className="aui-frame__person" aria-label={`Account, ${account.name}`}>
+          {initials}
+        </button>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Content
+        className="aui-frame-menu aui-frame-account"
+        align="end"
+        sideOffset={6}
+        collisionPadding={8}
+      >
+        <DropdownMenu.Label className="aui-frame-account__name">{account.name}</DropdownMenu.Label>
+        {entries.map((entry) =>
+          entry.href === undefined ? (
+            <DropdownMenu.Item
+              key={entry.label}
+              className="aui-frame-menu__row"
+              onSelect={entry.onSelect}
+            >
+              {entry.label}
+            </DropdownMenu.Item>
+          ) : (
+            <DropdownMenu.Item key={entry.label} asChild>
+              <Link href={safeShellHref(entry.href)} className="aui-frame-menu__row">
+                {entry.label}
+              </Link>
+            </DropdownMenu.Item>
+          )
+        )}
+      </DropdownMenu.Content>
+    </DropdownMenu.Root>
+  )
+}
+
 /**
  * The frame every app shares: where you are, which store, what needs attention, and the
  * assistant. The page goes in `children`.
@@ -1046,7 +1111,7 @@ export function AppFrame(props: AppFrameProps) {
     actions,
     assistant,
     approvals,
-    person,
+    account,
     defaultOpen,
     mode,
     mainId = 'main-content',
@@ -1265,14 +1330,13 @@ export function AppFrame(props: AppFrameProps) {
           </div>
         ) : null}
         {assistantToggle('aui-frame__assistant-button', assistantButton)}
-        {person && answer && !detail ? (
-          <Link
-            href={safeShellHref(answer.links.mySettings)}
-            className="aui-frame__person"
-            aria-label="My settings"
-          >
-            {initialsOf(person.name)}
-          </Link>
+        {account ? (
+          <AccountMenu
+            account={account}
+            mySettings={answer?.links.mySettings}
+            Link={Link}
+            defaultOpen={defaultOpen === 'account'}
+          />
         ) : null}
       </header>
 

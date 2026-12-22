@@ -1025,6 +1025,32 @@ button.aui-frame__store {
   min-height: 2.25rem;
 }
 
+.aui-frame__person {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  background: var(--ds-surface-strong);
+  color: var(--ds-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.aui-frame-account {
+  max-width: min(18rem, calc(100vw - 1rem));
+}
+
+.aui-frame-account__name {
+  margin-bottom: 0.25rem;
+  padding: 0.375rem 0.75rem 0.5rem;
+  border-bottom: 1px solid var(--ds-line);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 .aui-frame__main {
   flex: 1;
   min-width: 0;
@@ -1428,22 +1454,16 @@ button.aui-frame__ask-send {
     inset: 0;
   }
 
+  /* A full-size target around a smaller circle. */
   .aui-frame__person {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
     width: 2.75rem;
     height: 2.75rem;
     border: 0.3125rem solid transparent;
-    border-radius: 999px;
-    font-size: 0.8125rem;
-    font-weight: 600;
+    background-clip: padding-box;
   }
 
-  a.aui-frame__person {
-    background: var(--ds-surface-strong) padding-box;
-    color: var(--ds-muted);
+  .aui-frame[data-page='detail'] .aui-frame__person {
+    display: none;
   }
 
   .aui-frame[data-page='detail'] .aui-frame__assistant-button {
@@ -1862,7 +1882,6 @@ button.aui-frame__ask-send {
   .aui-frame__home-org,
   .aui-frame__title-menu,
   .aui-frame__subline,
-  .aui-frame__person,
   .aui-frame__tabs,
   .aui-frame-panel__head,
   .aui-frame-panel__people,
@@ -1905,7 +1924,7 @@ button.aui-frame__ask-send {
     margin-left: auto;
   }
 
-  .aui-frame__heading + .aui-frame__assistant-button {
+  .aui-frame__heading + :is(.aui-frame__assistant-button, .aui-frame__person) {
     margin-left: auto;
   }
 
