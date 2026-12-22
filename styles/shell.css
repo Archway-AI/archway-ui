@@ -1127,7 +1127,7 @@ button.aui-frame__ask-send {
 /* Menus: the Archway panel, the store menu and the phone title menu. */
 .aui-frame-menu {
   z-index: 60;
-  min-width: 13rem;
+  min-width: min(13rem, calc(100vw - 1rem));
   max-width: calc(100vw - 1rem);
   max-height: var(--radix-dropdown-menu-content-available-height);
   overflow-y: auto;
@@ -1585,6 +1585,37 @@ button.aui-frame__ask-send {
     min-height: 2.75rem;
   }
 
+  .aui-frame-panel,
+  .aui-frame-title-menu,
+  .aui-frame-stores {
+    container-type: inline-size;
+  }
+
+  /* Only large text leaves a menu this narrow. Touch has no hover, so names wrap before they are cut. */
+  @container (max-width: 16rem) {
+    .aui-frame-menu__row {
+      gap: min(0.625rem, 3vw);
+      padding-inline: min(0.75rem, 4vw);
+    }
+
+    :is(.aui-frame-menu__row:not(.aui-frame-panel__app), .aui-frame-menu__text)
+      > .aui-frame-menu__label {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+
+    .aui-frame-panel__org {
+      flex-wrap: wrap;
+    }
+
+    .aui-frame-panel__org > .aui-frame-menu__text {
+      flex-basis: 5rem;
+    }
+  }
+
   .aui-frame-panel__switch {
     display: inline-flex;
     align-items: center;
@@ -1765,10 +1796,17 @@ button.aui-frame__ask-send {
     background: var(--ds-rail);
   }
 
+  /* Above the floating assistant panel, so the store menu is not covered by it. */
   .aui-frame__bar {
+    z-index: 46;
     grid-column: 2 / -1;
     grid-row: 1;
     padding-inline: 1.75rem;
+  }
+
+  /* An open Archway panel stays above the bar. Closed, the column stays under a full-width panel. */
+  .aui-frame__column:has(> [data-radix-popper-content-wrapper]) {
+    z-index: 47;
   }
 
   /* Sized to its text, so actions move to a second line before the title or store is cut. */
