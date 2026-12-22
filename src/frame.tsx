@@ -1557,7 +1557,7 @@ export function AttentionList({
           {APP_NAMES.format(unread)} could not be read in full. There may be more.
         </p>
       ) : null}
-      {items.length + suggestions.length + unread.length === 0 ? (
+      {total === 0 && items.length + suggestions.length + unread.length === 0 ? (
         <p className="aui-attention__empty">Nothing needs your attention.</p>
       ) : null}
       {first ? (

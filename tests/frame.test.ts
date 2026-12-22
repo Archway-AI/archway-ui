@@ -391,6 +391,13 @@ test('AttentionList gives each link the title of its own item', async () => {
   assert.deepEqual(described, ['Bowls are arriving chipped', 'Parcel stuck in customs'])
 })
 
+test('AttentionList with a total and nothing listed does not say all is well', async () => {
+  const page = await list({ total: 5 })
+
+  assert.equal(name(tags(page, 'h2')[0]!), 'Attention 5')
+  assert.doesNotMatch(text(page), /Nothing needs/)
+})
+
 test('AttentionList with nothing waiting has no number', async () => {
   const page = await list({})
 
