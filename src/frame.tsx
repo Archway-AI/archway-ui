@@ -873,20 +873,28 @@ function AgentMark({ name, size }: { readonly name: string; readonly size?: 'lg'
   )
 }
 
+function isShown(element: Element | null): element is HTMLElement {
+  return (
+    element instanceof HTMLElement &&
+    element !== document.body &&
+    element.getClientRects().length > 0
+  )
+}
+
 function AssistantPanel({
   id,
   assistant,
   open,
   onOpenChange,
   openerRef,
-  fallbackRef,
+  toggleRefs,
 }: {
   readonly id: string
   readonly assistant: FrameAssistant
   readonly open: boolean
   readonly onOpenChange: (open: boolean) => void
   readonly openerRef: RefObject<Element | null>
-  readonly fallbackRef: RefObject<HTMLButtonElement | null>
+  readonly toggleRefs: readonly RefObject<HTMLButtonElement | null>[]
 }) {
   const modal = useModalWhileOpen(open)
   const panel = useRef<HTMLDivElement>(null)
@@ -916,8 +924,9 @@ function AssistantPanel({
             openerRef.current = null
             /* Leave focus alone when the person has already moved it elsewhere. */
             if (document.activeElement && document.activeElement !== document.body) return
-            if (from instanceof HTMLElement && from !== document.body) from.focus()
-            else fallbackRef.current?.focus()
+            /* CSS hides one of the two assistant buttons, so take the first that is on screen. */
+            const targets = [from, ...toggleRefs.map((ref) => ref.current)]
+            targets.find(isShown)?.focus()
           }}
           onInteractOutside={(event) => {
             if (!modal) event.preventDefault()
@@ -1021,6 +1030,7 @@ export function AppFrame(props: AppFrameProps) {
   const open = assistant !== undefined && (assistant.open ?? ownOpen)
   const openerRef = useRef<Element | null>(null)
   const assistantButton = useRef<HTMLButtonElement>(null)
+  const assistantTab = useRef<HTMLButtonElement>(null)
   const barRef = useBarHeight()
 
   const setOpen = (next: boolean) => {
@@ -1233,7 +1243,7 @@ export function AppFrame(props: AppFrameProps) {
           open={open}
           onOpenChange={setOpen}
           openerRef={openerRef}
-          fallbackRef={assistantButton}
+          toggleRefs={[assistantButton, assistantTab]}
         />
       ) : null}
 
@@ -1269,7 +1279,7 @@ export function AppFrame(props: AppFrameProps) {
               </button>
             }
           />
-          {assistantToggle('aui-frame__tab aui-frame__tab-assistant')}
+          {assistantToggle('aui-frame__tab aui-frame__tab-assistant', assistantTab)}
         </nav>
       )}
     </div>
