@@ -253,6 +253,97 @@ test('the assistant button says whether its panel is open and points at it', asy
   named(tags(dialog!, 'button'), 'Close Assistant')
 })
 
+const NOW = '2026-03-04T10:00:00Z'
+const ago = (minutes: number) => new Date(Date.parse(NOW) - minutes * 60_000).toISOString()
+const AGENT = { kind: 'agent', id: 'agent_1', name: 'Assistant' }
+const HOSTED = [{ ...APPS[1], url: 'https://help.example.com/studio' }]
+const item = (over: Record<string, unknown>) => ({
+  id: 'one',
+  app: 'helpdesk',
+  storeId: 'goods',
+  title: 'Parcel stuck in customs',
+  since: ago(98),
+  link: '/tickets/1',
+  kind: 'problem',
+  ...over,
+})
+
+async function list(props: Record<string, unknown>): Promise<Node> {
+  const frame = await import('../dist/frame.js')
+  const List = frame.AttentionList as unknown as (props: Record<string, unknown>) => null
+  return parse(
+    renderToStaticMarkup(
+      h(List, { items: [], total: 0, apps: HOSTED, stores: STORES, now: NOW, ...props })
+    )
+  )
+}
+
+test('AttentionList shows the total it is given and labels a suggestion', async () => {
+  const page = await list({
+    total: 1,
+    items: [
+      item({}),
+      item({
+        id: 'two',
+        kind: 'suggestion',
+        title: 'Bowls are arriving chipped',
+        actionId: 'action_1',
+        from: AGENT,
+      }),
+    ],
+  })
+
+  assert.equal(name(tags(page, 'h2')[0]!), 'Attention 1')
+  assert.equal(tags(page, 'li').length, 1)
+  assert.match(name(tags(page, 'h3')[0]!), /Bowls are arriving chipped/)
+  assert.match(text(page), /Suggestion/)
+  assert.doesNotMatch(text(tags(page, 'li')[0]!), /Suggestion/)
+})
+
+test('AttentionList with nothing waiting has no number', async () => {
+  const page = await list({})
+
+  assert.equal(name(tags(page, 'h2')[0]!), 'Attention')
+  assert.match(text(page), /Nothing needs your attention/)
+})
+
+test('AttentionList opens each item inside its app, and unsafe links become #', async () => {
+  const page = await list({
+    total: 4,
+    items: [
+      item({ id: 'a', actionLabel: 'Open ticket' }),
+      item({ id: 'b', link: '//evil.example/x', actionLabel: 'Network path' }),
+      item({ id: 'c', link: 'javascript:alert(1)', actionLabel: 'Script' }),
+      item({ id: 'd', app: 'unknown', actionLabel: 'No app' }),
+    ],
+  })
+  const links = tags(page, 'a')
+
+  assert.equal(named(links, 'Open ticket').attrs.href, 'https://help.example.com/tickets/1')
+  for (const unsafe of ['Network path', 'Script', 'No app'])
+    assert.equal(named(links, unsafe).attrs.href, '#', unsafe)
+
+  const title = all(page, (node) => node.attrs.id === links[0]!.attrs['aria-describedby'])[0]!
+  assert.equal(name(title), 'Parcel stuck in customs')
+})
+
+test('AttentionList says how long, how soon, which store and from whom', async () => {
+  const page = await list({
+    total: 3,
+    items: [
+      item({ id: 'a', kind: 'due', due: ago(-14) }),
+      item({ id: 'b', kind: 'due', due: ago(2 * 24 * 60), since: ago(120) }),
+      item({ id: 'c', kind: 'request', storeId: null, actionId: 'x', from: AGENT, since: ago(9) }),
+    ],
+  })
+  const rows = tags(page, 'li').map((row) => text(row).replace(/\s+/g, ' '))
+
+  assert.match(rows[0]!, /Due in 14 min.*Store Fieldwork Goods.*Waiting 1 h 38 min/)
+  assert.match(rows[1]!, /Overdue 2 days.*Waiting 2 h/)
+  assert.match(rows[2]!, /From Assistant.*Waiting 9 min/)
+  assert.doesNotMatch(rows[2]!, /Store/)
+})
+
 test('AppIcon and StoreIcon are decorative beside a name and labelled on their own', async () => {
   const frame = await import('../dist/frame.js')
 

@@ -14,7 +14,7 @@ import {
 } from 'react'
 import { ArchwayMark } from './brand.js'
 import { SHOPIFY_BRAND_ICON } from './connect-icons.js'
-import { initialsOf, safeShellHref } from './helpers.js'
+import { initialsOf, isSafeNavigationHref, safeShellHref } from './helpers.js'
 import type { ArchwayShellLink, ArchwayShellLinkProps } from './shell.js'
 import type { ArchwayMode } from './tokens.js'
 
@@ -1214,5 +1214,295 @@ export function AppFrame(props: AppFrameProps) {
         </nav>
       )}
     </div>
+  )
+}
+
+export interface AttentionActor {
+  readonly kind: 'person' | 'agent'
+  readonly id: string
+  readonly name: string
+}
+
+interface AttentionBase {
+  readonly id: string
+  /** The app's slug. */
+  readonly app: string
+  readonly storeId: string | null
+  readonly title: string
+  readonly detail?: string
+  /** ISO time this started waiting. */
+  readonly since: string
+  /** A path inside the app's own studio, such as `/tickets/1`. */
+  readonly link: string
+  readonly actionLabel?: string
+}
+
+export type AttentionItem = AttentionBase &
+  (
+    | { readonly kind: 'due'; readonly due: string }
+    | { readonly kind: 'problem'; readonly due?: string }
+    | {
+        readonly kind: 'request'
+        readonly actionId: string
+        readonly from: AttentionActor
+        readonly due?: string
+      }
+    | { readonly kind: 'suggestion'; readonly actionId: string; readonly from: AttentionActor }
+  )
+
+export interface AttentionListProps {
+  /** Shown in this order. Suggestions are set apart above the rest. */
+  readonly items: readonly AttentionItem[]
+  /** How many things need attention. The list shows this number and never counts for itself. */
+  readonly total: number
+  readonly apps: readonly FrameApp[]
+  readonly stores: readonly FrameStore[]
+  /** ISO time to measure waiting and due times against, so server and browser agree. */
+  readonly now: string
+  /** An item to show first and large, with the view's one primary button. */
+  readonly leadId?: string
+  readonly heading?: string
+  /** Must pass every prop to its anchor. */
+  readonly LinkComponent?: ArchwayShellLink
+}
+
+const HOUR_MS = 3_600_000
+
+function duration(ms: number): string {
+  const minutes = Math.floor(ms / 60_000)
+  if (minutes < 60) return `${minutes} min`
+  const hours = Math.floor(minutes / 60)
+  if (hours >= 24) return hours < 48 ? '1 day' : `${Math.floor(hours / 24)} days`
+  return minutes % 60 ? `${hours} h ${minutes % 60} min` : `${hours} h`
+}
+
+function waitingFor(since: string, now: string): string | undefined {
+  const ms = Date.parse(now) - Date.parse(since)
+  return Number.isFinite(ms) ? duration(Math.max(0, ms)) : undefined
+}
+
+function dueNote(item: AttentionItem, now: string) {
+  if (item.kind === 'suggestion' || item.due === undefined) return undefined
+  const ms = Date.parse(item.due) - Date.parse(now)
+  if (!Number.isFinite(ms)) return undefined
+  return {
+    text: ms < 0 ? `Overdue ${duration(-ms)}` : `Due in ${duration(ms)}`,
+    tone: ms < HOUR_MS ? 'danger' : 'warning',
+  }
+}
+
+function itemHref(link: string, app: FrameApp | undefined): string {
+  if (!app || !link.startsWith('/')) return '#'
+  if (!isSafeNavigationHref(link) || !isSafeNavigationHref(app.url)) return '#'
+  return app.url.startsWith('/') ? link : safeShellHref(new URL(link, app.url).href)
+}
+
+interface AttentionView {
+  readonly item: AttentionItem
+  readonly titleId: string
+  readonly app: FrameApp | undefined
+  readonly store: FrameStore | undefined
+  readonly now: string
+  readonly Link: ArchwayShellLink
+}
+
+function AttentionOpen({
+  view: { item, titleId, app, Link },
+  primary,
+}: {
+  readonly view: AttentionView
+  readonly primary?: boolean
+}) {
+  const fallback = item.kind === 'due' || item.kind === 'problem' ? 'Open' : 'Review'
+  return (
+    <Link
+      href={itemHref(item.link, app)}
+      className={`aui-frame-button aui-attention__open${primary ? ' aui-frame-button--primary' : ''}`}
+      aria-describedby={titleId}
+    >
+      <span className="aui-attention__open-label">{item.actionLabel ?? fallback}</span>
+    </Link>
+  )
+}
+
+function DueNote({ view: { item, now } }: { readonly view: AttentionView }) {
+  const due = dueNote(item, now)
+  return due ? (
+    <span className="aui-attention__due" data-tone={due.tone}>
+      {due.text}
+    </span>
+  ) : null
+}
+
+function AttentionStore({ view: { store } }: { readonly view: AttentionView }) {
+  return (
+    <span className="aui-attention__store" data-empty={store ? undefined : 'true'}>
+      {store ? (
+        <>
+          <span className="aui-frame-sr">Store </span>
+          <StoreIcon kind={store.host} />
+          <span className="aui-attention__name" title={store.name}>
+            {store.name}
+          </span>
+        </>
+      ) : null}
+    </span>
+  )
+}
+
+function AttentionFrom({ view: { item } }: { readonly view: AttentionView }) {
+  const from = 'from' in item ? item.from : undefined
+  return (
+    <span className="aui-attention__from" data-empty={from ? undefined : 'true'}>
+      {from ? (
+        <>
+          <span className="aui-frame-sr">From </span>
+          {from.kind === 'agent' ? (
+            <AgentMark name={from.name} />
+          ) : (
+            <span className="aui-attention__person" aria-hidden="true">
+              {initialsOf(from.name)}
+            </span>
+          )}
+          <span className="aui-attention__name" title={from.name}>
+            {from.name}
+          </span>
+        </>
+      ) : null}
+    </span>
+  )
+}
+
+function AttentionSummary({
+  view,
+  Title,
+  children,
+}: {
+  readonly view: AttentionView
+  readonly Title: 'h3' | 'p'
+  readonly children?: ReactNode
+}) {
+  const { item, titleId } = view
+  return (
+    <div className="aui-attention__what">
+      <div className="aui-attention__line">
+        <Title id={titleId} className="aui-attention__title">
+          {item.title}
+        </Title>
+        {item.kind === 'suggestion' ? (
+          <span className="aui-attention__label">Suggestion</span>
+        ) : (
+          <DueNote view={view} />
+        )}
+      </div>
+      {children}
+      {item.detail ? <span className="aui-attention__detail">{item.detail}</span> : null}
+    </div>
+  )
+}
+
+function AttentionIcon({ view: { item, app } }: { readonly view: AttentionView }) {
+  return <AppIcon slug={item.app} size="lg" label={app?.name ?? item.app} />
+}
+
+/** What needs a person, across apps. A suggestion is labelled and is never part of the count. */
+export function AttentionList({
+  items,
+  total,
+  apps,
+  stores,
+  now,
+  leadId,
+  heading = 'Attention',
+  LinkComponent: Link = DefaultAnchor,
+}: AttentionListProps) {
+  const id = useId()
+  const views = items.map((item, index): AttentionView => ({
+    item,
+    titleId: `${id}-${index}`,
+    app: apps.find((app) => app.slug === item.app),
+    store: stores.find((store) => store.id === item.storeId),
+    now,
+    Link,
+  }))
+  const suggestions = views.filter((view) => view.item.kind === 'suggestion')
+  const counted = views.filter((view) => view.item.kind !== 'suggestion')
+  const lead = counted.find((view) => view.item.id === leadId)
+  const rows = counted.filter((view) => view !== lead)
+
+  return (
+    <section className="aui-attention" aria-labelledby={id}>
+      <h2 id={id} className="aui-attention__heading">
+        {heading}
+        {total > 0 ? <span className="aui-attention__total"> {total}</span> : null}
+      </h2>
+      {items.length === 0 ? (
+        <p className="aui-attention__empty">Nothing needs your attention.</p>
+      ) : null}
+      {lead ? (
+        <div className="aui-attention__lead" data-problem={lead.item.kind === 'problem'}>
+          <AttentionIcon view={lead} />
+          <AttentionSummary view={lead} Title="h3">
+            <span className="aui-attention__meta">
+              <AttentionStore view={lead} />
+              <AttentionFrom view={lead} />
+            </span>
+          </AttentionSummary>
+          <AttentionOpen view={lead} primary />
+        </div>
+      ) : null}
+      {suggestions.map((view) => (
+        <div key={view.item.id} className="aui-attention__suggestion">
+          {'from' in view.item ? <AgentMark name={view.item.from.name} size="lg" /> : null}
+          <AttentionSummary view={view} Title="h3">
+            {'from' in view.item ? (
+              <span className="aui-frame-sr">From {view.item.from.name}</span>
+            ) : null}
+            {view.store ? (
+              <span className="aui-attention__meta">
+                <AttentionStore view={view} />
+              </span>
+            ) : null}
+          </AttentionSummary>
+          <AttentionOpen view={view} />
+        </div>
+      ))}
+      {rows.length > 0 ? (
+        <div className="aui-attention__table">
+          <div className="aui-attention__columns" aria-hidden="true">
+            <span />
+            <span>What</span>
+            <span>Store</span>
+            <span>From</span>
+            <span>Waiting</span>
+            <span />
+          </div>
+          <ul className="aui-attention__rows">
+            {rows.map((view) => {
+              const waiting = waitingFor(view.item.since, now)
+              return (
+                <li
+                  key={view.item.id}
+                  className="aui-attention__row"
+                  data-problem={view.item.kind === 'problem'}
+                >
+                  <AttentionIcon view={view} />
+                  <AttentionSummary view={view} Title="p" />
+                  <span className="aui-attention__meta">
+                    <AttentionStore view={view} />
+                    <AttentionFrom view={view} />
+                    <span className="aui-attention__waiting">
+                      <span className="aui-frame-sr">Waiting </span>
+                      {waiting}
+                    </span>
+                  </span>
+                  <AttentionOpen view={view} />
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ) : null}
+    </section>
   )
 }
