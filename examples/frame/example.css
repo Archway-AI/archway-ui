@@ -3,6 +3,11 @@ body {
   background: var(--ds-ground);
 }
 
+.ex-wide {
+  max-width: 75rem;
+  margin: 0 auto;
+}
+
 .ex-card {
   max-width: 42rem;
   margin: 0 auto 0.75rem;

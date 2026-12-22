@@ -1,6 +1,6 @@
 import { createElement as h, useState } from 'react'
-import { AppFrame, StoreIcon } from '../../dist/frame.js'
-import { sample, TICKETS } from './data.mjs'
+import { AppFrame, AttentionList, StoreIcon } from '../../dist/frame.js'
+import { ATTENTION, NOW, sample, TICKETS } from './data.mjs'
 
 export function readOptions(url) {
   const query = url.searchParams
@@ -160,7 +160,7 @@ const PAGES = {
     body: card(h('p', null, 'Meta signed out at 8:22. 201 events are waiting.')),
   }),
 
-  '/home': ({ to }) => ({
+  '/home': ({ to, data, options }) => ({
     appSlug: null,
     title: 'Home',
     nav: {
@@ -178,7 +178,18 @@ const PAGES = {
       ],
     },
     context: 'Looking at Home',
-    body: card(h('p', null, 'Nothing needs your attention.')),
+    body: h(
+      'div',
+      { className: 'ex-wide' },
+      h(AttentionList, {
+        items: options.quiet ? [] : ATTENTION,
+        total: data.attention.total,
+        apps: data.apps,
+        stores: data.stores,
+        now: NOW,
+        leadId: 'parcel',
+      })
+    ),
   }),
 }
 

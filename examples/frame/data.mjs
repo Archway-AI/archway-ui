@@ -60,3 +60,112 @@ export function sample(options) {
       : { total: 7, byApp: { commerce: 2, campaigns: 2, helpdesk: 2, connections: 1 } },
   }
 }
+
+export const NOW = '2026-03-04T10:00:00Z'
+
+const minutes = (count) => new Date(Date.parse(NOW) + count * 60_000).toISOString()
+const assistant = { kind: 'agent', id: 'assistant', name: 'Assistant' }
+
+const item = (id, app, storeId, waited, kind, title, detail, actionLabel, more = {}) => ({
+  id,
+  app,
+  storeId,
+  since: minutes(-waited),
+  kind,
+  title,
+  detail,
+  actionLabel,
+  link: `/items/${id}`,
+  ...more,
+})
+
+const request = (from) => ({ actionId: 'sample', from })
+
+export const ATTENTION = [
+  item(
+    'parcel',
+    'helpdesk',
+    'eu',
+    60,
+    'due',
+    'Parcel stuck in customs',
+    'Clara Weiss: "It has been in customs since Friday. Do I have to pay a fee?"',
+    'Open ticket',
+    { due: minutes(14) }
+  ),
+  item(
+    'chips',
+    'helpdesk',
+    null,
+    120,
+    'suggestion',
+    'Moss bowls are arriving chipped',
+    "3 tickets, 4 reviews, tomorrow's email and the January box",
+    'Review 5 fixes',
+    request(assistant)
+  ),
+  item(
+    'meta',
+    'connections',
+    'wholesale',
+    98,
+    'problem',
+    'Meta signed out',
+    '201 events are waiting to send',
+    'Sign in to Meta'
+  ),
+  item(
+    'domain',
+    'commerce',
+    'kiln',
+    2900,
+    'problem',
+    'Domain not connected',
+    'The store cannot open until DNS is set',
+    'Fix DNS'
+  ),
+  item(
+    'refund',
+    'helpdesk',
+    'goods',
+    160,
+    'request',
+    'Refund $184.00 for 2 moss bowls',
+    'Jon Bell. Chips in both photos',
+    'Review refund',
+    request(assistant)
+  ),
+  item(
+    'winter',
+    'campaigns',
+    'goods',
+    120,
+    'request',
+    'Winter glaze, email to 12,480 people',
+    'Leads with the moss bowl. 3 tickets report chips',
+    'Review email',
+    request({ kind: 'person', id: 'theo', name: 'Theo Park' })
+  ),
+  item(
+    'prices',
+    'commerce',
+    'eu',
+    180,
+    'request',
+    'Price change, 36 products',
+    'Average €28 to €31, up 10.7%',
+    'Review prices',
+    request({ kind: 'agent', id: 'pricing', name: 'Pricing agent' })
+  ),
+  item(
+    'winback',
+    'campaigns',
+    'goods',
+    88,
+    'request',
+    'Publish Win-back',
+    'Version 4, 3 changes. One email has no test send',
+    'Review flow',
+    request(assistant)
+  ),
+]
