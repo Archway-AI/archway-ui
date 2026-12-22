@@ -6,8 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-22
+
 ### Added
 
+- `DESIGN.md`, the design guide for every Archway app. It ships in the package.
 - `@archwayai/ui/frame` with `AppFrame`, `AttentionList`, `AppIcon` and `StoreIcon`: one frame for every app, in light, dark and on a phone, drawn from its first paint, with `console` saying whether there is an answer, one on the way, none to be had or no Console at all, with search and an account menu in its header and app color tokens in `styles.css`. `helpers` also exports `safeShellHref` and `SHOPIFY_BRAND_ICON`. `ArchwayAppShell` and `AppShell` are unchanged.
 
 ## [0.11.5] - 2026-12-20
