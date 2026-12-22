@@ -220,6 +220,8 @@ export interface FrameAttention {
 export interface FrameLinks {
   readonly home: string
   readonly stores: string
+  /** null when this person may not see it. Listed on phones only. */
+  readonly people: string | null
   readonly attention: string
   /** null unless the person is an owner or admin. */
   readonly orgSettings: string | null
@@ -542,6 +544,17 @@ function ArchwayMenu({
               <span className="aui-frame-panel__total">{stores.length}</span>
             </Link>
           </DropdownMenu.Item>
+          {links.people !== null ? (
+            <DropdownMenu.Item asChild>
+              <Link
+                href={safeShellHref(links.people)}
+                className="aui-frame-menu__row aui-frame-panel__people"
+              >
+                <Glyph name="people" />
+                <span className="aui-frame-menu__label">People</span>
+              </Link>
+            </DropdownMenu.Item>
+          ) : null}
           {links.orgSettings !== null ? (
             <DropdownMenu.Item asChild>
               <Link href={safeShellHref(links.orgSettings)} className="aui-frame-menu__row">

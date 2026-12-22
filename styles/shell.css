@@ -1803,6 +1803,7 @@ button.aui-frame__ask-send {
   .aui-frame__person,
   .aui-frame__tabs,
   .aui-frame-panel__head,
+  .aui-frame-panel__people,
   .aui-frame-panel__stores,
   .aui-frame-panel__total {
     display: none;

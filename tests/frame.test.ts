@@ -96,6 +96,7 @@ const APPS = [
 const LINKS = {
   home: '/home',
   stores: '/stores',
+  people: '/people',
   attention: '/attention',
   orgSettings: '/org',
   mySettings: '/me',
@@ -212,12 +213,20 @@ test('the panel lists Sell, Engage, Data, Run, then the organization links', asy
   )
   const names = role(menu, 'menuitem').map(name)
   assert.deepEqual(
-    names.slice(-4).map((value) => value.replace(/ \d+$/, '')),
-    ['Home', 'Stores', 'Fieldwork Group settings', 'My settings']
+    names.slice(-5).map((value) => value.replace(/ \d+$/, '')),
+    ['Home', 'Stores', 'People', 'Fieldwork Group settings', 'My settings']
   )
 
   const member = await render({ defaultOpen: 'apps', links: { ...LINKS, orgSettings: null } })
   assert.ok(!role(member, 'menuitem').some((item) => name(item).endsWith('Group settings')))
+})
+
+test('the panel links to People only for a person who may see it', async () => {
+  const page = await render({ defaultOpen: 'apps' })
+  assert.equal(named(role(page, 'menuitem'), 'People').attrs.href, '/people')
+
+  const hidden = await render({ defaultOpen: 'apps', links: { ...LINKS, people: null } })
+  assert.ok(!role(hidden, 'menuitem').some((item) => name(item) === 'People'))
 })
 
 test('the store menu lists all, without a store, then stores, and an off store is disabled', async () => {

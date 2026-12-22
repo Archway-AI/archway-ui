@@ -239,6 +239,7 @@ export function Example({ options }) {
       links: {
         home: to('/home'),
         stores: '#stores',
+        people: '#people',
         attention: to('/home'),
         orgSettings: '#organization',
         mySettings: '#me',
