@@ -312,6 +312,11 @@ export type FrameStoreControl =
   | {
       readonly kind: 'menu'
       readonly chosen: StoreChoice
+      /**
+       * The chosen store as the app knows it. It holds the switch's place until Console's list
+       * arrives, so the header keeps its height. "All stores" and "Without a store" need no name.
+       */
+      readonly chosenStore?: { readonly name: string; readonly host: FrameStore['host'] }
       readonly onChoose: (choice: StoreChoice) => void
       /** Offer every store at once. Leave out when the app cannot show them together. */
       readonly all?: StoreMenuEntry
@@ -676,6 +681,37 @@ function storeOptions(
     })
   }
   return options
+}
+
+/* What the app can say about its choice before there is a store list to choose from. */
+function appChoice({ chosen, chosenStore, all, none }: StoreMenu) {
+  switch (chosen.kind) {
+    case 'all':
+      return { choice: chosen, label: all?.label ?? 'All stores', icon: 'all' as const }
+    case 'none':
+      return { choice: chosen, label: none?.label ?? 'Without a store', icon: undefined }
+    case 'store':
+      return chosenStore && { choice: chosen, label: chosenStore.name, icon: chosenStore.host }
+  }
+}
+
+/* In the switch's place and at its size, and not a control. */
+function StoreWaiting({ choice }: { readonly choice: ReturnType<typeof appChoice> }) {
+  if (!choice) return null
+  return (
+    <span className="aui-frame__store">
+      <span className="aui-frame__store-word">Store</span>
+      {choice.icon ? (
+        <StoreIcon kind={choice.icon} />
+      ) : (
+        <span className="aui-store-icon" data-size="sm" aria-hidden="true" />
+      )}
+      <span className="aui-frame__store-name" title={choice.label}>
+        {choice.label}
+      </span>
+      <span className="aui-frame__store-room" />
+    </span>
+  )
 }
 
 function StoreOptions({
@@ -1058,8 +1094,11 @@ function AccountMenu({
   readonly Link: ArchwayShellLink
   readonly defaultOpen: boolean
 }) {
+  /* An open menu keeps the rows it opened with, so none moves under a pointer. */
+  const [opened, setOpened] = useState(defaultOpen ? { mySettings } : null)
+  const settings = opened ? opened.mySettings : mySettings
   const entries: readonly FrameAction[] = [
-    ...(mySettings === undefined ? [] : [{ label: 'My settings', href: mySettings }]),
+    ...(settings === undefined ? [] : [{ label: 'My settings', href: settings }]),
     ...account.items,
   ]
   const initials = initialsOf(account.name)
@@ -1070,7 +1109,10 @@ function AccountMenu({
       </span>
     )
   return (
-    <DropdownMenu.Root defaultOpen={defaultOpen}>
+    <DropdownMenu.Root
+      defaultOpen={defaultOpen}
+      onOpenChange={(open) => setOpened(open ? { mySettings } : null)}
+    >
       <DropdownMenu.Trigger asChild>
         <button type="button" className="aui-frame__person" aria-label={`Account, ${account.name}`}>
           {initials}
@@ -1153,15 +1195,18 @@ export function AppFrame(props: AppFrameProps) {
   const detail = backLink !== undefined
 
   /* A store menu lists the stores, which only Console knows. */
-  const menu = answer && store?.kind === 'menu' ? store : undefined
+  const control = store?.kind === 'menu' ? store : undefined
+  const menu = answer ? control : undefined
   const options = answer && menu ? storeOptions(menu, answer, appSlug) : []
   const chosen = menu && options.find((option) => option.key === choiceKey(menu.chosen))
+  const waiting = !answer && control ? appChoice(control) : undefined
   const fixed = store?.kind === 'fixed' ? store : undefined
   /* "All stores" reads as part of a sentence in the phone subline. A store keeps its name. */
-  const chosenName = chosen
-    ? chosen.choice.kind === 'store'
-      ? chosen.label
-      : chosen.label.replace(/^[A-Z](?=[a-z ])/, (first) => first.toLowerCase())
+  const named = chosen ?? waiting
+  const chosenName = named
+    ? named.choice.kind === 'store'
+      ? named.label
+      : named.label.replace(/^[A-Z](?=[a-z ])/, (first) => first.toLowerCase())
     : fixed?.name
 
   const assistantToggle = (className: string, ref?: RefObject<HTMLButtonElement | null>) =>
@@ -1296,6 +1341,7 @@ export function AppFrame(props: AppFrameProps) {
               defaultOpen={openAtFirst === 'store'}
             />
           ) : null}
+          <StoreWaiting choice={waiting} />
           {fixed ? (
             <span className="aui-frame__store-label">
               <StoreIcon kind={fixed.host} />
@@ -1340,25 +1386,29 @@ export function AppFrame(props: AppFrameProps) {
             ) : null}
           </div>
         ) : null}
-        {search ? (
-          <button type="button" className="aui-frame__search" onClick={search.onOpen}>
-            <Glyph name="search" />
-            <span className="aui-frame__search-label">{search.label}</span>
-            {search.shortcut ? (
-              <kbd className="aui-frame__search-keys" aria-hidden="true">
-                {search.shortcut}
-              </kbd>
+        {search || assistant || account ? (
+          <div className="aui-frame__tools">
+            {search ? (
+              <button type="button" className="aui-frame__search" onClick={search.onOpen}>
+                <Glyph name="search" />
+                <span className="aui-frame__search-label">{search.label}</span>
+                {search.shortcut ? (
+                  <kbd className="aui-frame__search-keys" aria-hidden="true">
+                    {search.shortcut}
+                  </kbd>
+                ) : null}
+              </button>
             ) : null}
-          </button>
-        ) : null}
-        {assistantToggle('aui-frame__assistant-button', assistantButton)}
-        {account ? (
-          <AccountMenu
-            account={account}
-            mySettings={answer?.links.mySettings}
-            Link={Link}
-            defaultOpen={defaultOpen === 'account'}
-          />
+            {assistantToggle('aui-frame__assistant-button', assistantButton)}
+            {account ? (
+              <AccountMenu
+                account={account}
+                mySettings={answer?.links.mySettings}
+                Link={Link}
+                defaultOpen={defaultOpen === 'account'}
+              />
+            ) : null}
+          </div>
         ) : null}
       </header>
 

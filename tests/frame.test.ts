@@ -298,12 +298,23 @@ test('before Console answers, AppFrame draws what the app knows and nothing it d
   assert.ok(!tags(page, 'a').some((link) => name(link) === 'Home' || link.attrs.href === '#'))
 })
 
-test('a store menu waits for the store list and says nothing until then', async () => {
-  const page = await render({ console: null, store: STORE_MENU, defaultOpen: 'store' })
+test('before the store list arrives, the app choice holds the place and is no control', async () => {
+  const held = async (store: Record<string, unknown>) => {
+    const page = await render({ console: null, store, defaultOpen: 'store' })
+    assert.equal(role(page, 'menu').length, 0)
+    assert.ok(!tags(page, 'button').some((button) => name(button).startsWith('Store ')))
+    const [header] = tags(page, 'header')
+    return text(header!).replace(/\s+/g, ' ')
+  }
+  const one = { ...STORE_MENU, chosen: { kind: 'store', id: 'goods' } }
 
-  assert.doesNotMatch(text(page), /No stores|All stores|Without a store/)
-  assert.equal(role(page, 'menu').length, 0)
-  assert.ok(!tags(page, 'button').some((button) => name(button).startsWith('Store ')))
+  assert.match(await held(STORE_MENU), /Store All stores/)
+  assert.match(
+    await held({ ...one, chosenStore: { name: 'Fieldwork Goods', host: 'archway' } }),
+    /Store Fieldwork Goods/
+  )
+  /* A store the app cannot name is left out, never guessed. */
+  assert.doesNotMatch(await held(one), /Store |No stores/)
 })
 
 test('a fixed store is named by the app, whether or not Console lists it', async () => {

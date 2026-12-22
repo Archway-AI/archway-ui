@@ -916,6 +916,12 @@ a.aui-frame__item[aria-current='page'] {
   border-radius: var(--ds-radius-sm);
 }
 
+/* Alone on a line they start it. Beside the heading it takes the room, and this does nothing. */
+.aui-frame__back,
+.aui-frame__lead {
+  margin-right: auto;
+}
+
 .aui-frame__heading {
   flex: 1 1 8rem;
   min-width: 0;
@@ -939,10 +945,24 @@ a.aui-frame__item[aria-current='page'] {
   min-height: 2.125rem;
 }
 
-button.aui-frame__store {
+.aui-frame__store {
   padding: 0 0.625rem;
-  border: 1px solid var(--ds-line);
+  border: 1px solid transparent;
   border-radius: var(--ds-radius-sm);
+}
+
+span.aui-frame__store {
+  color: var(--ds-muted);
+}
+
+/* The chevron's place, held while there is no menu yet. */
+.aui-frame__store-room {
+  flex-shrink: 0;
+  width: 1rem;
+}
+
+button.aui-frame__store {
+  border-color: var(--ds-line);
   background: var(--ds-card);
 }
 
@@ -1025,6 +1045,14 @@ button.aui-frame__store {
   justify-content: center;
   gap: 0.5rem;
   min-height: 2.25rem;
+}
+
+/* Search, the assistant and the account stay together when the header wraps. */
+.aui-frame__tools {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.75rem;
 }
 
 .aui-frame__search {
@@ -1353,6 +1381,11 @@ button.aui-frame__ask-send {
     padding: 0.625rem 1rem;
   }
 
+  /* The targets carry their own space, so the title gets the rest. */
+  .aui-frame__tools {
+    gap: 0.25rem;
+  }
+
   .aui-frame__back {
     justify-content: center;
     flex-shrink: 0;
@@ -1396,8 +1429,15 @@ button.aui-frame__ask-send {
     font-weight: 600;
   }
 
+  /* As tall as the organization switcher that will stand in for it. */
+  .aui-frame[data-place='home'][data-page='list'] .aui-frame__heading {
+    align-content: center;
+    min-height: 2.75rem;
+  }
+
   /* The organization switcher stands in for the title, once there is one. */
   .aui-frame[data-place='home'][data-page='list'] .aui-frame__home-org ~ .aui-frame__heading {
+    min-height: 0;
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1436,7 +1476,7 @@ button.aui-frame__ask-send {
     font-size: 1.25rem;
   }
 
-  .aui-frame[data-page='list'] :is(button.aui-frame__store, .aui-frame__store-label) {
+  .aui-frame[data-page='list'] :is(.aui-frame__store, .aui-frame__store-label) {
     display: none;
   }
 
@@ -1445,7 +1485,7 @@ button.aui-frame__ask-send {
     font-size: 0.8125rem;
   }
 
-  .aui-frame[data-page='detail'] button.aui-frame__store {
+  .aui-frame[data-page='detail'] .aui-frame__store {
     min-height: 2.75rem;
   }
 
@@ -1943,13 +1983,23 @@ button.aui-frame__ask-send {
     margin-block: 0.5rem;
   }
 
-  /* A field that takes the room left over and gives it up down to its icon, so it never wraps alone. */
+  /* The group takes the room left over, and gives it back until search is only its icon. */
+  .aui-frame__tools {
+    display: grid;
+    grid-auto-flow: column;
+    flex: 100 1 min-content;
+    justify-content: end;
+    max-width: max-content;
+  }
+
+  .aui-frame__tools:has(> .aui-frame__search) {
+    grid-template-columns: minmax(2.25rem, 14rem);
+  }
+
   button.aui-frame__search {
     container-type: inline-size;
-    flex: 100 1 2.25rem;
     justify-content: flex-start;
-    min-width: 2.25rem;
-    max-width: 14rem;
+    min-width: 0;
     height: 2.25rem;
     padding-inline: 0.625rem;
     border: 1px solid var(--ds-line);
@@ -1982,10 +2032,18 @@ button.aui-frame__ask-send {
     font: inherit;
   }
 
-  /* Too narrow for words. They stay readable to a screen reader. */
-  @container (max-width: 5rem) {
-    .aui-frame__search-label,
+  /* The shortcut goes first, then the words. Both stay readable to a screen reader. */
+  @container (max-width: 8rem) {
     .aui-frame__search-keys {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+    }
+  }
+
+  @container (max-width: 4.5rem) {
+    .aui-frame__search-label {
       position: absolute;
       width: 1px;
       height: 1px;
