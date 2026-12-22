@@ -584,6 +584,12 @@
   height: 68%;
 }
 
+/* The Shopify bag is narrow inside its own box, so it takes more of the tile. */
+.aui-store-icon[data-kind='shopify'] svg {
+  width: 90%;
+  height: 90%;
+}
+
 .aui-store-icon[data-kind='archway'] {
   background: var(--ds-foreground);
   color: var(--ds-card);
@@ -1796,6 +1802,36 @@ button.aui-frame__ask-send {
     display: none;
   }
 
+  .aui-frame[data-nav='list'] .aui-frame__bar {
+    padding-inline: 1.5rem;
+  }
+
+  .aui-frame__where > .aui-frame-glyph {
+    width: 0.875rem;
+    height: 0.875rem;
+    color: var(--ds-muted);
+  }
+
+  .aui-frame-panel {
+    padding-bottom: 0.6875rem;
+  }
+
+  .aui-frame-panel__org {
+    padding-block: 0.625rem 0.8125rem;
+  }
+
+  .aui-frame-panel__label {
+    padding-bottom: 0.25rem;
+  }
+
+  .aui-frame-panel .aui-frame-menu__row {
+    gap: 0.75rem;
+  }
+
+  .aui-frame-panel .aui-frame-menu__sep {
+    margin-block: 0.5rem;
+  }
+
   .aui-frame__actions {
     margin-left: auto;
   }
@@ -1972,6 +2008,17 @@ button.aui-frame__ask-send {
   color: var(--ds-info);
 }
 
+.aui-attention__due::before {
+  content: '';
+  display: inline-block;
+  width: 0.375rem;
+  height: 0.375rem;
+  margin-right: 0.375rem;
+  border-radius: 999px;
+  background: currentColor;
+  vertical-align: middle;
+}
+
 .aui-attention__due[data-tone='danger'] {
   border-color: color-mix(in srgb, var(--ds-danger) 25%, transparent);
   background: var(--ds-danger-soft);
@@ -2146,6 +2193,16 @@ button.aui-frame__ask-send {
     align-items: center;
     column-gap: 1rem;
     padding-inline: 1.25rem;
+  }
+
+  .aui-attention__row {
+    min-height: 3.875rem;
+    padding-block: 0.5rem;
+  }
+
+  .aui-attention__row > .aui-app-icon {
+    width: 2.625rem;
+    height: 2.625rem;
   }
 
   .aui-attention__columns {

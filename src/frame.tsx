@@ -1006,7 +1006,12 @@ export function AppFrame(props: AppFrameProps) {
   const chosen = menu && options.find((option) => option.key === choiceKey(menu.chosen))
   const fixed =
     store?.kind === 'fixed' ? stores.find((candidate) => candidate.id === store.storeId) : undefined
-  const chosenName = chosen?.label ?? fixed?.name
+  /* "All stores" reads as part of a sentence in the phone subline. A store keeps its name. */
+  const chosenName = chosen
+    ? chosen.choice.kind === 'store'
+      ? chosen.label
+      : chosen.label.replace(/^[A-Z](?=[a-z ])/, (first) => first.toLowerCase())
+    : fixed?.name
 
   const assistantToggle = (className: string, ref?: RefObject<HTMLButtonElement | null>) =>
     assistant ? (

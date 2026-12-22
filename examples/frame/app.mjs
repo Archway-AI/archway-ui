@@ -169,8 +169,8 @@ const PAGES = {
       groups: [
         {
           items: [
-            item('attention', 'Attention', 'warning', to('/home'), 7),
-            item('approvals', 'Approvals', 'check', '#approvals', 4),
+            item('attention', 'Attention', 'warning', to('/home'), data.attention.total),
+            item('approvals', 'Approvals', 'check', '#approvals', data.attention.total && 4),
             item('stores', 'Stores', 'store', '#stores'),
             item('people', 'People', 'people', '#people'),
           ],
@@ -197,8 +197,9 @@ export function Example({ options }) {
   const to = (path) => `${path}${options.keep}`
   const data = sample(options)
   const page = (PAGES[options.path] ?? PAGES['/inbox'])({ to, data, options })
+  const preset = data.stores.some((store) => store.id === page.chosen?.id) && page.chosen
   const [chosen, setChosen] = useState(
-    page.chosen ?? (data.stores.length > 1 ? { kind: 'all' } : { kind: 'store', id: 'goods' })
+    preset || (data.stores.length > 1 ? { kind: 'all' } : { kind: 'store', id: 'goods' })
   )
   const [questions, setQuestions] = useState([])
 
