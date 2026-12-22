@@ -41,6 +41,8 @@ import { AppShell } from '@archwayai/ui/shell'
 
 ### App frame
 
+[DESIGN.md](DESIGN.md) says how a whole app moves into the frame, step by step.
+
 `AppFrame` draws where you are, the store, search, the assistant and the account around your page, which goes in `children`. It needs both stylesheets. `console` is Console's answer, `'loading'`, `'unavailable'` or `'none'`. The answer's `links` are paths in Console, so join them to your Console address first; `apps[].url` is already a full address. A custom `LinkComponent` must pass every prop, `ref` included, to its anchor. See `examples/frame/` for every option. Its `/check` page lets the answer arrive or fail in your browser and lists anything that remounted or moved.
 
 ```tsx
