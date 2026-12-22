@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
-- `@archwayai/ui/frame` with `AppFrame`, `AttentionList`, `AppIcon` and `StoreIcon`: one frame for every app, in light, dark and on a phone, with app color tokens in `styles.css`. `helpers` also exports `safeShellHref` and `SHOPIFY_BRAND_ICON`. `ArchwayAppShell` and `AppShell` are unchanged.
+- `@archwayai/ui/frame` with `AppFrame`, `AttentionList`, `AppIcon` and `StoreIcon`: one frame for every app, in light, dark and on a phone, drawn from its first paint whether or not Console has answered, with search and an account menu in its header and app color tokens in `styles.css`. `helpers` also exports `safeShellHref` and `SHOPIFY_BRAND_ICON`. `ArchwayAppShell` and `AppShell` are unchanged.
 
 ## [0.11.5] - 2026-12-20
 

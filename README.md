@@ -41,14 +41,12 @@ import { AppShell } from '@archwayai/ui/shell'
 
 ### App frame
 
-`AppFrame` takes data for everything it draws and `children` for the page. It needs both stylesheets. A custom `LinkComponent` must pass every prop, `ref` included, to its anchor. `links` are paths in Console, so join them to your Console address first. `apps[].url` is already a full address. See `examples/frame/` for every option.
+`AppFrame` draws where you are, the store, search, the assistant and the account around your page, which goes in `children`. It needs both stylesheets. `console` is Console's answer, or `null`. Its `links` are paths in Console, so join them to your Console address first; `apps[].url` is already a full address. A custom `LinkComponent` must pass every prop, `ref` included, to its anchor. See `examples/frame/` for every option.
 
 ```tsx
 import '@archwayai/ui/styles.css'
 import '@archwayai/ui/shell.css'
-import { AppFrame, type AppFrameProps, type FrameLinks } from '@archwayai/ui/frame'
-
-type Frame = Pick<AppFrameProps, 'org' | 'apps' | 'stores' | 'attention' | 'links'>
+import { AppFrame, type FrameConsole, type FrameLinks } from '@archwayai/ui/frame'
 
 /* The address your app already uses to sign in, with no slash at the end. */
 const CONSOLE = 'https://console.example.com'
@@ -65,12 +63,20 @@ function inConsole(links: FrameLinks): FrameLinks {
   }
 }
 
-export function Inbox({ frame }: { frame: Frame }) {
+export function Inbox(props: {
+  /* Console's answer, or null until it arrives and when it cannot be read. */
+  answer: FrameConsole | null
+  signOut: () => void
+  openSearch: () => void
+}) {
+  const { answer, signOut, openSearch } = props
   return (
     <AppFrame
-      {...frame}
-      links={inConsole(frame.links)}
       appSlug="helpdesk"
+      appName="Help Desk"
+      console={answer && { ...answer, links: inConsole(answer.links) }}
+      account={{ name: 'Nora Reyes', items: [{ label: 'Sign out', onSelect: signOut }] }}
+      search={{ label: 'Jump to', shortcut: 'Ctrl K', onOpen: openSearch }}
       title="Inbox"
       nav={{
         kind: 'menu',
@@ -83,6 +89,20 @@ export function Inbox({ frame }: { frame: Frame }) {
   )
 }
 ```
+
+**Before Console answers.** Draw the frame from the first paint with `console={null}`. It shows the app's name and menu, the title, the store, your actions and the account, and leaves out the organization, the other apps, the store list and the attention count. The answer fills in around your page, which does not remount. Keep the last answer while you read a new one.
+
+**Store.** An app with one store passes `store={{ kind: 'fixed', name, host }}`. In a store menu, add `chosenStore: { name, host }` when the choice is one store: it holds the switch's place until the list arrives, so the header does not grow.
+
+**Search and account.** The frame shows `search.shortcut` and does not bind it. `actions` are for what the page does, not for search or signing out. A detail page on a phone leaves the account out, so give it `back` to a page that has it.
+
+**Mode.** Leave `mode` out and the frame follows `data-ds-mode` on `<html>`. If your own tokens are scoped to `data-ds-surface`, set that on `<html>` too.
+
+**Pages inside the frame.**
+
+- The frame draws the page's only `h1`. A page inside it drops its own title and keeps its description. Pages also drop their outer padding.
+- The header and column are sticky. `overflow-x: hidden` on both `html` and `body` stops them; use `overflow-x: clip`.
+- Under a `style-src` without `'unsafe-inline'`, the menu's scroll lock styles are blocked. Menus still open and close, take the arrow keys, give focus back on Escape, close on an outside click and keep the wheel from scrolling the page behind them. A server-rendered page also loses the app tile colors and the Shopify mark's color, which are `style` attributes.
 
 ### Agent-First Decision Card (Human-in-the-Loop)
 
