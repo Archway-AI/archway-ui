@@ -47,6 +47,21 @@
   --ds-info-soft: #f2f6ff;
   --ds-agent-bar: rgb(29 78 216 / 0.45);
 
+  /* One icon color for each app, with a white glyph on top. */
+  --ds-app-commerce: #0f766e;
+  --ds-app-subscriptions: #3f7a55;
+  --ds-app-reviews: #9a6510;
+  --ds-app-convert: #b4532a;
+  --ds-app-campaigns: #4c3487;
+  --ds-app-helpdesk: #1f6a8a;
+  --ds-app-connections: #4b5563;
+  --ds-app-attribution: #76583a;
+  --ds-app-flows: #8a3b5e;
+  --ds-app-action-ledger: #1c1917;
+  --ds-app-other: #57534e;
+  --ds-app-glyph: #ffffff;
+  --ds-org-tile: #0f766e;
+
   --ds-radius-sm: 0.375rem;
   --ds-radius-md: 0.75rem;
   --ds-radius-lg: 1rem;
@@ -107,6 +122,9 @@
   --ds-info: #93c5fd;
   --ds-info-soft: rgb(147 197 253 / 0.14);
   --ds-agent-bar: rgb(147 197 253 / 0.45);
+
+  /* The light color disappears on a dark ground. The other app colors stay. */
+  --ds-app-action-ledger: #52525b;
 
   --ds-shadow-card: 0 1px 2px rgb(0 0 0 / 0.32), 0 8px 22px -10px rgb(0 0 0 / 0.45);
   --ds-shadow-hero: 0 1px 2px rgb(0 0 0 / 0.4), 0 22px 48px -18px rgb(0 0 0 / 0.65);
