@@ -910,6 +910,12 @@ a.aui-frame__item[aria-current='page'] {
   background: var(--ds-ground);
 }
 
+/* Boxes only on wide screens. On a phone their parts sit in the header itself. */
+.aui-frame__row,
+.aui-frame__page {
+  display: contents;
+}
+
 .aui-frame__back {
   display: inline-flex;
   align-items: center;
@@ -1908,6 +1914,27 @@ button.aui-frame__ask-send {
     grid-column: 2 / -1;
     grid-row: 1;
     padding-inline: 1.75rem;
+    container-type: inline-size;
+  }
+
+  /* Search gives up its width first, then the title and actions wrap among themselves. */
+  .aui-frame__row {
+    display: flex;
+    flex: 1;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .aui-frame__page {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    min-width: 0;
   }
 
   /* An open Archway panel stays above the bar. Closed, the column stays under a full-width panel. */
@@ -1983,17 +2010,37 @@ button.aui-frame__ask-send {
     margin-block: 0.5rem;
   }
 
-  /* The group takes the room left over, and gives it back until search is only its icon. */
+  /* Takes all the shrinking until search is only its icon. A smaller share for the title box
+     would cost it a fraction of a pixel, which is enough to wrap it. */
   .aui-frame__tools {
     display: grid;
     grid-auto-flow: column;
-    flex: 100 1 min-content;
+    flex: 0 1000000000 auto;
     justify-content: end;
-    max-width: max-content;
   }
 
   .aui-frame__tools:has(> .aui-frame__search) {
     grid-template-columns: minmax(2.25rem, 14rem);
+  }
+
+  /* Large text on a narrow window leaves the title too little width beside the tools. */
+  @container (max-width: 16rem) {
+    .aui-frame__row {
+      flex-wrap: wrap;
+    }
+  }
+
+  @container (max-width: 24rem) {
+    .aui-frame__row:has(.aui-frame__assistant-button) {
+      flex-wrap: wrap;
+    }
+  }
+
+  /* A store switch and page actions together need more, or the store name is cut. */
+  @container (max-width: 29rem) {
+    .aui-frame__row:has(.aui-frame__store):has(.aui-frame__actions) {
+      flex-wrap: wrap;
+    }
   }
 
   button.aui-frame__search {

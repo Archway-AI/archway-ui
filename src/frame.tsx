@@ -1298,118 +1298,122 @@ export function AppFrame(props: AppFrameProps) {
       </div>
 
       <header ref={barRef} className="aui-frame__bar">
-        {backLink ? (
-          <Link
-            href={safeShellHref(backLink.href)}
-            className="aui-frame__back"
-            data-in-column={back ? undefined : 'true'}
-          >
-            <Glyph name="chevron-left" />
-            <span className="aui-frame__back-label">{backLink.label}</span>
-          </Link>
-        ) : appSlug === null ? (
-          answer ? (
-            <ArchwayMenu
-              frame={props}
-              answer={answer}
-              trigger={
-                <button type="button" className="aui-frame__home-org">
-                  <StoreIcon kind="organization" name={answer.org.name} size="lg" />
-                  <span className="aui-frame-menu__label" title={answer.org.name}>
-                    {answer.org.name}
-                  </span>
-                  <Glyph name="chevron-down" />
-                </button>
-              }
-            />
-          ) : null
-        ) : (
-          <span className="aui-frame__lead">
-            <AppIcon slug={appSlug} size="lg" />
-          </span>
-        )}
-
-        <div className="aui-frame__heading">
-          <h1 className="aui-frame__title" title={title}>
-            {title}
-          </h1>
-          {menu ? (
-            <StoreSwitch
-              menu={menu}
-              options={options}
-              chosen={chosen}
-              defaultOpen={openAtFirst === 'store'}
-            />
-          ) : null}
-          <StoreWaiting choice={waiting} />
-          {fixed ? (
-            <span className="aui-frame__store-label">
-              <StoreIcon kind={fixed.host} />
-              <span className="aui-frame__store-name" title={fixed.name}>
-                {fixed.name}
+        <div className="aui-frame__row">
+          <div className="aui-frame__page">
+            {backLink ? (
+              <Link
+                href={safeShellHref(backLink.href)}
+                className="aui-frame__back"
+                data-in-column={back ? undefined : 'true'}
+              >
+                <Glyph name="chevron-left" />
+                <span className="aui-frame__back-label">{backLink.label}</span>
+              </Link>
+            ) : appSlug === null ? (
+              answer ? (
+                <ArchwayMenu
+                  frame={props}
+                  answer={answer}
+                  trigger={
+                    <button type="button" className="aui-frame__home-org">
+                      <StoreIcon kind="organization" name={answer.org.name} size="lg" />
+                      <span className="aui-frame-menu__label" title={answer.org.name}>
+                        {answer.org.name}
+                      </span>
+                      <Glyph name="chevron-down" />
+                    </button>
+                  }
+                />
+              ) : null
+            ) : (
+              <span className="aui-frame__lead">
+                <AppIcon slug={appSlug} size="lg" />
               </span>
-            </span>
-          ) : null}
-          {!detail && appSlug !== null && nav.kind === 'menu' ? (
-            <>
-              <TitleMenu
-                nav={nav}
-                menu={menu}
-                options={options}
-                title={title}
-                describedBy={sublineId}
-                Link={Link}
-              />
-              <p id={sublineId} className="aui-frame__subline">
-                {chosenName ? `${appName}, ${chosenName}` : appName}
-              </p>
-            </>
+            )}
+
+            <div className="aui-frame__heading">
+              <h1 className="aui-frame__title" title={title}>
+                {title}
+              </h1>
+              {menu ? (
+                <StoreSwitch
+                  menu={menu}
+                  options={options}
+                  chosen={chosen}
+                  defaultOpen={openAtFirst === 'store'}
+                />
+              ) : null}
+              <StoreWaiting choice={waiting} />
+              {fixed ? (
+                <span className="aui-frame__store-label">
+                  <StoreIcon kind={fixed.host} />
+                  <span className="aui-frame__store-name" title={fixed.name}>
+                    {fixed.name}
+                  </span>
+                </span>
+              ) : null}
+              {!detail && appSlug !== null && nav.kind === 'menu' ? (
+                <>
+                  <TitleMenu
+                    nav={nav}
+                    menu={menu}
+                    options={options}
+                    title={title}
+                    describedBy={sublineId}
+                    Link={Link}
+                  />
+                  <p id={sublineId} className="aui-frame__subline">
+                    {chosenName ? `${appName}, ${chosenName}` : appName}
+                  </p>
+                </>
+              ) : null}
+            </div>
+
+            {actions?.primary || actions?.secondary?.length ? (
+              <div className="aui-frame__actions">
+                {actions.secondary?.map((action) => (
+                  <ActionControl
+                    key={action.label}
+                    action={action}
+                    Link={Link}
+                    className="aui-frame-button"
+                  />
+                ))}
+                {actions.primary ? (
+                  <ActionControl
+                    action={actions.primary}
+                    Link={Link}
+                    className="aui-frame-button aui-frame-button--primary"
+                  />
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+          {search || assistant || account ? (
+            <div className="aui-frame__tools">
+              {search ? (
+                <button type="button" className="aui-frame__search" onClick={search.onOpen}>
+                  <Glyph name="search" />
+                  <span className="aui-frame__search-label">{search.label}</span>
+                  {search.shortcut ? (
+                    <kbd className="aui-frame__search-keys" aria-hidden="true">
+                      {search.shortcut}
+                    </kbd>
+                  ) : null}
+                </button>
+              ) : null}
+              {assistantToggle('aui-frame__assistant-button', assistantButton)}
+              {account ? (
+                <AccountMenu
+                  account={account}
+                  mySettings={answer?.links.mySettings}
+                  Link={Link}
+                  defaultOpen={defaultOpen === 'account'}
+                />
+              ) : null}
+            </div>
           ) : null}
         </div>
-
-        {actions?.primary || actions?.secondary?.length ? (
-          <div className="aui-frame__actions">
-            {actions.secondary?.map((action) => (
-              <ActionControl
-                key={action.label}
-                action={action}
-                Link={Link}
-                className="aui-frame-button"
-              />
-            ))}
-            {actions.primary ? (
-              <ActionControl
-                action={actions.primary}
-                Link={Link}
-                className="aui-frame-button aui-frame-button--primary"
-              />
-            ) : null}
-          </div>
-        ) : null}
-        {search || assistant || account ? (
-          <div className="aui-frame__tools">
-            {search ? (
-              <button type="button" className="aui-frame__search" onClick={search.onOpen}>
-                <Glyph name="search" />
-                <span className="aui-frame__search-label">{search.label}</span>
-                {search.shortcut ? (
-                  <kbd className="aui-frame__search-keys" aria-hidden="true">
-                    {search.shortcut}
-                  </kbd>
-                ) : null}
-              </button>
-            ) : null}
-            {assistantToggle('aui-frame__assistant-button', assistantButton)}
-            {account ? (
-              <AccountMenu
-                account={account}
-                mySettings={answer?.links.mySettings}
-                Link={Link}
-                defaultOpen={defaultOpen === 'account'}
-              />
-            ) : null}
-          </div>
-        ) : null}
       </header>
 
       <main id={mainId} tabIndex={-1} className="aui-frame__main">

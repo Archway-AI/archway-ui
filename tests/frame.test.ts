@@ -391,6 +391,20 @@ test('search is one header button before the assistant, and shows the shortcut i
   assert.equal(tags(bare, 'kbd').length, 0)
 })
 
+test('the title and actions are boxed apart from the tools, so only they wrap', async () => {
+  const page = await render({
+    search: { label: 'Jump to', onOpen: () => {} },
+    actions: { primary: { label: 'Reply', onSelect: () => {} } },
+    account: ACCOUNT,
+  })
+  const [box] = all(page, (node) => node.attrs.class === 'aui-frame__page')
+
+  assert.equal(tags(box!, 'h1').length, 1)
+  const inBox = tags(box!, 'button').map(name)
+  assert.ok(inBox.includes('Reply'))
+  assert.ok(!inBox.includes('Jump to') && !inBox.includes('Account, Nora Reyes'))
+})
+
 test('the panel says which counts may be too low', async () => {
   const attention = {
     total: 7,
