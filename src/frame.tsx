@@ -302,8 +302,14 @@ export type FrameNav =
       readonly children: ReactNode
     }
 
+/* A store goes with its name and host, so the header can say it whether or not Console lists it. */
 export type StoreChoice =
-  | { readonly kind: 'store'; readonly id: string }
+  | {
+      readonly kind: 'store'
+      readonly id: string
+      readonly name: string
+      readonly host: FrameStore['host']
+    }
   | { readonly kind: 'all' }
   | { readonly kind: 'none' }
 
@@ -315,12 +321,11 @@ export interface StoreMenuEntry {
 export type FrameStoreControl =
   | {
       readonly kind: 'menu'
-      readonly chosen: StoreChoice
       /**
-       * The chosen store as the app knows it. It holds the switch's place until Console's list
-       * arrives, so the header keeps its height. "All stores" and "Without a store" need no name.
+       * The store in use, every store, or none. `onChoose` hands back a listed store with its name
+       * and host. Keep all of it, so the header can name the store on the next load.
        */
-      readonly chosenStore?: { readonly name: string; readonly host: FrameStore['host'] }
+      readonly chosen: StoreChoice
       readonly onChoose: (choice: StoreChoice) => void
       /** Offer every store at once. Leave out when the app cannot show them together. */
       readonly all?: StoreMenuEntry
@@ -655,6 +660,7 @@ function ArchwayMenu({
 }
 
 type StoreMenu = Extract<FrameStoreControl, { kind: 'menu' }>
+type Chosen = Extract<StoreChoice, { kind: 'store' }>
 
 interface StoreOption {
   readonly key: string
@@ -663,6 +669,12 @@ interface StoreOption {
   readonly detail?: string
   readonly icon: StoreIconProps
   readonly off: boolean
+}
+
+/* What the switch shows. */
+interface ShownChoice {
+  readonly label: string
+  readonly icon: ReactNode
 }
 
 function choiceKey(choice: StoreChoice): string {
@@ -698,44 +710,48 @@ function storeOptions(
       off: false,
     })
   }
-  for (const store of stores) {
-    options.push({
-      key: `store:${store.id}`,
-      choice: { kind: 'store', id: store.id },
-      label: store.name,
-      detail: store.host === 'shopify' ? 'Shopify' : 'Commerce',
-      icon: { kind: store.host },
-      off: !isOn(store.id),
-    })
+  const row = ({ id, name, host }: Omit<Chosen, 'kind'>, off: boolean): StoreOption => ({
+    key: `store:${id}`,
+    choice: { kind: 'store', id, name, host },
+    label: name,
+    detail: host === 'shopify' ? 'Shopify' : 'Commerce',
+    icon: { kind: host },
+    off,
+  })
+  for (const store of stores) options.push(row(store, !isOn(store.id)))
+  /* The app's own store stays in the list, chosen, when Console does not list it. */
+  const { chosen } = menu
+  if (chosen.kind === 'store' && !stores.some((store) => store.id === chosen.id)) {
+    options.push(row(chosen, false))
   }
   return options
 }
 
-/* What the app can say about its choice before there is a store list to choose from. */
-function appChoice({ chosen, chosenStore, all, none }: StoreMenu) {
+/* What the app can say about its choice when no listed option stands for it. */
+function appChoice({ chosen, all, none }: StoreMenu): ShownChoice {
   switch (chosen.kind) {
     case 'all':
-      return { choice: chosen, label: all?.label ?? 'All stores', icon: 'all' as const }
+      return { label: all?.label ?? 'All stores', icon: <StoreIcon kind="all" /> }
     case 'none':
-      return { choice: chosen, label: none?.label ?? 'Without a store', icon: undefined }
+      if (!none) return { label: 'Choose a store', icon: null }
+      return {
+        label: none.label ?? 'Without a store',
+        /* The organization's initials are Console's, so a blank square holds their place. */
+        icon: <span className="aui-store-icon" data-size="sm" aria-hidden="true" />,
+      }
     case 'store':
-      return chosenStore && { choice: chosen, label: chosenStore.name, icon: chosenStore.host }
+      return { label: chosen.name, icon: <StoreIcon kind={chosen.host} /> }
   }
 }
 
 /* In the switch's place and at its size, and not a control. */
-function StoreWaiting({ choice }: { readonly choice: ReturnType<typeof appChoice> }) {
-  if (!choice) return null
+function StoreWaiting({ shown }: { readonly shown: ShownChoice }) {
   return (
     <span className="aui-frame__store">
       <span className="aui-frame__store-word">Store</span>
-      {choice.icon ? (
-        <StoreIcon kind={choice.icon} />
-      ) : (
-        <span className="aui-store-icon" data-size="sm" aria-hidden="true" />
-      )}
-      <span className="aui-frame__store-name" title={choice.label}>
-        {choice.label}
+      {shown.icon}
+      <span className="aui-frame__store-name" title={shown.label}>
+        {shown.label}
       </span>
       <span className="aui-frame__store-room" />
     </span>
@@ -786,24 +802,23 @@ function StoreOptions({
 function StoreSwitch({
   menu,
   options,
-  chosen,
+  shown,
   defaultOpen,
 }: {
   readonly menu: StoreMenu
   readonly options: readonly StoreOption[]
-  readonly chosen: StoreOption | undefined
+  readonly shown: ShownChoice
   readonly defaultOpen: boolean
 }) {
   if (options.length === 0) return <span className="aui-frame__store-label">No stores</span>
-  const label = chosen?.label ?? 'Choose a store'
   return (
     <DropdownMenu.Root defaultOpen={defaultOpen}>
       <DropdownMenu.Trigger asChild>
         <button type="button" className="aui-frame__store">
           <span className="aui-frame__store-word">Store</span>
-          {chosen ? <StoreIcon {...chosen.icon} /> : null}
-          <span className="aui-frame__store-name" title={label}>
-            {label}
+          {shown.icon}
+          <span className="aui-frame__store-name" title={shown.label}>
+            {shown.label}
           </span>
           <Glyph name="chevron-down" />
         </button>
@@ -1228,16 +1243,19 @@ export function AppFrame(props: AppFrameProps) {
   const control = store?.kind === 'menu' ? store : undefined
   const menu = answer ? control : undefined
   const options = answer && menu ? storeOptions(menu, answer, appSlug) : []
-  const chosen = menu && options.find((option) => option.key === choiceKey(menu.chosen))
-  const waiting = !answer && control ? appChoice(control) : undefined
   const fixed = store?.kind === 'fixed' ? store : undefined
+  const listed = control && options.find((option) => option.key === choiceKey(control.chosen))
+  const shown = listed
+    ? { label: listed.label, icon: <StoreIcon {...listed.icon} /> }
+    : control && appChoice(control)
   /* "All stores" reads as part of a sentence in the phone subline. A store keeps its name. */
-  const named = chosen ?? waiting
-  const chosenName = named
-    ? named.choice.kind === 'store'
-      ? named.label
-      : named.label.replace(/^[A-Z](?=[a-z ])/, (first) => first.toLowerCase())
-    : fixed?.name
+  const chosenName = !control
+    ? fixed?.name
+    : control.chosen.kind === 'store'
+      ? shown?.label
+      : control.chosen.kind === 'all' || control.none
+        ? shown?.label.replace(/^[A-Z](?=[a-z ])/, (first) => first.toLowerCase())
+        : undefined
 
   const assistantToggle = (className: string, ref?: RefObject<HTMLButtonElement | null>) =>
     assistant ? (
@@ -1425,15 +1443,15 @@ export function AppFrame(props: AppFrameProps) {
               <h1 className="aui-frame__title" title={title}>
                 {title}
               </h1>
-              {menu ? (
+              {menu && shown ? (
                 <StoreSwitch
                   menu={menu}
                   options={options}
-                  chosen={chosen}
+                  shown={shown}
                   defaultOpen={openAtFirst === 'store'}
                 />
               ) : null}
-              <StoreWaiting choice={waiting} />
+              {!menu && shown ? <StoreWaiting shown={shown} /> : null}
               {fixed ? (
                 <span className="aui-frame__store-label">
                   <StoreIcon kind={fixed.host} />

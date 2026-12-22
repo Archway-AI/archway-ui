@@ -137,6 +137,9 @@ const STORE_MENU = {
   all: {},
   none: {},
 }
+const GOODS = { kind: 'store', id: 'goods', name: 'Fieldwork Goods', host: 'archway' }
+/* A store Console's list does not have. */
+const ATELIER = { kind: 'store', id: 'atelier', name: 'Fieldwork Atelier', host: 'shopify' }
 
 async function render(props: Record<string, unknown> = {}): Promise<Node> {
   const frame = await import('../dist/frame.js')
@@ -380,15 +383,29 @@ test('before the store list arrives, the app choice holds the place and is no co
     const [header] = tags(page, 'header')
     return text(header!).replace(/\s+/g, ' ')
   }
-  const one = { ...STORE_MENU, chosen: { kind: 'store', id: 'goods' } }
 
   assert.match(await held(STORE_MENU), /Store All stores/)
+  assert.match(await held({ ...STORE_MENU, chosen: GOODS }), /Store Fieldwork Goods/)
   assert.match(
-    await held({ ...one, chosenStore: { name: 'Fieldwork Goods', host: 'archway' } }),
-    /Store Fieldwork Goods/
+    await held({ ...STORE_MENU, chosen: { kind: 'none' }, none: undefined }),
+    /Store Choose a store/
   )
-  /* A store the app cannot name is left out, never guessed. */
-  assert.doesNotMatch(await held(one), /Store |No stores/)
+})
+
+test('a chosen store Console does not list keeps the name the app gave', async () => {
+  const store = { ...STORE_MENU, chosen: ATELIER }
+
+  for (const stores of [ANSWER.stores, []]) {
+    const page = await render({ ...answered({ stores }), store, defaultOpen: 'store' })
+    const checked = role(page, 'menuitemradio').filter(
+      (choice) => choice.attrs['aria-checked'] === 'true'
+    )
+
+    named(tags(page, 'button'), 'Store Fieldwork Atelier')
+    assert.deepEqual(checked.map(name), ['Fieldwork Atelier Shopify'])
+    assert.match(text(tags(page, 'header')[0]!), /Help Desk, Fieldwork Atelier/)
+    assert.doesNotMatch(text(page), /Choose a store|No stores/)
+  }
 })
 
 test('a fixed store is named by the app, whether or not Console lists it', async () => {
@@ -600,7 +617,7 @@ test('long names stay whole in the accessible name', async () => {
       org: { ...ORG, name: long },
       stores: [{ id: 'goods', name: `${long} Store`, host: 'archway' }],
     }),
-    store: { ...STORE_MENU, chosen: { kind: 'store', id: 'goods' } },
+    store: { ...STORE_MENU, chosen: { ...GOODS, name: `${long} Store` } },
   })
 
   named(tags(page, 'button'), `Help Desk ${long}`)

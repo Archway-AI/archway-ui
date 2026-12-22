@@ -25,6 +25,8 @@ export function readOptions(url) {
      */
     console: query.get('console') ?? 'ready',
     hold: query.get('hold') === '1',
+    /* The app's chosen store is one Console does not list. */
+    unlisted: query.get('unlisted') === '1',
     /* Without approvals and an assistant, so the app has no tabs of its own. */
     bare: query.get('bare') === '1',
     keep: kept.size ? `?${kept}` : '',
@@ -61,6 +63,8 @@ function card(...children) {
  * Stands in for the app's own call to Console. A real app reads through its server, joins the
  * links to its Console address, and passes 'loading' until then and 'unavailable' when it cannot.
  */
+const UNLISTED = { kind: 'store', id: 'annex', name: 'Fieldwork Annex', host: 'shopify' }
+
 function useConsole({ console: kind, hold }, answer) {
   const settled = { ready: answer, unavailable: 'unavailable', none: null }
   const [received, setReceived] = useState(kind in settled ? settled[kind] : 'loading')
@@ -180,6 +184,23 @@ const PAGES = {
     ),
   }),
 
+  '/routes/route': ({ to }) => ({
+    appSlug: 'connections',
+    appName: 'Connections',
+    title: 'Orders to Meta',
+    back: { label: 'Routes', href: to('/routes') },
+    nav: {
+      kind: 'menu',
+      currentId: 'routes',
+      groups: [{ items: [item('routes', 'Routes', 'route', to('/routes'), 1)] }],
+    },
+    stores: 'all',
+    chosen: 'wholesale',
+    actions: { primary: { label: 'Sign in again', onSelect: () => {} } },
+    context: 'Looking at this route',
+    body: card(h('p', null, 'Meta signed out at 8:22. 201 events are waiting.')),
+  }),
+
   '/review': ({ to }) => ({
     appSlug: 'action-ledger',
     appName: 'Action Ledger',
@@ -237,7 +258,7 @@ const PAGES = {
       settings: { id: 'settings', label: 'Connections settings', href: '#settings' },
     },
     stores: 'all',
-    chosen: { kind: 'store', id: 'wholesale' },
+    chosen: 'wholesale',
     actions: {
       primary: { label: 'New route', onSelect: () => {} },
       secondary: [{ label: 'Import', onSelect: () => {} }],
@@ -313,15 +334,20 @@ export function Example({ options }) {
   const search = useSearch()
   const answered = typeof state === 'object' && state !== null
   const page = (PAGES[options.path] ?? PAGES['/inbox'])({ to, data, options, answered })
-  const preset = data.stores.some((store) => store.id === page.chosen?.id) && page.chosen
+  /* The app keeps a store's name and host with its id, so the header can say it at once. */
+  const pick = (id) => {
+    const found = data.stores.find((candidate) => candidate.id === id)
+    return found && { kind: 'store', ...found }
+  }
   const [chosen, setChosen] = useState(
-    preset || (data.stores.length > 1 ? { kind: 'all' } : { kind: 'store', id: 'goods' })
+    () =>
+      (options.unlisted ? UNLISTED : pick(page.chosen)) ??
+      (data.stores.length === 1 ? pick('goods') : { kind: 'all' })
   )
   const [questions, setQuestions] = useState([])
 
   /* An app with one store names it itself, so it shows before Console answers. */
   const own = data.stores[0]
-  const chosenStore = data.stores.find((candidate) => candidate.id === chosen.id)
   const store =
     page.stores === 'fixed'
       ? own && { kind: 'fixed', name: own.name, host: own.host }
@@ -329,8 +355,6 @@ export function Example({ options }) {
         ? {
             kind: 'menu',
             chosen,
-            /* Held in the header until Console lists the stores. */
-            chosenStore,
             onChoose: setChosen,
             all: data.stores.length > 1 ? {} : undefined,
             none: data.stores.length > 1 ? { detail: 'General inbox' } : undefined,
