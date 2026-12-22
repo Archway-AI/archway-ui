@@ -41,7 +41,7 @@ import { AppShell } from '@archwayai/ui/shell'
 
 ### App frame
 
-`AppFrame` draws where you are, the store, search, the assistant and the account around your page, which goes in `children`. It needs both stylesheets. `console` is Console's answer, or `null`. Its `links` are paths in Console, so join them to your Console address first; `apps[].url` is already a full address. A custom `LinkComponent` must pass every prop, `ref` included, to its anchor. See `examples/frame/` for every option.
+`AppFrame` draws where you are, the store, search, the assistant and the account around your page, which goes in `children`. It needs both stylesheets. `console` is Console's answer, `'loading'`, `'unavailable'` or `null`. The answer's `links` are paths in Console, so join them to your Console address first; `apps[].url` is already a full address. A custom `LinkComponent` must pass every prop, `ref` included, to its anchor. See `examples/frame/` for every option.
 
 ```tsx
 import '@archwayai/ui/styles.css'
@@ -64,8 +64,8 @@ function inConsole(links: FrameLinks): FrameLinks {
 }
 
 export function Inbox(props: {
-  /* Console's answer, or null until it arrives and when it cannot be read. */
-  answer: FrameConsole | null
+  /* 'loading' until Console answers, 'unavailable' when it cannot be read. */
+  answer: FrameConsole | 'loading' | 'unavailable' | null
   signOut: () => void
   openSearch: () => void
 }) {
@@ -74,7 +74,11 @@ export function Inbox(props: {
     <AppFrame
       appSlug="helpdesk"
       appName="Help Desk"
-      console={answer && { ...answer, links: inConsole(answer.links) }}
+      console={
+        typeof answer === 'object' && answer
+          ? { ...answer, links: inConsole(answer.links) }
+          : answer
+      }
       account={{ name: 'Nora Reyes', items: [{ label: 'Sign out', onSelect: signOut }] }}
       search={{ label: 'Jump to', shortcut: 'Ctrl K', onOpen: openSearch }}
       title="Inbox"
@@ -90,11 +94,20 @@ export function Inbox(props: {
 }
 ```
 
-**Before Console answers.** Draw the frame from the first paint with `console={null}`. It shows the app's name and menu, the title, the store, your actions and the account, and leaves out the organization, the other apps, the store list and the attention count. The answer fills in around your page, which does not remount. Keep the last answer while you read a new one.
+**Console.** Say which of four cases you are in. Under the app's name and in the phone tab bar the frame then shows:
 
-**Store.** An app with one store passes `store={{ kind: 'fixed', name, host }}`. In a store menu, add `chosenStore: { name, host }` when the choice is one store: it holds the switch's place until the list arrives, so the header does not grow.
+| `console`       | Under the app name                                             | Phone tab bar                    |
+| --------------- | -------------------------------------------------------------- | -------------------------------- |
+| the answer      | The organization                                               | Home, Apps and your own tabs     |
+| `'loading'`     | A quiet bar. A screen reader hears "Loading organization"      | The places of Home and Apps      |
+| `'unavailable'` | "Organization unavailable"                                     | The same words in the Apps place |
+| `null`          | Nothing. For an app without Console, such as a self-hosted one | Your own tabs, or no bar         |
 
-**Search and account.** The frame shows `search.shortcut` and does not bind it. `actions` are for what the page does, not for search or signing out. A detail page on a phone leaves the account out, so give it `back` to a page that has it.
+Start with `'loading'`, not `null`, so that nothing moves when the answer arrives. It fills in around your page, which does not remount. Keep the last answer while you read a new one. Without an answer the frame still shows the app's name and menu, the title, the store, your actions and the account.
+
+**Store.** An app with one store passes `store={{ kind: 'fixed', name, host }}`. A store menu passes `chosen`: `{ kind: 'store', id, name, host }`, `{ kind: 'all' }` or `{ kind: 'none' }`. `onChoose` hands back a listed store with its name and host, so keep all of it. The header shows your name for a store before Console answers and when Console does not list it. `'none'` reads as your `none` entry, or "Choose a store" when you have none. The list is Console's, so without an answer the header shows the choice and offers no other.
+
+**Search and account.** The frame shows `search.shortcut` and does not bind it. `actions` are for what the page does, not for search or signing out. A detail page on a phone leaves the account out, and search too when it has a store switch, so give it `back` to a page that has them.
 
 **Mode.** Leave `mode` out and the frame follows `data-ds-mode` on `<html>`. If your own tokens are scoped to `data-ds-surface`, set that on `<html>` too.
 
