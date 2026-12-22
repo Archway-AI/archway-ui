@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
@@ -135,6 +136,73 @@ async function render(props: Record<string, unknown> = {}): Promise<Node> {
   const Frame = frame.AppFrame as unknown as (props: Record<string, unknown>) => null
   return parse(renderToStaticMarkup(h(Frame, { ...BASE, ...props }, h('p', null, 'Page body'))))
 }
+
+/* An app's own tokens, scoped to its surface the way an app's stylesheet writes them. */
+const APP_TOKENS = `
+[data-ds-surface='app'] { --ds-ground: app-light; }
+[data-ds-surface='app'][data-ds-mode='dark'] { --ds-ground: app-dark; }
+`
+const SIMPLE_SELECTOR = /^(?::root|\.[\w-]+|\[[\w-]+=['"][\w-]+['"]\])+$/
+
+function matches(element: Node, part: string): boolean {
+  if (part === ':root') return element.tag === 'html'
+  if (part.startsWith('.')) return (element.attrs.class ?? '').split(' ').includes(part.slice(1))
+  const [, attribute, value] = /\[([\w-]+)=['"]([\w-]+)['"]\]/.exec(part)!
+  return element.attrs[attribute!] === value
+}
+
+/* The cascade and inheritance for one custom property, down a chain of elements. */
+function tokenAt(css: string, chain: readonly Node[], property: string): string | undefined {
+  const rules = css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)
+  const declaring = [...rules].flatMap(([, selectors, body]) => {
+    const found = new RegExp(`(?:^|;)\\s*${property}:\\s*([^;]+)`).exec(body!)
+    return found ? selectors!.split(',').map((s) => [s.trim(), found[1]!.trim()] as const) : []
+  })
+  let value: string | undefined
+  for (const element of chain) {
+    let best = 0
+    for (const [selector, declared] of declaring) {
+      assert.match(selector, SIMPLE_SELECTOR, 'a token rule this test cannot read')
+      const parts = selector.match(/:root|\.[\w-]+|\[[^\]]+\]/g)!
+      if (parts.length >= best && parts.every((part) => matches(element, part))) {
+        best = parts.length
+        value = declared
+      }
+    }
+  }
+  return value
+}
+
+const chains = (node: Node, above: readonly Node[]): Node[][] =>
+  node.children.flatMap((child) =>
+    typeof child === 'string' ? [] : [[...above, child], ...chains(child, [...above, child])]
+  )
+
+test("AppFrame takes an app's own light and dark tokens from the document", async () => {
+  const sheets = await Promise.all(
+    ['styles.css', 'shell.css'].map((file) =>
+      readFile(new URL(`../dist/${file}`, import.meta.url), 'utf8')
+    )
+  )
+  const css = [...sheets, APP_TOKENS].join('\n')
+
+  for (const [document, mode, wanted] of [
+    ['dark', undefined, 'app-dark'],
+    ['light', undefined, 'app-light'],
+    ['light', 'dark', 'app-dark'],
+    ['dark', 'light', 'app-light'],
+  ] as const) {
+    const root: Node = {
+      tag: 'html',
+      attrs: { 'data-ds-surface': 'app', 'data-ds-theme': 'archway', 'data-ds-mode': document },
+      children: [],
+    }
+    const page = await render({ defaultOpen: 'apps', ...(mode ? { mode } : {}) })
+    const got = new Set(chains(page, [root]).map((chain) => tokenAt(css, chain, '--ds-ground')))
+
+    assert.deepEqual([...got], [wanted], `document ${document}, mode ${mode ?? 'left out'}`)
+  }
+})
 
 test('AppFrame has one main, a skip link to it, and marks only the current page', async () => {
   const page = await render()

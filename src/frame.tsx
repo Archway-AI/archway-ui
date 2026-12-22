@@ -350,8 +350,13 @@ function DefaultAnchor({ href, ...rest }: ArchwayShellLinkProps) {
   return <a href={safeShellHref(href)} {...rest} />
 }
 
+/*
+ * Only a mode that was passed starts a theme scope. Without one there is no theme attribute at
+ * all, so no token rule matches the frame and every token comes from the document. A surface
+ * without a mode would match an app's light rules on a dark page.
+ */
 function themeAttrs(mode: ArchwayMode | undefined) {
-  return mode ? { 'data-ds-theme': 'archway', 'data-ds-mode': mode } : {}
+  return mode ? { 'data-ds-surface': 'app', 'data-ds-theme': 'archway', 'data-ds-mode': mode } : {}
 }
 
 /* For a number that may be too low. */
@@ -444,7 +449,6 @@ function ArchwayMenu({
                 <DropdownMenu.SubContent
                   className="aui-frame-menu"
                   collisionPadding={8}
-                  data-ds-surface="app"
                   {...themeAttrs(frame.mode)}
                 >
                   {otherOrgs.map((other) => (
@@ -1085,7 +1089,6 @@ export function AppFrame(props: AppFrameProps) {
       data-page={detail ? 'detail' : 'list'}
       data-place={appSlug === null ? 'home' : 'app'}
       data-assistant={open ? 'open' : undefined}
-      data-ds-surface="app"
       {...themeAttrs(mode)}
     >
       <a className="aui-frame__skip" href={safeShellHref(`#${mainId}`)}>

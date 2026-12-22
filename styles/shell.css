@@ -633,6 +633,12 @@
   box-sizing: border-box;
 }
 
+/* App titles are sans. Set here so the frame needs no surface attribute to say so. */
+.aui-frame,
+.aui-frame-menu {
+  --ds-font-display: var(--ds-font-sans);
+}
+
 /* Zero specificity, so every component rule below wins over the reset. */
 :where(a, button)[class*='aui-frame'] {
   color: inherit;
