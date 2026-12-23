@@ -1047,7 +1047,8 @@ function PageTabs({
   useEffect(() => {
     const current = row.current?.querySelector<HTMLElement>('[aria-current]')
     if (!row.current || !current) return
-    const room = row.current.clientWidth - current.offsetWidth
+    /* A tab wider than the row shows its start. */
+    const room = Math.max(0, row.current.clientWidth - current.offsetWidth)
     row.current.scrollLeft = current.offsetLeft - room / 2
   }, [tabs.currentId])
   return (

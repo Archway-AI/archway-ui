@@ -1,7 +1,7 @@
 /* global window */
 import { createElement as h, useEffect, useRef, useState } from 'react'
 import { AppFrame, AttentionList, StoreIcon } from '../../dist/frame.js'
-import { ATTENTION, NOW, sample, TICKETS } from './data.mjs'
+import { ATTENTION, LONG, NOW, sample, TICKETS } from './data.mjs'
 
 export function readOptions(url) {
   const query = url.searchParams
@@ -320,7 +320,7 @@ const PAGES = {
     body: card(h('p', null, 'Two drafts are open.')),
   }),
 
-  '/reviews': ({ to }) => ({
+  '/reviews': ({ to, options }) => ({
     appSlug: 'commerce',
     appName: 'Commerce',
     title: 'Reviews',
@@ -333,7 +333,7 @@ const PAGES = {
         item('requests', 'Requests', undefined, '#requests'),
         item('checkout', 'Checkout', undefined, '#checkout'),
         item('syndication', 'Syndication', undefined, '#syndication'),
-        item('widgets', 'Widgets', undefined, to('/reviews')),
+        item('widgets', options.long ? `Widgets${LONG}` : 'Widgets', undefined, to('/reviews')),
       ],
     },
     stores: 'fixed',

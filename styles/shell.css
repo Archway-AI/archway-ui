@@ -1158,9 +1158,16 @@ button.aui-frame__store {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
+  max-width: 100%;
   min-height: 2.5rem;
   color: var(--ds-muted);
   font-size: 0.9375rem;
+}
+
+.aui-frame__page-tab .aui-frame-menu__label {
+  padding-block: 0.25rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .aui-frame__page-tab .aui-frame-count {
@@ -1463,6 +1470,7 @@ button.aui-frame__ask-send {
 
   .aui-frame__page-tab {
     flex-shrink: 0;
+    max-width: none;
     min-height: 2.75rem;
   }
 
@@ -1815,6 +1823,11 @@ button.aui-frame__ask-send {
     .aui-frame-menu__row {
       gap: min(0.625rem, 3vw);
       padding-inline: min(0.75rem, 4vw);
+    }
+
+    /* The row's own space, the icon and the gap, so a page still starts below its entry's name. */
+    .aui-frame-menu__page {
+      padding-left: calc(min(0.75rem, 4vw) + 1rem + min(0.625rem, 3vw));
     }
 
     :is(.aui-frame-menu__row:not(.aui-frame-panel__app), .aui-frame-menu__text)

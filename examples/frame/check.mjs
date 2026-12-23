@@ -3,7 +3,8 @@
 /*
  * What a server render cannot show, checked in the browser you open this in: an answer that arrives
  * late, or cannot be read, remounts nothing, moves nothing and opens nothing. Each case loads an
- * example page in a frame of the given size and then lets the answer arrive.
+ * example page in a frame of the given size and then lets the answer arrive. The last cases look at
+ * an entry's own pages and at tabs with long names, in large text too.
  */
 
 const PAGES = [
@@ -166,6 +167,30 @@ async function accountRows(size) {
   expect(label, 'the next one has My settings', rows(page)[0] === 'My settings', `${rows(page)}`)
 }
 
+const left = (element) => Math.round(element.getBoundingClientRect().x)
+
+async function entryPages(size, text) {
+  const label = `title menu ${size[0]} at ${text}%`
+  const page = await load('/orders', size, text)
+  press(page.querySelector('button[aria-label$=" menu"]'), 'Enter')
+  await until(() => page.querySelector('.aui-frame-menu__page'), "an entry's pages")
+  const [entry, inner] = [
+    '.aui-frame-menu__row:not(.aui-frame-menu__page)',
+    '.aui-frame-menu__page',
+  ].map((row) => left(page.querySelector(`.aui-frame-title-menu ${row} .aui-frame-menu__label`)))
+  expect(label, "a page starts below its entry's name", entry === inner, `${entry} and ${inner}`)
+}
+
+async function longTabs(size, text) {
+  const label = `long tabs ${size[0]} at ${text}%`
+  const page = await load('/reviews?names=long', size, text)
+  const row = page.querySelector('.aui-frame__page-tabs')
+  const current = row.querySelector('[aria-current]')
+  const wide = page.documentElement.scrollWidth - size[0]
+  expect(label, 'the page is no wider than the window', wide <= 0, `${wide} px`)
+  expect(label, 'the current tab shows its start', left(current) >= left(row), `${left(current)}`)
+}
+
 async function run() {
   const all = []
   for (const path of PAGES)
@@ -178,6 +203,10 @@ async function run() {
   for (const size of [WIDE, PHONE]) {
     for (const menu of ['apps', 'store', 'account']) all.push(() => opensNothing(menu, size))
     all.push(() => accountRows(size))
+  }
+  for (const text of [100, 200]) {
+    for (const size of [PHONE, [320, 640]]) all.push(() => entryPages(size, text))
+    for (const size of SIZES) all.push(() => longTabs(size, text))
   }
 
   for (const check of all) {

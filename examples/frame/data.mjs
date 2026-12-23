@@ -1,5 +1,5 @@
 /* Made-up sample data. */
-const LONG = ' and Export Trading Company of the Northern Regions'
+export const LONG = ' and Export Trading Company of the Northern Regions'
 
 const APPS = [
   ['commerce', 'Commerce', 'sell'],
