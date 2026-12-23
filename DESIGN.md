@@ -5,7 +5,7 @@ app's own `DESIGN.md` holds only what differs in that app.
 
 This file ships in the `@archwayai/ui` package. In an app, read the copy for the version you have:
 `node_modules/@archwayai/ui/DESIGN.md`. The frame and this file come with version 0.12.0. Earlier
-versions have neither.
+versions have neither. Pages below a menu entry and tabs below the title come with 0.13.0.
 
 ## Who owns what
 
@@ -29,6 +29,9 @@ the first npm release of that package. Check npm for it before you start.
 - **The Archway button changes the organization or the app.** It never picks a store. The store menu
   beside the title does that, on list pages.
 - **A menu or a list, plus one main column.** Side panels open when they are needed.
+- **An entry with its own pages lists them below it** while that part of the app is open.
+- **Tabs below the title split one page into views.** An app shown inside another app's menu also uses
+  them for its own pages. Tabs never repeat the menu.
 - **One `h1`.** The frame draws it from `title`. A page inside the frame drops its own title and its
   outer padding.
 - **Attention counts each open item once.** Use `summarizeAttention`. A suggestion is never counted.
@@ -66,9 +69,6 @@ The options and one full example are in the README, under "App frame". `examples
 repository runs every case.
 
 ## What the frame cannot do yet
-
-`AppFrame` has no row for tabs below the title. An app that needs one adds it here first, not in the
-app. Until then it uses the menu in `nav`.
 
 An app cannot change the organization or the store through Console's sign-in yet. The token follows what
 the person chose in Console. Leave `onSwitchOrg` out, so the menu does not offer a switch that does

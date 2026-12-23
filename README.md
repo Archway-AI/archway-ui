@@ -105,6 +105,8 @@ Start with `'loading'`, not `'none'`, so that nothing moves when the answer arri
 
 **Store.** An app with one store passes `store={{ kind: 'fixed', name, host }}`. A store menu passes `chosen`: `{ kind: 'store', id, name, host }`, `{ kind: 'all' }` or `{ kind: 'none' }`. `onChoose` hands back a listed store with its name and host, so keep all of it. The header shows your name for a store before Console answers and when Console does not list it. `'none'` reads as your `none` entry, or "Choose a store" when you have none. The list is Console's, so without an answer the header shows the choice and offers no other.
 
+**Menu pages and tabs.** An entry in `nav` can have `pages`. The menu lists them below it while the entry or one of them is open, so pass the open page's id as `currentId`. `tabs` is a row of links below the title, for the views of one page. An app that is shown inside another app's menu passes that menu as `nav` and its own pages as `tabs`.
+
 **Search and account.** The frame shows `search.shortcut` and does not bind it. `actions` are for what the page does, not for search or signing out. A detail page on a phone leaves the account out, and search too when it has a store switch, so give it `back` to a page that has them.
 
 **Mode.** Leave `mode` out and the frame follows `data-ds-mode` on `<html>`. If your own tokens are scoped to `data-ds-surface`, set that on `<html>` too.

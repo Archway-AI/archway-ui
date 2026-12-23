@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-22
+
+### Added
+
+- `pages` on a menu entry of `AppFrame`: the entry's own pages, listed below it in the left column and in the phone menu while it or one of them is open.
+- `label` on a `list` nav of `AppFrame`: the list's name, when the link back leads somewhere else.
+- A `box` icon for menu entries.
+- `tabs` on `AppFrame`: a row of links below the title, for the views of one page or the pages of an app shown inside another app's menu. On a phone it scrolls sideways to the current page.
+
 ## [0.12.0] - 2026-12-22
 
 ### Added
