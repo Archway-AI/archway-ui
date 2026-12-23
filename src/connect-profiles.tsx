@@ -218,7 +218,7 @@ export function ConnectProfilesList({
           ) : null}
 
           {onCreateProfile ? (
-            <Button variant="ink" size="sm" type="button" onClick={onCreateProfile}>
+            <Button variant="primary" size="sm" type="button" onClick={onCreateProfile}>
               <Plus className="size-3.5" aria-hidden="true" />
               New profile
             </Button>
@@ -242,7 +242,7 @@ export function ConnectProfilesList({
           </p>
           {nonRevoked.length === 0 && onCreateProfile ? (
             <Button
-              variant="ink"
+              variant="primary"
               size="sm"
               type="button"
               className="mt-1"
@@ -1159,7 +1159,7 @@ function ConnectProfileContent({
               Cancel
             </Button>
           ) : null}
-          <Button variant="ink" size="sm" type="submit" disabled={busy}>
+          <Button variant="primary" size="sm" type="submit" disabled={busy}>
             {busy ? 'Saving…' : isCreate ? 'Create profile' : 'Save changes'}
           </Button>
         </div>
@@ -1359,7 +1359,7 @@ function ConnectProfileContent({
                 ) : null}
 
                 <div>
-                  <Button variant="ink" size="sm" type="submit" disabled={busy}>
+                  <Button variant="primary" size="sm" type="submit" disabled={busy}>
                     Assign profile
                   </Button>
                 </div>
@@ -1908,7 +1908,7 @@ function ConnectProfilesConfigContent({
           )
         ) : (
           <Button
-            variant="ink"
+            variant="primary"
             size="sm"
             type="button"
             disabled={busy}

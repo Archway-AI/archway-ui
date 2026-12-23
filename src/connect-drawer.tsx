@@ -518,7 +518,7 @@ export function ConnectCatalogCard({
         ) : (
           <>
             <Button
-              variant="ink"
+              variant="primary"
               size="sm"
               disabled={busy || !onConnect}
               aria-label={`${
@@ -1638,7 +1638,7 @@ function PermissionsPanel({
               {isDirty ? 'Unsaved changes' : savedNotice ? 'Permissions saved' : 'Up to date'}
             </span>
             <Button
-              variant="ink"
+              variant="primary"
               size="sm"
               disabled={!isDirty || busy || syncing || Boolean(limitsError)}
               onClick={() => void handleSave()}
@@ -1650,7 +1650,7 @@ function PermissionsPanel({
           <>
             <span className="text-xs text-ds-muted">Internal signed MCP endpoint</span>
             <Button
-              variant="ink"
+              variant="primary"
               size="sm"
               disabled={busy}
               onClick={() => void onConfigureInternal?.(connector)}
@@ -1662,7 +1662,7 @@ function PermissionsPanel({
           <>
             <span className="text-xs text-ds-muted">Ready to connect</span>
             <Button
-              variant="ink"
+              variant="primary"
               size="sm"
               disabled={busy}
               onClick={() => void onConnect(connector)}
@@ -2097,7 +2097,7 @@ function BotAccessPanel({
           ) : null}
 
           <div>
-            <Button variant="ink" size="sm" type="submit" disabled={granting}>
+            <Button variant="primary" size="sm" type="submit" disabled={granting}>
               {granting ? 'Granting…' : 'Grant access'}
             </Button>
           </div>
@@ -2112,7 +2112,7 @@ function BotAccessPanel({
           {connector.state !== 'disabled' ? (
             isInternalTemplate ? (
               <Button
-                variant="ink"
+                variant="primary"
                 size="sm"
                 disabled={busy}
                 onClick={() => void onConfigureInternal?.(connector)}
@@ -2121,7 +2121,7 @@ function BotAccessPanel({
               </Button>
             ) : (
               <Button
-                variant="ink"
+                variant="primary"
                 size="sm"
                 disabled={busy}
                 onClick={() => void onConnect(connector)}
@@ -2524,7 +2524,7 @@ function SettingsPanel({
               </p>
             ) : null}
             <div className="flex flex-wrap items-center gap-2">
-              <Button variant="ink" size="sm" type="submit" disabled={busy}>
+              <Button variant="primary" size="sm" type="submit" disabled={busy}>
                 <Link2 className="size-3.5" aria-hidden="true" />
                 {busy ? 'Saving…' : isApiKeyConnector ? 'Vault API key' : 'Connect account'}
               </Button>
@@ -2622,7 +2622,7 @@ function SettingsPanel({
                         </p>
                       ) : null}
                       <div className="flex flex-wrap items-center gap-2">
-                        <Button variant="ink" size="sm" type="submit" disabled={busy}>
+                        <Button variant="primary" size="sm" type="submit" disabled={busy}>
                           Save label
                         </Button>
                         <Button
@@ -2670,7 +2670,7 @@ function SettingsPanel({
                         </p>
                       ) : null}
                       <div className="flex flex-wrap items-center gap-2">
-                        <Button variant="ink" size="sm" type="submit" disabled={busy}>
+                        <Button variant="primary" size="sm" type="submit" disabled={busy}>
                           {busy ? 'Rotating…' : 'Save rotated key'}
                         </Button>
                         <Button
@@ -2742,7 +2742,7 @@ function SettingsPanel({
                           ) : null}
                           {canReconnectRow ? (
                             <Button
-                              variant={isConnVerified ? 'secondary' : 'ink'}
+                              variant={isConnVerified ? 'secondary' : 'primary'}
                               size="sm"
                               type="button"
                               disabled={busy}
@@ -2791,7 +2791,7 @@ function SettingsPanel({
           <div className="flex flex-wrap items-center gap-2">
             {isInternalTemplate ? (
               <Button
-                variant="ink"
+                variant="primary"
                 size="sm"
                 disabled={busy}
                 onClick={() => void onConfigureInternal?.(connector)}
@@ -2800,7 +2800,7 @@ function SettingsPanel({
               </Button>
             ) : connector.state === 'disabled' ? null : (
               <Button
-                variant="ink"
+                variant="primary"
                 size="sm"
                 disabled={busy}
                 onClick={() => void onConnect(connector)}

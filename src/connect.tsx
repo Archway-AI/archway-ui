@@ -736,7 +736,7 @@ function ConnectBotKeyOneTimeSecret({
           )}
         </Button>
         <Button
-          variant="ink"
+          variant="primary"
           size="sm"
           aria-label={`Copy API key for ${keyName}`}
           onClick={() => {
