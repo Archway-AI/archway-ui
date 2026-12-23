@@ -143,7 +143,7 @@ const storeMenu = (to, currentId) => ({
     {
       items: [
         {
-          ...item('orders', 'Orders', 'inbox', to('/orders'), 5),
+          ...item('orders', 'Orders', 'box', to('/orders'), 5),
           pages: [
             item('drafts', 'Drafts', undefined, to('/orders/drafts'), 2),
             item('abandoned', 'Abandoned checkouts', undefined, '#abandoned'),

@@ -307,6 +307,17 @@ test('tabs are a row of links in the page, before its content, named after the t
   assert.equal(links[2]!.attrs.href, '#')
 })
 
+test('a list beside a page is named by its label, or else by its link back', async () => {
+  const list = { kind: 'list', back: { label: 'Back to store', href: '/' }, children: null }
+  for (const [nav, wanted] of [
+    [list, 'Back to store'],
+    [{ ...list, label: 'Settings' }, 'Settings'],
+  ] as const) {
+    const column = named(tags(await render({ nav }), 'nav'), wanted)
+    assert.equal(name(tags(column, 'a')[0]!), 'Back to store')
+  }
+})
+
 test('without tabs, or with none to show, the page has no second menu', async () => {
   for (const tabs of [undefined, { pages: [] }]) {
     const [main] = tags(await render({ tabs }), 'main')

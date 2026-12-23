@@ -5,7 +5,7 @@ app's own `DESIGN.md` holds only what differs in that app.
 
 This file ships in the `@archwayai/ui` package. In an app, read the copy for the version you have:
 `node_modules/@archwayai/ui/DESIGN.md`. The frame and this file come with version 0.12.0. Earlier
-versions have neither.
+versions have neither. Pages below a menu entry and tabs below the title come with 0.13.0.
 
 ## Who owns what
 

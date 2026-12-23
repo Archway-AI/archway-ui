@@ -36,6 +36,7 @@ const GLYPHS = {
   arrow: <path d="M4.5 11.5l7-7M5.5 4.5h6v6" />,
   building: <path d="M3.5 13.5v-11h6v11M9.5 6.5h3v7M2 13.5h12M5.5 5h2M5.5 7.5h2M5.5 10h2" />,
   bag: <path d="M3.5 5.5h9l-.6 8h-7.8zM5.8 7V4.7a2.2 2.2 0 0 1 4.4 0V7" />,
+  box: <path d="M8 2.2l5 2.7v6.2l-5 2.7-5-2.7V4.9zM3.2 5L8 7.6 12.8 5M8 7.6v6" />,
   chart: <path d="M3.5 13V9M8 13V3.5M12.5 13V6.5" />,
   check: <path d="M3 8.5l3.2 3.2L13 4.8" />,
   clock: <path d="M8 2.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11zM8 5v3.2l2 1.3" />,
@@ -302,6 +303,8 @@ export type FrameNav =
     }
   | {
       readonly kind: 'list'
+      /** The list's name, when the link back does not lead to the same list. */
+      readonly label?: string
       readonly back: FrameBackLink
       readonly search?: FrameAction
       readonly children: ReactNode
@@ -1483,7 +1486,7 @@ export function AppFrame(props: AppFrameProps) {
         {nav.kind === 'menu' ? (
           <ColumnMenu nav={nav} label={appName} Link={Link} />
         ) : (
-          <nav aria-label={nav.back.label} className="aui-frame__list">
+          <nav aria-label={nav.label ?? nav.back.label} className="aui-frame__list">
             <div className="aui-frame__list-head">
               <Link href={safeShellHref(nav.back.href)} className="aui-frame__list-back">
                 <Glyph name="chevron-left" />
