@@ -232,6 +232,20 @@ test('@archwayai/ui DecisionCard, EvidenceThumb disclosure modes, and ExecutiveA
   assert.match(cardHtml, /View details →/)
   assert.match(cardHtml, /<img[^>]+cracked-mug\.jpg/)
 
+  // The one main button has the app's color, at every risk. The urgency label carries the warning.
+  const riskyHtml = renderToStaticMarkup(
+    h(decision.DecisionCard, {
+      eyebrow: 'Support · Ana Ruiz',
+      urgencyLabel: 'High risk',
+      highRisk: true,
+      headline: 'Refund $2,400.00',
+      trustLine: 'Sam Kerr approved',
+      primaryLabel: 'Approve & send',
+    })
+  )
+  assert.match(riskyHtml, /data-variant="primary"[^>]*>Approve &amp; send</)
+  assert.match(riskyHtml, /text-ds-danger[^>]*>.*High risk/)
+
   // Fail-closed: omit_link_only must NEVER render an <img> tag.
   const omittedHtml = renderToStaticMarkup(
     h(decision.EvidenceThumb, {

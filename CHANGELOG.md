@@ -15,6 +15,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A `box` icon for menu entries.
 - `tabs` on `AppFrame`: a row of links below the title, for the views of one page or the pages of an app shown inside another app's menu. On a phone it scrolls sideways to the current page.
 
+### Changed
+
+- The main buttons of `DecisionCard` (also with `highRisk`), `DeclineReasonPicker` and the Connect components have the app's color instead of black. An app with the `ink` preset sees no change. `Button` keeps its `ink` variant.
+
 ## [0.12.0] - 2026-12-22
 
 ### Added

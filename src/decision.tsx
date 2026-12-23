@@ -148,7 +148,7 @@ export function DecisionCard({
       </div>
 
       <div className="flex items-center gap-2.5 border-t border-ds-line pt-3">
-        <Button variant={highRisk ? 'ink' : 'primary'} onClick={onPrimary}>
+        <Button variant="primary" onClick={onPrimary}>
           {primaryLabel}
         </Button>
         {secondaryLabel ? (
@@ -526,7 +526,7 @@ export function DeclineReasonPicker({
             Cancel
           </Button>
         ) : null}
-        <Button variant="ink" size="sm" onClick={onSubmit}>
+        <Button variant="primary" size="sm" onClick={onSubmit}>
           Save &amp; teach Brain
         </Button>
       </div>
