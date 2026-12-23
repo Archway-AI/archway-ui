@@ -249,12 +249,17 @@ export interface FrameConsole {
   readonly links: FrameLinks
 }
 
-export interface FrameNavItem {
+export interface FrameNavPage {
   readonly id: string
   readonly label: string
   readonly href: string
-  readonly icon?: FrameIconName
   readonly count?: number
+}
+
+export interface FrameNavItem extends FrameNavPage {
+  readonly icon?: FrameIconName
+  /** The entry's own pages. The menu lists them below it while it or one of them is open. */
+  readonly pages?: readonly FrameNavPage[]
 }
 
 export interface FrameNavGroup {
@@ -293,7 +298,7 @@ export type FrameNav =
       readonly kind: 'menu'
       readonly currentId?: string
       readonly groups: readonly FrameNavGroup[]
-      readonly settings?: FrameNavItem
+      readonly settings?: Omit<FrameNavItem, 'pages'>
     }
   | {
       readonly kind: 'list'
@@ -335,6 +340,12 @@ export type FrameStoreControl =
   /** A store the app knows by itself. The frame does not look it up in Console's list. */
   | { readonly kind: 'fixed'; readonly name: string; readonly host: FrameStore['host'] }
 
+/** The views of one page, or the pages of an app shown inside another app's menu. */
+export interface FrameTabs {
+  readonly currentId?: string
+  readonly pages: readonly FrameNavPage[]
+}
+
 export interface FrameActions {
   readonly primary?: FrameAction
   readonly secondary?: readonly FrameAction[]
@@ -370,6 +381,8 @@ export interface AppFrameProps {
   /** A link back shown in the title bar, before the title. */
   readonly back?: FrameBackLink
   readonly store?: FrameStoreControl
+  /** A row of links below the title. */
+  readonly tabs?: FrameTabs
   readonly actions?: FrameActions
   /** The app's search, in the header of every page: a field on a desktop, an icon on a phone. */
   readonly search?: FrameSearch
@@ -887,6 +900,13 @@ function NavLink({
 
 type MenuNav = Extract<FrameNav, { kind: 'menu' }>
 
+/* The pages the menu lists below an entry now. */
+function openPages(item: FrameNavItem, currentId: string | undefined): readonly FrameNavPage[] {
+  const pages = item.pages ?? []
+  const open = currentId === item.id || pages.some((page) => page.id === currentId)
+  return open ? pages : []
+}
+
 function ColumnMenu({
   nav,
   label,
@@ -915,9 +935,21 @@ function ColumnMenu({
             </p>
           ) : null}
           <ul className="aui-frame__items">
-            {group.items.map((item) => (
-              <li key={item.id}>{link(item, 'aui-frame__item')}</li>
-            ))}
+            {group.items.map((item) => {
+              const pages = openPages(item, nav.currentId)
+              return (
+                <li key={item.id}>
+                  {link(item, 'aui-frame__item')}
+                  {pages.length > 0 ? (
+                    <ul className="aui-frame__items aui-frame__item-pages">
+                      {pages.map((page) => (
+                        <li key={page.id}>{link(page, 'aui-frame__item aui-frame__item-page')}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </li>
+              )
+            })}
           </ul>
         </div>
       ))}
@@ -947,14 +979,9 @@ function TitleMenu({
   readonly describedBy: string | undefined
   readonly Link: ArchwayShellLink
 }) {
-  const link = (item: FrameNavItem) => (
+  const link = (item: FrameNavItem, className = 'aui-frame-menu__row') => (
     <DropdownMenu.Item key={item.id} asChild>
-      <NavLink
-        item={item}
-        current={item.id === nav.currentId}
-        Link={Link}
-        className="aui-frame-menu__row"
-      />
+      <NavLink item={item} current={item.id === nav.currentId} Link={Link} className={className} />
     </DropdownMenu.Item>
   )
   return (
@@ -982,7 +1009,12 @@ function TitleMenu({
                 {group.label}
               </DropdownMenu.Label>
             ) : null}
-            {group.items.map(link)}
+            {group.items.flatMap((item) => [
+              link(item),
+              ...openPages(item, nav.currentId).map((page) =>
+                link(page, 'aui-frame-menu__row aui-frame-menu__page')
+              ),
+            ])}
           </DropdownMenu.Group>
         ))}
         {nav.settings ? link({ icon: 'gear', ...nav.settings }) : null}
@@ -995,6 +1027,38 @@ function TitleMenu({
         ) : null}
       </DropdownMenu.Content>
     </DropdownMenu.Root>
+  )
+}
+
+function PageTabs({
+  tabs,
+  label,
+  Link,
+}: {
+  readonly tabs: FrameTabs
+  readonly label: string
+  readonly Link: ArchwayShellLink
+}) {
+  const row = useRef<HTMLElement>(null)
+  /* On a phone the row scrolls sideways, so bring the current tab into it. */
+  useEffect(() => {
+    const current = row.current?.querySelector<HTMLElement>('[aria-current]')
+    if (!row.current || !current) return
+    const room = row.current.clientWidth - current.offsetWidth
+    row.current.scrollLeft = current.offsetLeft - room / 2
+  }, [tabs.currentId])
+  return (
+    <nav ref={row} aria-label={label} className="aui-frame__page-tabs">
+      {tabs.pages.map((page) => (
+        <NavLink
+          key={page.id}
+          item={page}
+          current={page.id === tabs.currentId}
+          Link={Link}
+          className="aui-frame__page-tab"
+        />
+      ))}
+    </nav>
   )
 }
 
@@ -1234,6 +1298,7 @@ export function AppFrame(props: AppFrameProps) {
     title,
     back,
     store,
+    tabs,
     actions,
     search,
     assistant,
@@ -1568,6 +1633,7 @@ export function AppFrame(props: AppFrameProps) {
       </header>
 
       <main id={mainId} tabIndex={-1} className="aui-frame__main">
+        {tabs?.pages.length ? <PageTabs tabs={tabs} label={`${title} pages`} Link={Link} /> : null}
         {children}
       </main>
 

@@ -135,6 +135,33 @@ function useSearch() {
   return { control: { label: 'Jump to', shortcut: 'Ctrl K', onOpen }, element }
 }
 
+/* A menu whose entries have pages of their own, and a last group for apps shown inside it. */
+const storeMenu = (to, currentId) => ({
+  kind: 'menu',
+  currentId,
+  groups: [
+    {
+      items: [
+        {
+          ...item('orders', 'Orders', 'inbox', to('/orders'), 5),
+          pages: [
+            item('drafts', 'Drafts', undefined, to('/orders/drafts'), 2),
+            item('abandoned', 'Abandoned checkouts', undefined, '#abandoned'),
+            item('returns', 'Returns', undefined, '#returns'),
+          ],
+        },
+        {
+          ...item('products', 'Products', 'grid', '#products'),
+          pages: [item('collections', 'Collections', undefined, '#collections')],
+        },
+        item('customers', 'Customers', 'people', '#customers'),
+      ],
+    },
+    { label: 'Apps', items: [item('reviews', 'Reviews', 'star', to('/reviews'))] },
+  ],
+  settings: { id: 'settings', label: 'Store settings', href: '#settings' },
+})
+
 const PAGES = {
   '/inbox': ({ to }) => ({
     appSlug: 'helpdesk',
@@ -272,6 +299,49 @@ const PAGES = {
     body: card(h('p', null, 'Meta signed out at 8:22. 201 events are waiting.')),
   }),
 
+  '/orders': ({ to }) => ({
+    appSlug: 'commerce',
+    appName: 'Commerce',
+    title: 'Orders',
+    nav: storeMenu(to, 'orders'),
+    stores: 'fixed',
+    actions: { primary: { label: 'Create order', onSelect: () => {} } },
+    context: 'Looking at Orders',
+    body: card(h('p', null, 'Five orders are waiting to be sent.')),
+  }),
+
+  '/orders/drafts': ({ to }) => ({
+    appSlug: 'commerce',
+    appName: 'Commerce',
+    title: 'Drafts',
+    nav: storeMenu(to, 'drafts'),
+    stores: 'fixed',
+    context: 'Looking at Drafts',
+    body: card(h('p', null, 'Two drafts are open.')),
+  }),
+
+  '/reviews': ({ to }) => ({
+    appSlug: 'commerce',
+    appName: 'Commerce',
+    title: 'Reviews',
+    nav: storeMenu(to, 'reviews'),
+    tabs: {
+      currentId: 'widgets',
+      pages: [
+        item('overview', 'Overview', undefined, '#overview'),
+        item('reviews', 'Reviews', undefined, '#reviews', 3),
+        item('requests', 'Requests', undefined, '#requests'),
+        item('checkout', 'Checkout', undefined, '#checkout'),
+        item('syndication', 'Syndication', undefined, '#syndication'),
+        item('widgets', 'Widgets', undefined, to('/reviews')),
+      ],
+    },
+    stores: 'fixed',
+    actions: { primary: { label: 'Request reviews', onSelect: () => {} } },
+    context: 'Looking at Reviews',
+    body: card(h('p', null, 'Three reviews are waiting.')),
+  }),
+
   '/home': ({ to, data, options, answered }) => ({
     appSlug: null,
     appName: 'Home',
@@ -377,6 +447,7 @@ export function Example({ options }) {
       title: page.title,
       back: page.back,
       store,
+      tabs: page.tabs,
       actions: page.actions,
       search: search.control,
       approvals: options.bare

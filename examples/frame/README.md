@@ -16,6 +16,8 @@ The server prints its address. Set `PORT` to choose the port.
 | `/routes`       | A grouped menu                                 |
 | `/routes/route` | A detail page with a store switch              |
 | `/review`       | A detail page with a back link and one primary |
+| `/orders`       | A menu with an entry's own pages below it      |
+| `/reviews`      | An app inside another app's menu, with tabs    |
 | `/home`         | Home, with the attention list                  |
 
 The desktop layout of Home, with a top bar and no left column, is not included yet. `/home` uses the

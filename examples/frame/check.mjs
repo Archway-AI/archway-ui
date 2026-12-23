@@ -6,7 +6,16 @@
  * example page in a frame of the given size and then lets the answer arrive.
  */
 
-const PAGES = ['/inbox', '/routes', '/inbox/ticket', '/review', '/routes/route', '/home']
+const PAGES = [
+  '/inbox',
+  '/routes',
+  '/inbox/ticket',
+  '/review',
+  '/routes/route',
+  '/orders',
+  '/reviews',
+  '/home',
+]
 /* Pages with a store menu, and what else can change the header or the tab bar on arrival. */
 const STORE_PAGES = ['/inbox', '/routes', '/routes/route']
 const ALSO = ['&stores=none', '&unlisted=1', '&bare=1']

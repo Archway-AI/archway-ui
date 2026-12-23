@@ -226,6 +226,94 @@ test('AppFrame has one main, a skip link to it, and marks only the current page'
   assert.deepEqual(current.map(name), ['Inbox 14'])
 })
 
+/* Commerce's menu, where an entry has pages of its own. */
+const SHOP_MENU = (currentId: string) => ({
+  kind: 'menu',
+  currentId,
+  groups: [
+    {
+      items: [
+        {
+          id: 'orders',
+          label: 'Orders',
+          href: '/orders',
+          count: 5,
+          pages: [
+            { id: 'drafts', label: 'Drafts', href: '/drafts', count: 2 },
+            { id: 'returns', label: 'Returns', href: 'javascript:alert(1)' },
+          ],
+        },
+        {
+          id: 'products',
+          label: 'Products',
+          href: '/products',
+          pages: [{ id: 'collections', label: 'Collections', href: '/collections' }],
+        },
+      ],
+    },
+  ],
+})
+
+test('a menu entry lists its pages below it while it or one of them is open', async () => {
+  for (const [currentId, wanted, current] of [
+    ['orders', ['Orders 5', 'Drafts 2', 'Returns', 'Products'], 'Orders 5'],
+    ['drafts', ['Orders 5', 'Drafts 2', 'Returns', 'Products'], 'Drafts 2'],
+    ['products', ['Orders 5', 'Products', 'Collections'], 'Products'],
+    ['elsewhere', ['Orders 5', 'Products'], undefined],
+  ] as const) {
+    const menu = named(tags(await render({ nav: SHOP_MENU(currentId) }), 'nav'), 'Help Desk')
+    const links = tags(menu, 'a')
+
+    assert.deepEqual(links.map(name), wanted, `menu on ${currentId}`)
+    assert.deepEqual(
+      links.filter((link) => link.attrs['aria-current']).map(name),
+      current ? [current] : [],
+      `current on ${currentId}`
+    )
+  }
+})
+
+test('the pages of a menu entry are a list inside it, and their links are made safe', async () => {
+  const menu = named(tags(await render({ nav: SHOP_MENU('orders') }), 'nav'), 'Help Desk')
+  const [orders] = tags(menu, 'li')
+  const [pages] = tags(orders!, 'ul')
+
+  assert.deepEqual(tags(pages!, 'a').map(name), ['Drafts 2', 'Returns'])
+  assert.equal(named(tags(pages!, 'a'), 'Returns').attrs.href, '#')
+})
+
+test('tabs are a row of links in the page, before its content, named after the title', async () => {
+  const page = await render({
+    title: 'Reviews',
+    tabs: {
+      currentId: 'requests',
+      pages: [
+        { id: 'overview', label: 'Overview', href: '/' },
+        { id: 'requests', label: 'Requests', href: '/requests', count: 3 },
+        { id: 'widgets', label: 'Widgets', href: 'javascript:alert(1)' },
+      ],
+    },
+  })
+  const [main] = tags(page, 'main')
+  const tabs = named(tags(main!, 'nav'), 'Reviews pages')
+  const links = tags(tabs, 'a')
+
+  assert.equal(main!.children[0], tabs)
+  assert.deepEqual(links.map(name), ['Overview', 'Requests 3', 'Widgets'])
+  assert.deepEqual(
+    links.map((link) => link.attrs['aria-current']),
+    [undefined, 'page', undefined]
+  )
+  assert.equal(links[2]!.attrs.href, '#')
+})
+
+test('without tabs, or with none to show, the page has no second menu', async () => {
+  for (const tabs of [undefined, { pages: [] }]) {
+    const [main] = tags(await render({ tabs }), 'main')
+    assert.equal(tags(main!, 'nav').length, 0)
+  }
+})
+
 test('AppFrame turns unsafe links into #, also for an app link component', async () => {
   const page = await render({
     ...answered({
