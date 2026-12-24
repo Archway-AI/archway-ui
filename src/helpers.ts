@@ -43,9 +43,11 @@ function extractNormalizedFragment(value: string): string | null {
 }
 
 export function initialsOf(name: string): string {
-  const parts = name
+  const withoutParens = name.replace(/\([^)]*\)/g, ' ').trim()
+  const parts = (withoutParens || name)
     .trim()
     .split(/\s+/)
+    .map((p) => p.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''))
     .filter((p) => p.length > 0)
   if (parts.length === 0) return '?'
   if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase()
