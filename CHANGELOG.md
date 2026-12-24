@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.13.2] - 2026-12-24
+
+### Fixed
+
+- `styles/shell.css` suppresses visual focus outlines on programmatically focused non-interactive headings (`h1`, `h2`, `h3`, `.aui-frame__title` with `tabindex="-1"`), preventing focus boxes around page titles on route transitions while keeping screen-reader focus and interactive keyboard focus rings intact.
+
 ## [0.13.1] - 2026-12-23
 
 ### Changed
