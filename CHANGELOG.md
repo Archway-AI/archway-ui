@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-23
+
 ### Changed
 
 - The main buttons of `DecisionCard` (also with `highRisk`), `DeclineReasonPicker` and the Connect components have the app's color instead of black. An app with the `ink` preset sees no change. `Button` keeps its `ink` variant.
