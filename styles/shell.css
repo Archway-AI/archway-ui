@@ -1458,7 +1458,7 @@ button.aui-frame__ask-send {
   color: var(--ds-muted);
 }
 
-.aui-frame-panel__notice:not(:empty) {
+.aui-frame-panel__notice {
   padding: 0.5rem 0.75rem;
   font-size: 0.8125rem;
   color: var(--ds-muted);

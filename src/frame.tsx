@@ -636,6 +636,8 @@ function ArchwayPanel({
       open={open}
       onOpenChange={(next) => {
         if (next) setInBody(true)
+        // The row goes with the panel. The next opening starts at the first row.
+        else retry.current = null
         setOpen(next)
         onOpenChange?.(next)
       }}

@@ -259,6 +259,17 @@ async function triesAgain(then) {
     expect(label, 'a second failure is announced', said() === 'Could not load your apps.', said())
     expect(label, 'the row can be chosen again', !first.hasAttribute('aria-disabled'))
     expect(label, 'the row still has the keyboard', page.activeElement === first)
+    press(first, 'Escape')
+    await until(() => !page.querySelector('[role="menu"]'), 'the menu close')
+    const button = page.querySelector('header button')
+    await until(() => page.activeElement === button, 'the keyboard back on the button')
+    press(button, 'Enter')
+    const next = await until(() => page.querySelector('[role="menu"]'), 'the menu again')
+    await until(() => next.contains(page.activeElement), 'the keyboard in it')
+    await pause(100)
+    const top = [...next.querySelectorAll('[role="menuitem"]')].find(shown)
+    const at = page.activeElement.textContent.slice(0, 40)
+    expect(label, 'opened again, it starts at the first row', page.activeElement === top, at)
     return
   }
   await until(() => !row(), 'the row go')
