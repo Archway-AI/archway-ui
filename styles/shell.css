@@ -668,6 +668,11 @@
   outline-offset: -2px;
 }
 
+/* Programmatic focus on non-interactive headings preserves screen-reader focus without flashing a box. */
+:is(h1, h2, h3, .aui-frame__title)[tabindex='-1']:is(:focus, :focus-visible) {
+  outline: none;
+}
+
 .aui-frame-sr,
 .aui-attention__word,
 .aui-frame__skip:not(:focus) {
