@@ -10,6 +10,7 @@ import {
   type CSSProperties,
   type FormEvent,
   type MouseEvent,
+  type ReactElement,
   type ReactNode,
   type RefObject,
 } from 'react'
@@ -30,6 +31,10 @@ export type AppSlug =
   | 'attribution'
   | 'flows'
   | 'action-ledger'
+  | 'crm'
+  | 'links'
+  | 'content'
+  | 'pixel'
 
 /* 16 by 16 line icons, drawn with the current color. */
 const GLYPHS = {
@@ -39,7 +44,13 @@ const GLYPHS = {
   box: <path d="M8 2.2l5 2.7v6.2l-5 2.7-5-2.7V4.9zM3.2 5L8 7.6 12.8 5M8 7.6v6" />,
   chart: <path d="M3.5 13V9M8 13V3.5M12.5 13V6.5" />,
   check: <path d="M3 8.5l3.2 3.2L13 4.8" />,
+  chain: (
+    <path d="M6.8 9.2a2.6 2.6 0 0 0 3.7 0l2.2-2.2a2.6 2.6 0 0 0-3.7-3.7L8 4.3M9.2 6.8a2.6 2.6 0 0 0-3.7 0L3.3 9A2.6 2.6 0 0 0 7 12.7l1-1" />
+  ),
   clock: <path d="M8 2.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11zM8 5v3.2l2 1.3" />,
+  contact: (
+    <path d="M2.5 3h11v10h-11zM6 5.4a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM3.9 13c.1-1.8.9-2.7 2.1-2.7s2 .9 2.1 2.7M10 6.5h1.8M10 9h1.8" />
+  ),
   flow: <path d="M2.5 3h4v4h-4zM9.5 9h4v4h-4zM6.5 5H10a1.5 1.5 0 0 1 1.5 1.5V9" />,
   gear: (
     <path d="M8 5.6a2.4 2.4 0 1 1 0 4.8 2.4 2.4 0 0 1 0-4.8zM8 1.8v1.8M8 12.4v1.8M1.8 8h1.8M12.4 8h1.8M3.6 3.6l1.3 1.3M11.1 11.1l1.3 1.3M12.4 3.6l-1.3 1.3M4.9 11.1l-1.3 1.3" />
@@ -48,6 +59,7 @@ const GLYPHS = {
   home: <path d="M2.8 7.4L8 3l5.2 4.4V13H9.8V9.6H6.2V13H2.8z" />,
   inbox: <path d="M2.8 3.2h10.4v7.6H7.4L4.6 13v-2.2H2.8z" />,
   mail: <path d="M2.5 3.8h11v8.4h-11zM3 4.5L8 8.6l5-4.1" />,
+  page: <path d="M4 2.5h5.2L12 5.3v8.2H4zM9 2.6v2.9h2.9M6 8.2h4M6 10.7h4" />,
   people: (
     <path d="M6 3.2a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6zM2 13c.3-2.4 1.9-3.6 4-3.6s3.7 1.2 4 3.6M10.5 3.5a2.2 2.2 0 0 1 0 4.1M11.8 9.7c1.3.5 2 1.6 2.2 3.3" />
   ),
@@ -61,6 +73,9 @@ const GLYPHS = {
   ),
   star: <path d="M8 2.4l1.7 3.5 3.8.5-2.8 2.7.7 3.8L8 11.1l-3.4 1.8.7-3.8-2.8-2.7 3.8-.5z" />,
   store: <path d="M3 3h10v3.2H3zM3.8 6.2V13h8.4V6.2M6.5 13V9.5h3V13" />,
+  target: (
+    <path d="M8 3.7a4.3 4.3 0 1 1 0 8.6 4.3 4.3 0 0 1 0-8.6zM8 1.8v3.4M8 10.8v3.4M1.8 8h3.4M10.8 8h3.4" />
+  ),
   trend: <path d="M2.5 11.5l4-4 2.5 2.5 4.5-4.5M9.5 5.5h4v4" />,
   warning: <path d="M8 2.6l6 10.6H2zM8 6.6v3M8 11.3v.1" />,
 } satisfies Record<string, ReactNode>
@@ -69,8 +84,12 @@ export type FrameIconName = keyof typeof GLYPHS
 
 /* Controls the frame draws for itself. Apps cannot name these. */
 const CONTROL_GLYPHS = {
+  bell: (
+    <path d="M3.6 11.2h8.8c-.8-.9-1.1-1.8-1.1-3.4 0-2.2-1.2-3.9-3.3-3.9S4.7 5.6 4.7 7.8c0 1.6-.3 2.5-1.1 3.4zM8 2.4v1.5M6.8 13.3a1.4 1.4 0 0 0 2.4 0" />
+  ),
   'chevron-down': <path d="M4.5 6.5L8 10l3.5-3.5" />,
   'chevron-left': <path d="M9.8 3.5L5.3 8l4.5 4.5" />,
+  clear: <path d="M8 2.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11zM5.6 8.2l1.7 1.7 3.2-3.5" />,
   close: <path d="M4 4l8 8M12 4l-8 8" />,
   search: <path d="M7 2.8a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4zM10.2 10.2L13.5 13.5" />,
   send: <path d="M8 13V3.5M4 7.5l4-4 4 4" />,
@@ -105,6 +124,10 @@ const APP_GLYPHS: Readonly<Record<AppSlug, FrameIconName>> = {
   attribution: 'pie',
   flows: 'flow',
   'action-ledger': 'receipt',
+  crm: 'contact',
+  links: 'chain',
+  content: 'page',
+  pixel: 'target',
 }
 
 function isAppSlug(slug: string): slug is AppSlug {
@@ -484,19 +507,75 @@ function ActionControl({
   )
 }
 
-/* The Archway panel: which organization and app. It never picks a store. */
-function ArchwayMenu({
-  frame,
-  answer,
-  trigger,
-  defaultOpen,
-}: {
-  readonly frame: AppFrameProps
-  readonly answer: FrameConsole
-  readonly trigger: ReactNode
+export interface ArchwayMenuPlace {
+  readonly label: string
+  readonly href: string
+  readonly icon: FrameIconName
+}
+
+export interface ArchwayMenuProps {
+  /** Console's answer. Until it is there, draw the button without this menu. */
+  readonly console: FrameConsole
+  /** The app being shown. null is a page of Console itself. */
+  readonly appSlug: string | null
+  /** The menu offers a switch only with this and another organization. */
+  readonly onSwitchOrg?: (orgId: string) => void
+  /** Console's own entries, listed after Stores. An app has none. */
+  readonly places?: readonly ArchwayMenuPlace[]
+  /** What is open on the first render. */
   readonly defaultOpen?: boolean
+  readonly onOpenChange?: (open: boolean) => void
+  readonly LinkComponent?: ArchwayShellLink
+  readonly mode?: ArchwayMode
+  /** The button that opens the menu. It must pass every prop, `ref` included, to its element. */
+  readonly children: ReactElement
+}
+
+/* "All clear" only when every app was read. With some unread, their own rows say so. */
+function AttentionRow({
+  attention,
+  uncounted,
+}: {
+  readonly attention: FrameAttention
+  readonly uncounted: boolean
 }) {
-  const { appSlug, onSwitchOrg } = frame
+  const { total, incomplete } = attention
+  if (total > 0) {
+    return (
+      <>
+        <Glyph name="warning" />
+        <span className="aui-frame-menu__label">Attention</span>
+        <Count value={total} atLeast={incomplete.length > 0} />
+      </>
+    )
+  }
+  const clear = incomplete.length === 0
+  return (
+    <>
+      <Glyph name={clear ? 'clear' : 'bell'} />
+      <span className="aui-frame-menu__label">Attention</span>
+      {clear || uncounted ? (
+        <span className="aui-frame-panel__unread">{clear ? 'All clear' : 'No counts yet'}</span>
+      ) : null}
+    </>
+  )
+}
+
+/**
+ * The menu of the Archway button: which organization and app. It never picks a store. `AppFrame`
+ * draws it for an app. Console, which has its own bar, puts it around its own button.
+ */
+export function ArchwayMenu({
+  console: answer,
+  appSlug,
+  onSwitchOrg,
+  places = [],
+  defaultOpen,
+  onOpenChange,
+  LinkComponent: Link = DefaultAnchor,
+  mode,
+  children,
+}: ArchwayMenuProps) {
   const { org, otherOrgs, apps, stores, attention, links } = answer
   /* No app was read, so there is no number to show and nothing to tell the apps apart. */
   const uncounted =
@@ -505,10 +584,9 @@ function ArchwayMenu({
     apps.every((app) => attention.incomplete.includes(app.slug))
   /* Console leaves this link out for a person who may not change the organization or add a store. */
   const mayManage = links.orgSettings !== null
-  const Link = frame.LinkComponent ?? DefaultAnchor
   return (
-    <DropdownMenu.Root defaultOpen={defaultOpen}>
-      <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
+    <DropdownMenu.Root defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
+      <DropdownMenu.Trigger asChild>{children}</DropdownMenu.Trigger>
       <DropdownMenu.Content
         className="aui-frame-menu aui-frame-panel"
         align="start"
@@ -538,7 +616,7 @@ function ArchwayMenu({
                 <DropdownMenu.SubContent
                   className="aui-frame-menu"
                   collisionPadding={8}
-                  {...themeAttrs(frame.mode)}
+                  {...themeAttrs(mode)}
                 >
                   {otherOrgs.map((other) => (
                     <DropdownMenu.Item
@@ -566,14 +644,9 @@ function ArchwayMenu({
           <Link
             href={safeShellHref(links.attention)}
             className="aui-frame-menu__row aui-frame-panel__attention"
+            data-waiting={attention.total > 0 ? 'true' : undefined}
           >
-            <Glyph name="warning" />
-            <span className="aui-frame-menu__label">Attention</span>
-            {uncounted ? (
-              <span className="aui-frame-panel__unread">Not counted</span>
-            ) : (
-              <Count value={attention.total} atLeast={attention.incomplete.length > 0} />
-            )}
+            <AttentionRow attention={attention} uncounted={uncounted} />
           </Link>
         </DropdownMenu.Item>
         <div className="aui-frame-panel__apps">
@@ -647,6 +720,14 @@ function ArchwayMenu({
               </Link>
             </DropdownMenu.Item>
           ) : null}
+          {places.map((place) => (
+            <DropdownMenu.Item key={place.href} asChild>
+              <Link href={safeShellHref(place.href)} className="aui-frame-menu__row">
+                <Glyph name={place.icon} />
+                <span className="aui-frame-menu__label">{place.label}</span>
+              </Link>
+            </DropdownMenu.Item>
+          ))}
           {links.people !== null ? (
             <DropdownMenu.Item asChild>
               <Link
@@ -1316,6 +1397,7 @@ export function AppFrame(props: AppFrameProps) {
   /* A string says why there is no answer, so only the answer itself is read below. */
   const answer = typeof source === 'string' ? null : source
   const Link = props.LinkComponent ?? DefaultAnchor
+  const archwayMenu = { appSlug, onSwitchOrg: props.onSwitchOrg, LinkComponent: Link, mode }
   const assistantId = useId()
   const sublineId = useId()
   const [ownOpen, setOwnOpen] = useState(defaultOpen === 'assistant')
@@ -1426,20 +1508,16 @@ export function AppFrame(props: AppFrameProps) {
     <span aria-hidden="true" />
   ) : null
   const appsPlace = answer ? (
-    <ArchwayMenu
-      frame={props}
-      answer={answer}
-      trigger={
-        <button
-          type="button"
-          className="aui-frame__tab"
-          data-active={appSlug === null ? undefined : 'true'}
-        >
-          <Glyph name="grid" />
-          <span>Apps</span>
-        </button>
-      }
-    />
+    <ArchwayMenu {...archwayMenu} console={answer}>
+      <button
+        type="button"
+        className="aui-frame__tab"
+        data-active={appSlug === null ? undefined : 'true'}
+      >
+        <Glyph name="grid" />
+        <span>Apps</span>
+      </button>
+    </ArchwayMenu>
   ) : source === 'loading' ? (
     <WaitingTab label={LOADING} />
   ) : source === 'unavailable' ? (
@@ -1471,16 +1549,11 @@ export function AppFrame(props: AppFrameProps) {
 
       <div className="aui-frame__column">
         {answer ? (
-          <ArchwayMenu
-            frame={props}
-            answer={answer}
-            defaultOpen={openAtFirst === 'apps'}
-            trigger={
-              <button type="button" className="aui-frame__where">
-                {where}
-              </button>
-            }
-          />
+          <ArchwayMenu {...archwayMenu} console={answer} defaultOpen={openAtFirst === 'apps'}>
+            <button type="button" className="aui-frame__where">
+              {where}
+            </button>
+          </ArchwayMenu>
         ) : (
           <div className="aui-frame__where">{where}</div>
         )}
@@ -1524,19 +1597,15 @@ export function AppFrame(props: AppFrameProps) {
               </Link>
             ) : appSlug === null ? (
               answer ? (
-                <ArchwayMenu
-                  frame={props}
-                  answer={answer}
-                  trigger={
-                    <button type="button" className="aui-frame__home-org">
-                      <StoreIcon kind="organization" name={answer.org.name} size="lg" />
-                      <span className="aui-frame-menu__label" title={answer.org.name}>
-                        {answer.org.name}
-                      </span>
-                      <Glyph name="chevron-down" />
-                    </button>
-                  }
-                />
+                <ArchwayMenu {...archwayMenu} console={answer}>
+                  <button type="button" className="aui-frame__home-org">
+                    <StoreIcon kind="organization" name={answer.org.name} size="lg" />
+                    <span className="aui-frame-menu__label" title={answer.org.name}>
+                      {answer.org.name}
+                    </span>
+                    <Glyph name="chevron-down" />
+                  </button>
+                </ArchwayMenu>
               ) : null
             ) : (
               <span className="aui-frame__lead">

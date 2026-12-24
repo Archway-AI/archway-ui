@@ -14,6 +14,15 @@ const APPS = [
   ['action-ledger', 'Action Ledger', 'run'],
 ]
 
+/* The other apps with an icon, and one this package does not know. */
+const MORE_APPS = [
+  ['crm', 'CRM', 'sell'],
+  ['links', 'Links', 'engage'],
+  ['content', 'Content', 'engage'],
+  ['pixel', 'Pixel', 'data'],
+  ['notes', 'Notes', 'run'],
+]
+
 const STORES = [
   { id: 'goods', name: 'Fieldwork Goods', host: 'archway' },
   { id: 'eu', name: 'Fieldwork EU', host: 'archway' },
@@ -42,7 +51,7 @@ export function sample(options) {
     0,
     options.stores === 'none' ? 0 : options.stores === 'one' ? 1 : 5
   ).map((store) => ({ ...store, name: long(store.name) }))
-  const listed = options.elevenApps ? [...APPS, ['links', 'Links', 'engage']] : APPS
+  const listed = options.allApps ? [...APPS, ...MORE_APPS] : APPS
   const apps = listed.map(([slug, name, group]) => ({
     slug,
     name: slug === 'helpdesk' ? long(name) : name,

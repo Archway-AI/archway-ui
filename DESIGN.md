@@ -5,7 +5,8 @@ app's own `DESIGN.md` holds only what differs in that app.
 
 This file ships in the `@archwayai/ui` package. In an app, read the copy for the version you have:
 `node_modules/@archwayai/ui/DESIGN.md`. The frame and this file come with version 0.12.0. Earlier
-versions have neither. Pages below a menu entry and tabs below the title come with 0.13.0.
+versions have neither. Pages below a menu entry and tabs below the title come with 0.13.0. `ArchwayMenu`
+comes with the version after it.
 
 ## Who owns what
 
@@ -25,7 +26,8 @@ the first npm release of that package. Check npm for it before you start.
 ## Rules for every app
 
 - **One frame.** The Archway button, store menu, app menu, title bar, search, assistant button and
-  account menu come from `AppFrame`. An app does not draw its own copy of any of them.
+  account menu come from `AppFrame`. An app does not draw its own copy of any of them. Console has a bar
+  of its own and puts `ArchwayMenu` on its organization button, so the menu is the same everywhere.
 - **The Archway button changes the organization or the app.** It never picks a store. The store menu
   beside the title does that, on list pages.
 - **A menu or a list, plus one main column.** Side panels open when they are needed.

@@ -6,8 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- `ArchwayMenu`: the menu of the Archway button on its own, for Console, which has a bar instead of `AppFrame`. `places` lists Console's own entries after Stores.
+- Icons and colors for CRM, Links, Content and Pixel, and the icons `chain`, `contact`, `page` and `target` for menu entries.
+
 ### Changed
 
+- The Attention row of the Archway menu has the warning color only while something waits. Otherwise it is calm and says "All clear", or "No counts yet" while no app reports.
 - The main buttons of `DecisionCard` (also with `highRisk`), `DeclineReasonPicker` and the Connect components have the app's color instead of black. An app with the `ink` preset sees no change. `Button` keeps its `ink` variant.
 
 ## [0.13.0] - 2026-12-22

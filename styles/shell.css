@@ -1421,13 +1421,24 @@ button.aui-frame__ask-send {
 
 .aui-frame-panel__attention {
   min-height: 2.25rem;
+  border: 1px solid transparent;
 }
 
 .aui-frame-menu__row.aui-frame-panel__attention {
-  background: var(--ds-warning-soft);
+  background: var(--ds-subtle);
 }
 
 .aui-frame-panel__attention .aui-frame-glyph {
+  color: var(--ds-muted);
+}
+
+/* Only something that waits has the warning color. */
+.aui-frame-menu__row.aui-frame-panel__attention[data-waiting] {
+  border-color: color-mix(in srgb, var(--ds-warning) 25%, transparent);
+  background: var(--ds-warning-soft);
+}
+
+.aui-frame-panel__attention[data-waiting] .aui-frame-glyph {
   color: var(--ds-warning);
 }
 

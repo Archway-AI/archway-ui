@@ -12,7 +12,7 @@ export function readOptions(url) {
     mode: query.get('mode') === 'dark' ? 'dark' : 'light',
     stores: query.get('stores') ?? 'many',
     long: query.get('names') === 'long',
-    elevenApps: query.get('apps') === '11',
+    allApps: query.get('apps') === 'all',
     quiet: query.get('attention') === '0',
     incomplete: query.get('incomplete') === '1',
     /* No app was read. */

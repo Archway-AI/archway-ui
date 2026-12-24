@@ -374,7 +374,7 @@ test('the Archway button names the app with no count, and the panel carries the 
     defaultOpen: 'apps',
     ...answered({ attention: { total: 0, byApp: {}, incomplete: [] } }),
   })
-  assert.equal(name(named(role(quiet, 'menuitem'), /^Attention/)), 'Attention')
+  assert.equal(name(named(role(quiet, 'menuitem'), /^Attention/)), 'Attention All clear')
 })
 
 const WITHOUT_ANSWER = ['loading', 'unavailable', 'none'] as const
@@ -651,7 +651,7 @@ test('the panel says once that nothing was counted', async () => {
   const unread = (items: readonly Node[]) => items.filter((item) => /Not read$/.test(name(item)))
 
   const none = await open({ attention: { total: 0, byApp: {}, incomplete } })
-  assert.equal(name(named(none, /^Attention/)), 'Attention Not counted')
+  assert.equal(name(named(none, /^Attention/)), 'Attention No counts yet')
   assert.equal(unread(none).length, 0)
 
   /* One app read, even in part or with nothing open, keeps the mark beside each of the others. */
@@ -665,8 +665,53 @@ test('the panel says once that nothing was counted', async () => {
   assert.equal(name(named(one, /^Attention/)), 'Attention')
   assert.equal(unread(one).length, APPS.length - 1)
 
-  const bare = await open({ apps: [], attention: { total: 0, byApp: {}, incomplete: [] } })
-  assert.equal(name(named(bare, /^Attention/)), 'Attention')
+  const clear = await open({ attention: { total: 0, byApp: {}, incomplete: [] } })
+  assert.equal(name(named(clear, /^Attention/)), 'Attention All clear')
+})
+
+test('the Attention row has the warning color only while something waits', async () => {
+  const waiting = async (total: number, incomplete: readonly string[]) => {
+    const attention = { total, byApp: total ? { helpdesk: total } : {}, incomplete }
+    const page = await render({ defaultOpen: 'apps', ...answered({ attention }) })
+    return named(role(page, 'menuitem'), /^Attention/).attrs['data-waiting']
+  }
+
+  assert.equal(await waiting(2, []), 'true')
+  assert.equal(await waiting(2, ['flows']), 'true')
+  assert.equal(await waiting(0, []), undefined)
+  assert.equal(await waiting(0, ['flows']), undefined)
+})
+
+test('Console draws the same menu on its own button, with its own entries after Stores', async () => {
+  const { ArchwayMenu } = await import('../dist/frame.js')
+  const inApp = role(await render({ defaultOpen: 'apps', appSlug: null }), 'menuitem').map(name)
+  const page = parse(
+    renderToStaticMarkup(
+      h(
+        ArchwayMenu as unknown as (props: Record<string, unknown>) => null,
+        {
+          console: ANSWER,
+          appSlug: null,
+          defaultOpen: true,
+          places: [
+            { label: 'Turn on an app', href: '/apps', icon: 'grid' },
+            { label: 'Unsafe', href: 'javascript:alert(1)', icon: 'clock' },
+          ],
+        },
+        h('button', { type: 'button' }, 'Fieldwork Group')
+      )
+    )
+  )
+  const items = role(page, 'menuitem')
+
+  assert.deepEqual(
+    items.map(name).filter((item) => !/^(Turn on|Unsafe)/.test(item)),
+    inApp
+  )
+  const after = items.map(name).findIndex((item) => item.startsWith('Stores')) + 1
+  assert.equal(name(items[after]!), 'Turn on an app')
+  assert.equal(named(items, 'Unsafe').attrs.href, '#')
+  assert.equal(named(tags(page, 'button'), 'Fieldwork Group').attrs['aria-haspopup'], 'menu')
 })
 
 test('the panel says which counts may be too low', async () => {
@@ -1021,6 +1066,27 @@ test('AttentionList says how long, how soon, which store and from whom', async (
   assert.doesNotMatch(rows[2]!, /Store/)
 })
 
+test('every app icon has its own color, and its white glyph is readable on it', async () => {
+  const css = await readFile(new URL('../dist/styles.css', import.meta.url), 'utf8')
+  const source = await readFile(new URL('../src/frame.tsx', import.meta.url), 'utf8')
+  const [, list] = /APP_GLYPHS[^{]*\{([^}]*)\}/.exec(source)!
+  const slugs = [...list!.matchAll(/^\s*'?([\w-]+)'?:/gm)].map((match) => match[1]!)
+  const channel = (value: string) => {
+    const part = parseInt(value, 16) / 255
+    return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4
+  }
+
+  assert.equal(slugs.length, 14)
+  const colors = slugs.map((slug) => {
+    const hex = new RegExp(`--ds-app-${slug}: #(\\w{2})(\\w{2})(\\w{2});`).exec(css)
+    assert.ok(hex, `${slug} has no color`)
+    const [r, g, b] = [hex[1]!, hex[2]!, hex[3]!].map(channel) as [number, number, number]
+    assert.ok(1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05) >= 4.5, slug)
+    return hex.slice(1).join('')
+  })
+  assert.equal(new Set(colors).size, slugs.length)
+})
+
 test('AppIcon and StoreIcon are decorative beside a name and labelled on their own', async () => {
   const frame = await import('../dist/frame.js')
 
@@ -1029,7 +1095,7 @@ test('AppIcon and StoreIcon are decorative beside a name and labelled on their o
     renderToStaticMarkup(h(frame.AppIcon, { slug: 'reviews', label: 'Reviews' })),
     /role="img" aria-label="Reviews"/
   )
-  assert.match(renderToStaticMarkup(h(frame.AppIcon, { slug: 'links', label: 'Links' })), />L</)
+  assert.match(renderToStaticMarkup(h(frame.AppIcon, { slug: 'notes', label: 'Notes' })), />N</)
 
   const org = renderToStaticMarkup(
     h(frame.StoreIcon, { kind: 'organization', name: 'Fieldwork Group' })
