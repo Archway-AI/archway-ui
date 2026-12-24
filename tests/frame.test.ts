@@ -407,10 +407,17 @@ test('without an answer, AppFrame draws what the app knows and nothing it does n
 const classed = (page: Node, value: string) =>
   all(page, (node) => (node.attrs.class ?? '').split(' ').includes(value))
 
-/* What each place in the phone tab bar says. null when there is no bar. */
+/*
+ * What each place in the phone tab bar says. null when there is no bar. A menu's announcements,
+ * which are kept beside its button, are no place.
+ */
 function places(page: Node): string[] | null {
   const [bar] = classed(page, 'aui-frame__tabs')
-  return bar ? bar.children.map((child) => (typeof child === 'string' ? child : name(child))) : null
+  return bar
+    ? bar.children
+        .filter((child) => typeof child === 'string' || child.attrs.role !== 'status')
+        .map((child) => (typeof child === 'string' ? child : name(child)))
+    : null
 }
 
 test('each Console state says what it is under the app name', async () => {
@@ -770,6 +777,60 @@ test("choosing the notice's action runs it and keeps the menu open", async () =>
   const onSelect = find(tree)!.props!.onSelect as (event: { preventDefault: () => void }) => void
   onSelect({ preventDefault: () => (kept += 1) })
   assert.deepEqual([run, kept], [1, 1])
+})
+
+test('while the action runs, its row stays, cannot be chosen again and keeps the menu open', async () => {
+  const { ArchwayMenu } = await import('../dist/frame.js')
+  let run = 0
+  let kept = 0
+  const action = { label: 'Try loading apps again', onSelect: () => (run += 1), disabled: true }
+  const notice = { text: 'Loading your apps...', action }
+
+  const row = named(items(await menu({ notice })), action.label)
+  assert.equal(row.attrs['aria-disabled'], 'true')
+  /* A row that Radix disables loses the keyboard's focus to another row. */
+  assert.equal(row.attrs['data-disabled'], undefined)
+
+  type Element = { readonly props?: Record<string, unknown> }
+  const find = (node: unknown): Element | undefined => {
+    if (Array.isArray(node)) return node.map(find).find(Boolean)
+    const props = (node as Element | null)?.props
+    if (!props) return undefined
+    return props.children === action.label ? (node as Element) : find(props.children)
+  }
+  const tree = (ArchwayMenu as unknown as (props: Record<string, unknown>) => unknown)({
+    console: ANSWER,
+    appSlug: null,
+    notice,
+    children: h('button'),
+  })
+  const onSelect = find(tree)!.props!.onSelect as (event: { preventDefault: () => void }) => void
+  onSelect({ preventDefault: () => (kept += 1) })
+  assert.deepEqual([run, kept], [0, 1])
+})
+
+test('the words are announced from outside the menu, which holds nothing but its own', async () => {
+  const announces = (node: Node) =>
+    node.attrs.role === 'status' || node.attrs['aria-live'] !== undefined
+
+  for (const notice of [undefined, { text: 'Loading your apps...' }, APPS_UNREAD]) {
+    const page = await menu({ notice })
+    /* A live region inside role="menu" is a child that a menu may not have. */
+    assert.deepEqual(all(role(page, 'menu')[0]!, announces), [])
+    const [said] = all(page, announces)
+    /* Radix hides the rest of the page from a screen reader, sparing only what has aria-live. */
+    assert.equal(said!.attrs['aria-live'], 'polite')
+    assert.equal(name(said!), notice?.text ?? '')
+  }
+  /* Without a notice the menu has nothing for one. */
+  assert.deepEqual(classed(await menu(), 'aui-frame-panel__notice'), [])
+  assert.deepEqual(
+    classed(await menu({ notice: APPS_UNREAD }), 'aui-frame-panel__notice').map(name),
+    ['Could not load your apps.']
+  )
+  /* Closed, it says nothing, so that opening the menu says it. */
+  const closed = await menu({ notice: APPS_UNREAD, defaultOpen: false })
+  assert.equal(name(all(closed, announces)[0]!), '')
 })
 
 test('with a notice, a count of no stores is left out', async () => {

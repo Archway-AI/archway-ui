@@ -518,8 +518,15 @@ export interface ArchwayMenuPlace {
 /** A line about what the menu does not have, such as apps that are still being read. */
 export interface ArchwayMenuNotice {
   readonly text: string
-  /** Choosing it keeps the menu open. */
-  readonly action?: { readonly label: string; readonly onSelect: () => void }
+  /**
+   * Choosing it keeps the menu open. Pass it on as `disabled` while it runs, so that its row stays,
+   * cannot be chosen again and keeps the keyboard's place.
+   */
+  readonly action?: {
+    readonly label: string
+    readonly onSelect: () => void
+    readonly disabled?: boolean
+  }
 }
 
 export interface ArchwayMenuProps {
@@ -576,6 +583,76 @@ function AttentionRow({
   )
 }
 
+/*
+ * How the panel opens: where it is drawn, what a screen reader is told and where the keyboard is
+ * left.
+ */
+function ArchwayPanel({
+  notice,
+  defaultOpen,
+  onOpenChange,
+  mode,
+  trigger,
+  children,
+}: {
+  readonly notice: string | undefined
+  readonly defaultOpen: boolean | undefined
+  readonly onOpenChange: ((open: boolean) => void) | undefined
+  readonly mode: ArchwayMode | undefined
+  readonly trigger: ReactElement
+  readonly children: ReactNode
+}) {
+  const [open, setOpen] = useState(defaultOpen ?? false)
+  /*
+   * A panel that a person opens is drawn in the body, where nothing around the button can size or
+   * clip it. A portal draws nothing on the server, so one that is open from the first render stays
+   * where the server drew it.
+   */
+  const [inBody, setInBody] = useState(false)
+  const retry = useRef<Element | null>(null)
+  const panel = (
+    <DropdownMenu.Content
+      className="aui-frame-menu aui-frame-panel"
+      align="start"
+      sideOffset={6}
+      collisionPadding={8}
+      {...themeAttrs(mode)}
+      onFocus={(event) => {
+        const onPanel = event.target === event.currentTarget
+        /*
+         * When the row that had the focus is gone, the focus comes back to the panel. It stays
+         * there: moved on to the first row, a second Enter would choose that.
+         */
+        if (onPanel && retry.current && !retry.current.isConnected) event.preventDefault()
+        const onRetry = !onPanel && event.target.matches('.aui-frame-panel__retry')
+        retry.current = onRetry ? event.target : null
+      }}
+    >
+      {children}
+    </DropdownMenu.Content>
+  )
+  return (
+    <DropdownMenu.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (next) setInBody(true)
+        setOpen(next)
+        onOpenChange?.(next)
+      }}
+    >
+      <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
+      {/*
+       * Beside the button, since an open panel hides everything else from a screen reader but what
+       * has `aria-live`. Empty while closed, so that opening says what the panel does not have.
+       */}
+      <span role="status" aria-live="polite" className="aui-frame-sr">
+        {open ? notice : null}
+      </span>
+      {inBody ? <DropdownMenu.Portal>{panel}</DropdownMenu.Portal> : panel}
+    </DropdownMenu.Root>
+  )
+}
+
 /**
  * The menu of the Archway button: which organization and app. It never picks a store. `AppFrame`
  * draws it for an app. Console, which has its own bar, puts it around its own button.
@@ -604,239 +681,231 @@ export function ArchwayMenu({
   const mayManage = links.orgSettings !== null
   const current = (href: string) => (href === currentHref ? 'page' : undefined)
   return (
-    <DropdownMenu.Root defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
-      <DropdownMenu.Trigger asChild>{children}</DropdownMenu.Trigger>
-      <DropdownMenu.Content
-        className="aui-frame-menu aui-frame-panel"
-        align="start"
-        sideOffset={6}
-        collisionPadding={8}
-      >
-        <div className="aui-frame-panel__head">
-          <span aria-hidden="true">Apps</span>
-          <DropdownMenu.Item className="aui-frame-panel__close" aria-label="Close">
-            <Glyph name="close" />
-          </DropdownMenu.Item>
-        </div>
-        <div className="aui-frame-panel__org">
-          <StoreIcon kind="organization" name={org.name} size="lg" />
-          <span className="aui-frame-menu__text">
-            <span className="aui-frame-menu__label aui-frame-panel__name" title={org.name}>
-              {org.name}
-            </span>
-            {org.role ? (
-              <span className="aui-frame-menu__detail aui-frame-panel__role">{org.role}</span>
-            ) : null}
+    <ArchwayPanel
+      notice={notice?.text}
+      defaultOpen={defaultOpen}
+      onOpenChange={onOpenChange}
+      mode={mode}
+      trigger={children}
+    >
+      <div className="aui-frame-panel__head">
+        <span aria-hidden="true">Apps</span>
+        <DropdownMenu.Item className="aui-frame-panel__close" aria-label="Close">
+          <Glyph name="close" />
+        </DropdownMenu.Item>
+      </div>
+      <div className="aui-frame-panel__org">
+        <StoreIcon kind="organization" name={org.name} size="lg" />
+        <span className="aui-frame-menu__text">
+          <span className="aui-frame-menu__label aui-frame-panel__name" title={org.name}>
+            {org.name}
           </span>
-          {onSwitchOrg && otherOrgs.length > 0 ? (
-            <DropdownMenu.Sub>
-              <DropdownMenu.SubTrigger className="aui-frame-panel__switch" disabled={busy}>
-                Switch
-              </DropdownMenu.SubTrigger>
-              <DropdownMenu.Portal>
-                <DropdownMenu.SubContent
-                  className="aui-frame-menu"
-                  collisionPadding={8}
-                  {...themeAttrs(mode)}
-                >
-                  {otherOrgs.map((other) => (
-                    <DropdownMenu.Item
-                      key={other.id}
-                      className="aui-frame-menu__row"
-                      disabled={busy}
-                      /* Typing finds the name, not the initials drawn before it. */
-                      textValue={other.name}
-                      onSelect={() => onSwitchOrg(other.id)}
-                    >
-                      <StoreIcon kind="organization" name={other.name} size="md" />
-                      <span className="aui-frame-menu__text">
-                        <span className="aui-frame-menu__label" title={other.name}>
-                          {other.name}
-                        </span>
-                        {other.role ? (
-                          <span className="aui-frame-menu__detail aui-frame-panel__role">
-                            {other.role}
-                          </span>
-                        ) : null}
-                      </span>
-                    </DropdownMenu.Item>
-                  ))}
-                </DropdownMenu.SubContent>
-              </DropdownMenu.Portal>
-            </DropdownMenu.Sub>
+          {org.role ? (
+            <span className="aui-frame-menu__detail aui-frame-panel__role">{org.role}</span>
           ) : null}
-        </div>
-        {/* With no app and nothing waiting there is nothing to say. */}
-        {apps.length > 0 || attention.total > 0 ? (
-          <DropdownMenu.Item asChild>
-            <Link
-              href={safeShellHref(links.attention)}
-              className="aui-frame-menu__row aui-frame-panel__attention"
-              data-waiting={attention.total > 0 ? 'true' : undefined}
-            >
-              <AttentionRow attention={attention} uncounted={uncounted} />
-            </Link>
-          </DropdownMenu.Item>
-        ) : null}
-        <div className="aui-frame-panel__apps">
-          {APP_GROUPS.map(([group, heading]) => {
-            const members = apps.filter((app) => app.group === group)
-            if (members.length === 0) return null
-            return (
-              <DropdownMenu.Group
-                key={group}
-                className="aui-frame-panel__group"
-                aria-label={heading}
+        </span>
+        {onSwitchOrg && otherOrgs.length > 0 ? (
+          <DropdownMenu.Sub>
+            <DropdownMenu.SubTrigger className="aui-frame-panel__switch" disabled={busy}>
+              Switch
+            </DropdownMenu.SubTrigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.SubContent
+                className="aui-frame-menu"
+                collisionPadding={8}
+                {...themeAttrs(mode)}
               >
-                <DropdownMenu.Label className="aui-frame-panel__label">
-                  {heading}
-                </DropdownMenu.Label>
-                {members.map((app) => {
-                  const waiting = attention.byApp[app.slug]
-                  const unread = attention.incomplete.includes(app.slug)
-                  const row = {
-                    className: 'aui-frame-menu__row aui-frame-panel__app',
-                    'aria-current': app.slug === appSlug ? ('true' as const) : undefined,
-                  }
-                  const face = (
-                    <>
-                      <AppIcon slug={app.slug} />
-                      <span className="aui-frame-menu__label" title={app.name}>
-                        {app.name}
+                {otherOrgs.map((other) => (
+                  <DropdownMenu.Item
+                    key={other.id}
+                    className="aui-frame-menu__row"
+                    disabled={busy}
+                    /* Typing finds the name, not the initials drawn before it. */
+                    textValue={other.name}
+                    onSelect={() => onSwitchOrg(other.id)}
+                  >
+                    <StoreIcon kind="organization" name={other.name} size="md" />
+                    <span className="aui-frame-menu__text">
+                      <span className="aui-frame-menu__label" title={other.name}>
+                        {other.name}
                       </span>
-                      {app.storeIds.length > 0 && app.storeIds.length < stores.length ? (
-                        <span className="aui-frame-panel__stores">
-                          {app.storeIds.length === 1 ? '1 store' : `${app.storeIds.length} stores`}
+                      {other.role ? (
+                        <span className="aui-frame-menu__detail aui-frame-panel__role">
+                          {other.role}
                         </span>
                       ) : null}
-                      {waiting ? (
-                        <span className="aui-frame-count">
-                          {unread ? <AtLeast value={waiting} /> : waiting}
-                          <span className="aui-frame-sr"> need attention</span>
-                        </span>
-                      ) : unread && !uncounted ? (
-                        <span className="aui-frame-panel__unread">Not read</span>
-                      ) : null}
-                    </>
-                  )
-                  /* A disabled link would still be followed, so while busy the row is no link. */
-                  return busy ? (
-                    <DropdownMenu.Item key={app.slug} disabled {...row}>
-                      {face}
-                    </DropdownMenu.Item>
-                  ) : (
-                    <DropdownMenu.Item key={app.slug} asChild>
-                      <Link href={safeShellHref(app.url)} {...row}>
-                        {face}
-                      </Link>
-                    </DropdownMenu.Item>
-                  )
-                })}
-              </DropdownMenu.Group>
-            )
-          })}
-        </div>
-        {/* Always here, so that a screen reader is told when the words change. */}
-        <div role="status" className="aui-frame-panel__notice">
-          {notice?.text}
-        </div>
-        {notice?.action ? (
-          <DropdownMenu.Item
-            className="aui-frame-menu__row aui-frame-panel__retry"
-            onSelect={(event) => {
-              event.preventDefault()
-              notice.action?.onSelect()
-            }}
+                    </span>
+                  </DropdownMenu.Item>
+                ))}
+              </DropdownMenu.SubContent>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Sub>
+        ) : null}
+      </div>
+      {/* With no app and nothing waiting there is nothing to say. */}
+      {apps.length > 0 || attention.total > 0 ? (
+        <DropdownMenu.Item asChild>
+          <Link
+            href={safeShellHref(links.attention)}
+            className="aui-frame-menu__row aui-frame-panel__attention"
+            data-waiting={attention.total > 0 ? 'true' : undefined}
           >
-            {notice.action.label}
-          </DropdownMenu.Item>
-        ) : null}
-        <DropdownMenu.Separator className="aui-frame-menu__sep" />
-        <div className="aui-frame-panel__links">
+            <AttentionRow attention={attention} uncounted={uncounted} />
+          </Link>
+        </DropdownMenu.Item>
+      ) : null}
+      <div className="aui-frame-panel__apps">
+        {APP_GROUPS.map(([group, heading]) => {
+          const members = apps.filter((app) => app.group === group)
+          if (members.length === 0) return null
+          return (
+            <DropdownMenu.Group key={group} className="aui-frame-panel__group" aria-label={heading}>
+              <DropdownMenu.Label className="aui-frame-panel__label">{heading}</DropdownMenu.Label>
+              {members.map((app) => {
+                const waiting = attention.byApp[app.slug]
+                const unread = attention.incomplete.includes(app.slug)
+                const row = {
+                  className: 'aui-frame-menu__row aui-frame-panel__app',
+                  'aria-current': app.slug === appSlug ? ('true' as const) : undefined,
+                }
+                const face = (
+                  <>
+                    <AppIcon slug={app.slug} />
+                    <span className="aui-frame-menu__label" title={app.name}>
+                      {app.name}
+                    </span>
+                    {app.storeIds.length > 0 && app.storeIds.length < stores.length ? (
+                      <span className="aui-frame-panel__stores">
+                        {app.storeIds.length === 1 ? '1 store' : `${app.storeIds.length} stores`}
+                      </span>
+                    ) : null}
+                    {waiting ? (
+                      <span className="aui-frame-count">
+                        {unread ? <AtLeast value={waiting} /> : waiting}
+                        <span className="aui-frame-sr"> need attention</span>
+                      </span>
+                    ) : unread && !uncounted ? (
+                      <span className="aui-frame-panel__unread">Not read</span>
+                    ) : null}
+                  </>
+                )
+                /* A disabled link would still be followed, so while busy the row is no link. */
+                return busy ? (
+                  <DropdownMenu.Item key={app.slug} disabled {...row}>
+                    {face}
+                  </DropdownMenu.Item>
+                ) : (
+                  <DropdownMenu.Item key={app.slug} asChild>
+                    <Link href={safeShellHref(app.url)} {...row}>
+                      {face}
+                    </Link>
+                  </DropdownMenu.Item>
+                )
+              })}
+            </DropdownMenu.Group>
+          )
+        })}
+      </div>
+      {notice ? <div className="aui-frame-panel__notice">{notice.text}</div> : null}
+      {notice?.action ? (
+        <DropdownMenu.Item
+          /* Another action is another row, so one never takes over the other's focus. */
+          key={notice.action.label}
+          className="aui-frame-menu__row aui-frame-panel__retry"
+          aria-disabled={notice.action.disabled || undefined}
+          onSelect={(event) => {
+            event.preventDefault()
+            if (!notice.action?.disabled) notice.action?.onSelect()
+          }}
+        >
+          {notice.action.label}
+        </DropdownMenu.Item>
+      ) : null}
+      <DropdownMenu.Separator className="aui-frame-menu__sep" />
+      <div className="aui-frame-panel__links">
+        <DropdownMenu.Item asChild>
+          <Link
+            href={safeShellHref(links.home)}
+            className="aui-frame-menu__row"
+            aria-current={current(links.home)}
+          >
+            <Glyph name="home" />
+            <span className="aui-frame-menu__label">Home</span>
+          </Link>
+        </DropdownMenu.Item>
+        {stores.length > 0 || mayManage ? (
           <DropdownMenu.Item asChild>
             <Link
-              href={safeShellHref(links.home)}
+              href={safeShellHref(links.stores)}
               className="aui-frame-menu__row"
-              aria-current={current(links.home)}
+              aria-current={current(links.stores)}
             >
-              <Glyph name="home" />
-              <span className="aui-frame-menu__label">Home</span>
+              <Glyph name="store" />
+              <span className="aui-frame-menu__label">Stores</span>
+              {/* With a notice, no store may only mean that none was read. */}
+              {notice && stores.length === 0 ? null : (
+                <span className="aui-frame-panel__total">{stores.length}</span>
+              )}
             </Link>
           </DropdownMenu.Item>
-          {stores.length > 0 || mayManage ? (
-            <DropdownMenu.Item asChild>
-              <Link
-                href={safeShellHref(links.stores)}
-                className="aui-frame-menu__row"
-                aria-current={current(links.stores)}
-              >
-                <Glyph name="store" />
-                <span className="aui-frame-menu__label">Stores</span>
-                {/* With a notice, no store may only mean that none was read. */}
-                {notice && stores.length === 0 ? null : (
-                  <span className="aui-frame-panel__total">{stores.length}</span>
-                )}
-              </Link>
-            </DropdownMenu.Item>
-          ) : null}
-          {places.map((place) => (
-            <DropdownMenu.Item key={place.href} asChild>
-              <Link
-                href={safeShellHref(place.href)}
-                className="aui-frame-menu__row"
-                aria-current={current(place.href)}
-                {...(place.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-              >
-                <Glyph name={place.icon} />
-                <span className="aui-frame-menu__label">{place.label}</span>
-                {place.newTab ? (
-                  <>
-                    <Glyph name="arrow" />
-                    <span className="aui-frame-sr"> (opens in a new tab)</span>
-                  </>
-                ) : null}
-              </Link>
-            </DropdownMenu.Item>
-          ))}
-          {links.people !== null ? (
-            <DropdownMenu.Item asChild>
-              <Link
-                href={safeShellHref(links.people)}
-                className="aui-frame-menu__row aui-frame-panel__people"
-                aria-current={current(links.people)}
-              >
-                <Glyph name="people" />
-                <span className="aui-frame-menu__label">People</span>
-              </Link>
-            </DropdownMenu.Item>
-          ) : null}
-          {links.orgSettings !== null ? (
-            <DropdownMenu.Item asChild>
-              <Link
-                href={safeShellHref(links.orgSettings)}
-                className="aui-frame-menu__row"
-                aria-current={current(links.orgSettings)}
-              >
-                <Glyph name="building" />
-                <span className="aui-frame-menu__label" title={`${org.name} settings`}>
-                  {org.name} settings
-                </span>
-              </Link>
-            </DropdownMenu.Item>
-          ) : null}
+        ) : null}
+        {places.map((place) => (
+          <DropdownMenu.Item key={place.href} asChild>
+            <Link
+              href={safeShellHref(place.href)}
+              className="aui-frame-menu__row"
+              aria-current={current(place.href)}
+              {...(place.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+            >
+              <Glyph name={place.icon} />
+              <span className="aui-frame-menu__label">{place.label}</span>
+              {place.newTab ? (
+                <>
+                  <Glyph name="arrow" />
+                  <span className="aui-frame-sr"> (opens in a new tab)</span>
+                </>
+              ) : null}
+            </Link>
+          </DropdownMenu.Item>
+        ))}
+        {links.people !== null ? (
           <DropdownMenu.Item asChild>
             <Link
-              href={safeShellHref(links.mySettings)}
-              className="aui-frame-menu__row"
-              aria-current={current(links.mySettings)}
+              href={safeShellHref(links.people)}
+              className="aui-frame-menu__row aui-frame-panel__people"
+              aria-current={current(links.people)}
             >
               <Glyph name="people" />
-              <span className="aui-frame-menu__label">My settings</span>
+              <span className="aui-frame-menu__label">People</span>
             </Link>
           </DropdownMenu.Item>
-        </div>
-      </DropdownMenu.Content>
-    </DropdownMenu.Root>
+        ) : null}
+        {links.orgSettings !== null ? (
+          <DropdownMenu.Item asChild>
+            <Link
+              href={safeShellHref(links.orgSettings)}
+              className="aui-frame-menu__row"
+              aria-current={current(links.orgSettings)}
+            >
+              <Glyph name="building" />
+              <span className="aui-frame-menu__label" title={`${org.name} settings`}>
+                {org.name} settings
+              </span>
+            </Link>
+          </DropdownMenu.Item>
+        ) : null}
+        <DropdownMenu.Item asChild>
+          <Link
+            href={safeShellHref(links.mySettings)}
+            className="aui-frame-menu__row"
+            aria-current={current(links.mySettings)}
+          >
+            <Glyph name="people" />
+            <span className="aui-frame-menu__label">My settings</span>
+          </Link>
+        </DropdownMenu.Item>
+      </div>
+    </ArchwayPanel>
   )
 }
 

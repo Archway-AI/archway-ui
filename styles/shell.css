@@ -1470,7 +1470,8 @@ button.aui-frame__ask-send {
 
 /* The panel's own rows only. The store menu draws its disabled stores its own way. */
 .aui-frame-panel__app[data-disabled],
-.aui-frame-panel__switch[data-disabled] {
+.aui-frame-panel__switch[data-disabled],
+.aui-frame-panel__retry[aria-disabled='true'] {
   cursor: default;
   opacity: 0.5;
 }
@@ -1888,7 +1889,9 @@ button.aui-frame__ask-send {
     min-width: 0 !important;
   }
 
-  .aui-frame[data-page='detail'] [data-radix-popper-content-wrapper]:has(> .aui-frame-panel) {
+  /* A page without the tab bar gives the panel the whole window, wherever the panel is drawn. */
+  body:has(.aui-frame[data-page='detail'])
+    [data-radix-popper-content-wrapper]:has(> .aui-frame-panel) {
     bottom: 0 !important;
   }
 

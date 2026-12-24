@@ -3,8 +3,9 @@
 /*
  * What a server render cannot show, checked in the browser you open this in: an answer that arrives
  * late, or cannot be read, remounts nothing, moves nothing and opens nothing. Each case loads an
- * example page in a frame of the given size and then lets the answer arrive. The last cases look at
- * an entry's own pages and at tabs with long names, in large text too.
+ * example page in a frame of the given size and then lets the answer arrive. Then come an entry's
+ * own pages and tabs with long names, in large text too, and last the menu on its own button: what
+ * it says, what it fills and where it leaves the keyboard.
  */
 
 const PAGES = [
@@ -191,6 +192,115 @@ async function longTabs(size, text) {
   expect(label, 'the current tab shows its start', left(current) >= left(row), `${left(current)}`)
 }
 
+const shown = (element) => element.getClientRects().length > 0
+const hidden = (element) => element.closest('[aria-hidden="true"]') !== null
+
+/* The menu on its own button, opened with the keyboard. */
+async function ownMenu(query = '', size = WIDE) {
+  const page = await load(`/menu${query}`, size, 100)
+  const button = page.querySelector('header button')
+  button.focus()
+  press(button, 'Enter')
+  const menu = await until(() => page.querySelector('[role="menu"]'), 'the menu')
+  await until(() => menu.contains(page.activeElement), 'the keyboard in the menu')
+  const said = () => page.querySelector('[role="status"]').textContent
+  const told = () => page.getElementById('ex-menu').textContent
+  return { page, menu, said, told }
+}
+
+async function announces(size) {
+  const label = `menu ${size[0]}`
+  const { page, menu, said, told } = await ownMenu('', size)
+  await until(() => hidden(page.getElementById('ex-menu')), 'the rest of the page be hidden')
+  const status = page.querySelector('[role="status"]')
+  expect(label, 'the words are announced', !hidden(status), 'under aria-hidden')
+  expect(label, 'the announced words', said() === 'Could not load your apps.', said())
+  expect(
+    label,
+    'the menu holds no live region',
+    !menu.querySelector('[role="status"], [aria-live]')
+  )
+  expect(label, 'the app is told it opened', told().includes('is open'), told())
+  const { height } = menu.getBoundingClientRect()
+  if (size === PHONE)
+    expect(label, 'the menu fills the window', height > size[1] * 0.75, `${height} px`)
+  press(menu, 'Escape')
+  await until(() => !page.querySelector('[role="menu"]'), 'the menu close')
+  expect(label, 'the app is told it closed', told().includes('is closed'), told())
+}
+
+async function itsOwnMode() {
+  const { menu } = await ownMenu('?theme=dark')
+  const fill = menu.ownerDocument.defaultView.getComputedStyle(menu).backgroundColor
+  const light = fill
+    .match(/[\d.]+/g)
+    .slice(0, 3)
+    .map(Number)
+  expect('menu in its own mode', 'the menu is dark on a light page', Math.max(...light) < 128, fill)
+}
+
+async function triesAgain(then) {
+  const label = `menu, trying again ends ${then}`
+  const { page, menu, said, told } = await ownMenu(`?then=${then}`)
+  const row = () => menu.querySelector('.aui-frame-panel__retry')
+  const first = row()
+  first.focus()
+  press(first, 'Enter')
+  await until(() => said() === 'Loading your apps...', 'the read')
+  expect(label, 'the row stays', row() === first)
+  expect(label, 'the row keeps the keyboard', page.activeElement === first)
+  expect(label, 'the row cannot be chosen', first.getAttribute('aria-disabled') === 'true')
+  press(first, 'Enter')
+  await pause()
+  expect(label, 'one read at a time', told().includes('Tried 1 times'), told())
+  await answer()
+
+  if (then === 'failed') {
+    expect(label, 'a second failure is announced', said() === 'Could not load your apps.', said())
+    expect(label, 'the row can be chosen again', !first.hasAttribute('aria-disabled'))
+    expect(label, 'the row still has the keyboard', page.activeElement === first)
+    return
+  }
+  await until(() => !row(), 'the row go')
+  await pause(100)
+  const at = () => page.activeElement.textContent.slice(0, 40)
+  expect(label, 'the keyboard is on the menu itself', page.activeElement === menu, at())
+  press(page.activeElement, 'Enter')
+  await pause(100)
+  const menus = page.querySelectorAll('[role="menu"]').length
+  expect(label, 'Enter chooses nothing', menus === 1 && page.activeElement === menu, at())
+  press(menu, 'ArrowDown')
+  await until(() => page.activeElement !== menu, 'the arrow move the keyboard')
+  const top = [...menu.querySelectorAll('[role="menuitem"]')].find(shown)
+  expect(label, 'the arrow reaches the first row', page.activeElement === top, at())
+}
+
+async function organizations() {
+  const label = 'menu, other organizations'
+  const { page, menu } = await ownMenu()
+  const trigger = menu.querySelector('.aui-frame-panel__switch')
+  trigger.focus()
+  press(trigger, 'ArrowRight')
+  const inner = await until(() => page.querySelectorAll('[role="menu"]')[1], 'the organizations')
+  await until(() => inner.contains(page.activeElement), 'the keyboard among them')
+  for (const key of 'lim') press(page.activeElement, key)
+  await pause(200)
+  const found = page.activeElement.textContent
+  expect(label, 'typing a name finds it', found.includes('Lima Goods'), found)
+
+  const view = frame.contentWindow
+  view.dispatchEvent(new view.Event('ex:busy'))
+  await pause(150)
+  const rows = [...inner.querySelectorAll('[role="menuitem"]')]
+  const free = rows.filter((row) => row.getAttribute('aria-disabled') !== 'true')
+  expect(
+    label,
+    'none can be chosen during a change',
+    !free.length,
+    `${free.length} of ${rows.length}`
+  )
+}
+
 async function run() {
   const all = []
   for (const path of PAGES)
@@ -208,6 +318,9 @@ async function run() {
     for (const size of [PHONE, [320, 640]]) all.push(() => entryPages(size, text))
     for (const size of SIZES) all.push(() => longTabs(size, text))
   }
+  for (const size of [WIDE, PHONE]) all.push(() => announces(size))
+  for (const then of ['failed', 'ready']) all.push(() => triesAgain(then))
+  all.push(itsOwnMode, organizations)
 
   for (const check of all) {
     try {

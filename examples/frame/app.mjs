@@ -1,6 +1,6 @@
 /* global window */
 import { createElement as h, useEffect, useRef, useState } from 'react'
-import { AppFrame, AttentionList, StoreIcon } from '../../dist/frame.js'
+import { AppFrame, ArchwayMenu, AttentionList, StoreIcon } from '../../dist/frame.js'
 import { ATTENTION, LONG, NOW, sample, TICKETS } from './data.mjs'
 
 export function readOptions(url) {
@@ -29,6 +29,9 @@ export function readOptions(url) {
     unlisted: query.get('unlisted') === '1',
     /* Without approvals and an assistant, so the app has no tabs of its own. */
     bare: query.get('bare') === '1',
+    /* On /menu: how trying again ends, and a mode for the menu alone. */
+    then: query.get('then') === 'ready' ? 'ready' : 'failed',
+    theme: query.get('theme') === 'dark' ? 'dark' : undefined,
     keep: kept.size ? `?${kept}` : '',
   }
 }
@@ -388,10 +391,9 @@ const PAGES = {
   }),
 }
 
-export function Example({ options }) {
-  const to = (path) => `${path}${options.keep}`
-  const data = sample(options)
-  const state = useConsole(options, {
+/* What Console would answer for the sample data. */
+function consoleAnswer(data, to) {
+  return {
     org: data.org,
     otherOrgs: data.otherOrgs,
     apps: data.apps,
@@ -405,7 +407,82 @@ export function Example({ options }) {
       orgSettings: '#organization',
       mySettings: '#me',
     },
-  })
+  }
+}
+
+/*
+ * The menu on a button of its own, as Console draws it, in a box that holds whatever is fixed inside
+ * it. The apps could not be read. Trying again reads until the page is sent 'ex:answer'. An
+ * 'ex:busy' event starts a change, during which nothing can be switched.
+ */
+function OwnButton({ options }) {
+  const data = sample(options)
+  const [read, setRead] = useState('failed')
+  const [tries, setTries] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    const answer = () => setRead((now) => (now === 'reading' ? options.then : now))
+    const change = () => setBusy(true)
+    window.addEventListener('ex:answer', answer)
+    window.addEventListener('ex:busy', change)
+    return () => {
+      window.removeEventListener('ex:answer', answer)
+      window.removeEventListener('ex:busy', change)
+    }
+  }, [])
+  const again = {
+    label: 'Try loading apps again',
+    disabled: read === 'reading',
+    onSelect: () => {
+      setTries((count) => count + 1)
+      setRead('reading')
+    },
+  }
+  const notice = {
+    failed: { text: 'Could not load your apps.', action: again },
+    reading: { text: 'Loading your apps...', action: again },
+  }[read]
+  return h(
+    'div',
+    null,
+    h(
+      'header',
+      { className: 'ex-own' },
+      h(
+        ArchwayMenu,
+        {
+          console: {
+            ...consoleAnswer(data, (path) => path),
+            /* Two names that begin alike, so typing has to read past the first letters. */
+            otherOrgs: [...data.otherOrgs, { id: 'org_lima', name: 'Lima Goods', role: 'member' }],
+          },
+          appSlug: null,
+          onSwitchOrg: () => {},
+          notice,
+          busy,
+          mode: options.theme,
+          onOpenChange: setOpen,
+        },
+        h('button', { type: 'button' }, data.org.name)
+      )
+    ),
+    h(
+      'main',
+      null,
+      h('p', { id: 'ex-menu' }, `The menu is ${open ? 'open' : 'closed'}. Tried ${tries} times.`)
+    )
+  )
+}
+
+export function Example({ options }) {
+  return h(options.path === '/menu' ? OwnButton : Frame, { options })
+}
+
+function Frame({ options }) {
+  const to = (path) => `${path}${options.keep}`
+  const data = sample(options)
+  const state = useConsole(options, consoleAnswer(data, to))
   const search = useSearch()
   const answered = typeof state === 'object' && state !== null
   const page = (PAGES[options.path] ?? PAGES['/inbox'])({ to, data, options, answered })

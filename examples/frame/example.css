@@ -98,3 +98,9 @@ body {
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+
+.ex-own {
+  padding: 0.5rem 1rem;
+  /* Holds what is fixed inside it, as a container query does in an older browser. */
+  contain: layout;
+}
