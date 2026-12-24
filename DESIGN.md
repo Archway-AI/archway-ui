@@ -28,6 +28,10 @@ the first npm release of that package. Check npm for it before you start.
 - **One frame.** The Archway button, store menu, app menu, title bar, search, assistant button and
   account menu come from `AppFrame`. An app does not draw its own copy of any of them. Console has a bar
   of its own and puts `ArchwayMenu` on its organization button, so the menu is the same everywhere.
+- **Keep one menu through every state.** Do not draw another while something loads, fails or changes.
+  Pass `ArchwayMenu` a `notice` for what it does not have, with an action when trying again can help,
+  and `busy` while a change is under way. `currentHref` names the page being shown, and a place with
+  `newTab` opens in a new tab.
 - **The Archway button changes the organization or the app.** It never picks a store. The store menu
   beside the title does that, on list pages.
 - **A menu or a list, plus one main column.** Side panels open when they are needed.

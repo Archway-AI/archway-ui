@@ -1458,6 +1458,23 @@ button.aui-frame__ask-send {
   color: var(--ds-muted);
 }
 
+.aui-frame-panel__notice:not(:empty) {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--ds-muted);
+}
+
+.aui-frame-panel__retry {
+  color: var(--ds-accent);
+}
+
+/* The panel's own rows only. The store menu draws its disabled stores its own way. */
+.aui-frame-panel__app[data-disabled],
+.aui-frame-panel__switch[data-disabled] {
+  cursor: default;
+  opacity: 0.5;
+}
+
 @media not all and (min-width: 48rem) {
   /* The column is gone. An open panel stays, so a resize never hides an open menu. */
   .aui-frame__column {

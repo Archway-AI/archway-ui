@@ -9,6 +9,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - `ArchwayMenu`: the menu of the Archway button on its own, for Console, which has a bar instead of `AppFrame`. `places` lists Console's own entries after Stores.
+- `ArchwayMenu` states. `notice` is a line under the apps, or in their place, with an optional action that keeps the menu open. It is announced when it changes. `busy` stops the apps and Switch from being chosen. `currentHref` marks the page being shown, and a place with `newTab` opens in a new tab.
+- `ArchwayMenu` leaves out the Attention row when it lists no app and nothing waits, the line for an empty role, and a store count of zero while there is a notice.
 - Icons and colors for CRM, Links, Content and Pixel, and the icons `chain`, `contact`, `page` and `target` for menu entries.
 
 ### Changed
