@@ -644,6 +644,8 @@ export function ArchwayMenu({
                       key={other.id}
                       className="aui-frame-menu__row"
                       disabled={busy}
+                      /* Typing finds the name, not the initials drawn before it. */
+                      textValue={other.name}
                       onSelect={() => onSwitchOrg(other.id)}
                     >
                       <StoreIcon kind="organization" name={other.name} size="md" />
