@@ -11,7 +11,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Headings in the Connect components, `ExecutiveAwarenessList` and `ReceiptAuditSection`, and the `EmptyState` eyebrow, are no longer drawn in capitals. The eyebrow is no longer monospace. Connect category labels and the default `ReceiptAuditSection` title are in sentence case.
 - `eyebrow` of `DecisionCard` is optional. Without it, no label is drawn above the headline.
 - `ReceiptAuditSection` uses monospace only for IDs and digests. The revision uses tabular figures.
-- Rendered text no longer joins facts with a middle dot. It uses a comma, words or separate elements. The Connect sign-in methods have plain names. Tests in an app that look for the old text need the new text.
+- Rendered text no longer joins facts with a middle dot. It uses a comma, words or separate elements.
+- The Connect sign-in methods have plain names:
+  - "OAuth 2.1 · CIMD" is now "OAuth 2.1, client ID metadata".
+  - "OAuth 2.1 · DCR" is now "OAuth 2.1, dynamic registration".
+  - "OAuth 2.1 · Static client" is now "OAuth 2.1, static client".
+  - "API key · Vaulted Bearer" is now "API key".
+- The Connect category labels also change in `CONNECT_DOMAIN_CATEGORIES`, in `getConnectDomainCategoryMeta` and in the section `aria-label`s.
+- Titles that an app passes in now appear exactly as written.
+- Tests in an app that look for the old text need the new text.
 - `DomainBatchGrid` and `DeclineReasonPicker` no longer have a shadow.
 
 ## [0.14.0] - 2026-12-24

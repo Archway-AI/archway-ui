@@ -217,7 +217,7 @@ const AUTH_MODE_LABELS: ReadonlyMap<string, string> = new Map([
   ['oauth21_cimd', 'OAuth 2.1, client ID metadata'],
   ['oauth21_dcr', 'OAuth 2.1, dynamic registration'],
   ['oauth21_static', 'OAuth 2.1, static client'],
-  ['api_key_bearer', 'API key, stored in vault'],
+  ['api_key_bearer', 'API key'],
   ['service_hmac', 'Service HMAC'],
 ])
 

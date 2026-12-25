@@ -2881,7 +2881,7 @@ test('@archwayai/ui Wave 2.5B auth modes, custom endpoints, static OAuth setup h
       onRevokeGrant: () => {},
     })
   )
-  assert.match(buPanelHtml, /API key, stored in vault/)
+  assert.match(buPanelHtml, />API key</)
   assert.match(buPanelHtml, /Rotate key/)
 
   // Verify SettingsPanel SSR for unconfigured static OAuth setup hint, custom endpoint placeholder, and legacy host without onConnectApiKey.
@@ -2963,7 +2963,7 @@ test('@archwayai/ui Wave 2.5B auth modes, custom endpoints, static OAuth setup h
     })
   )
   assert.match(listHtml, /Vaulted API key/)
-  assert.match(listHtml, /API key, stored in vault/)
+  assert.match(listHtml, />API key</)
 
   // Wave 2.5C native adapter brand icons and domain taxonomy
   for (const [slug, expectedCategory, expectedTitle] of [
@@ -3331,7 +3331,7 @@ test('@archwayai/ui Wave 2.5D/2.5E/2.5E-2 brand icons, domain categories, keywor
   assert.match(gridHtml, /Analytics &amp; data/)
   assert.match(gridHtml, /Support &amp; CX/)
   assert.match(gridHtml, /Design &amp; content/)
-  assert.doesNotMatch(gridHtml, /Other Connectors/)
+  assert.doesNotMatch(gridHtml, /Other connectors/)
 })
 
 test('@archwayai/ui Connect polish upgrades 5 CC0 SVG brand marks and guides Bot access when tools are unsaved', async () => {
