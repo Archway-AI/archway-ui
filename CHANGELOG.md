@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Headings in the Connect components, `ExecutiveAwarenessList` and `ReceiptAuditSection`, and the `EmptyState` eyebrow, are no longer drawn in capitals. The eyebrow is no longer monospace. Connect category labels and the default `ReceiptAuditSection` title are in sentence case.
+- `eyebrow` of `DecisionCard` is optional. Without it, no label is drawn above the headline.
+- `ReceiptAuditSection` uses monospace only for IDs and digests. The revision uses tabular figures.
+- Rendered text no longer joins facts with a middle dot. It uses a comma, words or separate elements. The Connect sign-in methods have plain names. Tests in an app that look for the old text need the new text.
+- `DomainBatchGrid`, `DeclineReasonPicker`, the active tab and the active segment no longer have a shadow.
+
 ## [0.14.0] - 2026-12-24
 
 ### Added

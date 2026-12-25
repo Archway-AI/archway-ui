@@ -199,7 +199,7 @@ export function ConnectProfilesList({
                   className={cn(
                     'aui-num inline-flex h-7 items-center gap-1.5 rounded-[5px] px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-foreground',
                     active
-                      ? 'bg-ds-card text-ds-foreground shadow-xs'
+                      ? 'bg-ds-card text-ds-foreground'
                       : 'text-ds-muted hover:text-ds-foreground'
                   )}
                 >
@@ -352,8 +352,7 @@ export function ConnectProfilesList({
                         >
                           <span className="truncate font-medium">{b.serverSlug}</span>
                           <span className="text-ds-dim">/</span>
-                          <span className="truncate text-ds-muted">{b.accountLabel}</span>
-                          <span className="text-ds-dim">·</span>
+                          <span className="truncate text-ds-muted">{b.accountLabel},</span>{' '}
                           <span className="aui-num text-[0.6875rem] text-ds-muted">
                             {b.accessMode === 'read_only_all'
                               ? 'Read-only'
@@ -387,16 +386,13 @@ export function ConnectProfilesList({
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-ds-line pt-2.5 text-[0.6875rem] text-ds-dim">
                   <span className="aui-num">
                     {assignCounts.bots} {assignCounts.bots === 1 ? 'bot' : 'bots'}
-                  </span>
-                  <span aria-hidden="true">·</span>
+                  </span>{' '}
                   <span className="aui-num">
                     {assignCounts.users} {assignCounts.users === 1 ? 'user' : 'users'}
-                  </span>
-                  <span aria-hidden="true">·</span>
+                  </span>{' '}
                   <span className="aui-num">
                     {assignCounts.roles} {assignCounts.roles === 1 ? 'role' : 'roles'}
-                  </span>
-                  <span aria-hidden="true">·</span>
+                  </span>{' '}
                   <span className="aui-num">rev {profile.revision}</span>
                 </div>
               </article>
@@ -697,7 +693,7 @@ function ConnectProfileContent({
   const headerTitle = isCreate ? 'New connector profile' : profile.displayName
   const headerSubtitle = isCreate
     ? 'Bundle connector accounts and tool permissions to assign to bots, org users, or roles.'
-    : `Reusable permission bundle (${profile.slug}) · rev ${profile.revision}`
+    : `Reusable permission bundle (${profile.slug}), rev ${profile.revision}`
 
   const header = (
     <div className="flex items-start gap-3">
@@ -800,7 +796,7 @@ function ConnectProfileContent({
 
         <section className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-xs font-semibold tracking-wide text-ds-foreground uppercase">
+            <h3 className="text-xs font-semibold text-ds-foreground">
               Bound accounts ({bindings.length})
             </h3>
             {unboundConnections.length > 0 ? (
@@ -821,7 +817,7 @@ function ConnectProfileContent({
                       key={entry.connection.connectionId}
                       value={entry.connection.connectionId}
                     >
-                      {entry.server.displayName} · {formatConnectAccountLabel(entry.connection)}
+                      {entry.server.displayName}, {formatConnectAccountLabel(entry.connection)}
                     </option>
                   ))}
                 </select>
@@ -1045,7 +1041,7 @@ function ConnectProfileContent({
                               >
                                 <span>{tool}</span>
                                 <span className="font-sans text-[0.625rem] text-ds-warning">
-                                  (removed from server · click to drop)
+                                  (removed from server, click to drop)
                                 </span>
                               </button>
                             ))}
@@ -1177,9 +1173,7 @@ function ConnectProfileContent({
         <>
           <section className="flex flex-col gap-2.5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-semibold tracking-wide text-ds-foreground uppercase">
-                Assignments
-              </h3>
+              <h3 className="text-xs font-semibold text-ds-foreground">Assignments</h3>
               <span className="aui-num text-xs text-ds-muted">{activeNonExpiredCount}</span>
             </div>
 
@@ -1268,9 +1262,7 @@ function ConnectProfileContent({
                 onSubmit={(e) => void handleAssign(e)}
                 className="flex flex-col gap-3 rounded-ds-sm border border-ds-line bg-ds-subtle p-4"
               >
-                <h3 className="text-xs font-semibold tracking-wide text-ds-foreground uppercase">
-                  Assign principal
-                </h3>
+                <h3 className="text-xs font-semibold text-ds-foreground">Assign principal</h3>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div className="flex flex-col gap-1">

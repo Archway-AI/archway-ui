@@ -250,12 +250,12 @@ test('@archwayai/ui ConnectConnectorList and ConnectPresetPicker render custody 
   assert.match(listHtml, /3 connectors/)
   assert.match(listHtml, /Re-auth required/)
   assert.match(listHtml, /aria-label="Reconnect Notion MCP"/)
-  assert.match(listHtml, /2 read tools · 1 governed write/)
+  assert.match(listHtml, /2 read tools, 1 governed write/)
   assert.match(listHtml, /2 active bot grants/)
   assert.match(listHtml, /Account: ops@archwayai\.com/)
   assert.match(listHtml, /Internal Rust rmcp/)
   assert.match(listHtml, /aria-label="Connect Commerce Replay Service"/)
-  assert.match(listHtml, /1 read tool · Read-only/)
+  assert.match(listHtml, /1 read tool, read-only/)
   assert.match(listHtml, /Revoked/)
   // Revoked servers must NOT render Disconnect/Connect/Revoke actions even if stale connectionStatus is 'verified'.
   assert.doesNotMatch(listHtml, /Disconnect Legacy Stripe/)
@@ -324,7 +324,7 @@ test('@archwayai/ui ConnectConnectorList and ConnectPresetPicker render custody 
   assert.match(pickerHtml, /Read-only/)
   assert.match(pickerHtml, /aria-label="Register preset Figma MCP"/)
   assert.match(pickerHtml, /aria-label="Configure service Archway Rust rmcp Service"/)
-  assert.match(pickerHtml, /20s timeout · 512 KiB cap/)
+  assert.match(pickerHtml, /20s timeout, 512 KiB cap/)
 })
 
 test('@archwayai/ui ConnectBotKeyCard masks newly issued secrets in SSR and honors isActive=false', async () => {
@@ -1207,8 +1207,8 @@ test('@archwayai/ui ConnectCatalogCard, ConnectCatalogGrid, ConnectConnectorIcon
   )
   assert.match(groupedGridHtml, /data-slot="connect-category-pills"/)
   assert.match(groupedGridHtml, /data-section-id="connected"/)
-  assert.match(groupedGridHtml, /Design &amp; Content/)
-  assert.match(groupedGridHtml, /Internal Services/)
+  assert.match(groupedGridHtml, /Design &amp; content/)
+  assert.match(groupedGridHtml, /Internal services/)
 
   const legacyGroupedGridHtml = renderToStaticMarkup(
     h(connect.ConnectCatalogGrid, {
@@ -1470,7 +1470,7 @@ test('@archwayai/ui ConnectManagePanel renders Permissions, Bot access, and Sett
   assert.match(permissionsHtml, /Requires Action Ledger/)
   assert.match(permissionsHtml, /aria-label="Add custom read tool"/)
   assert.match(permissionsHtml, /aria-label="Add custom write tool"/)
-  assert.match(permissionsHtml, /OAuth 2\.1 · CIMD/)
+  assert.match(permissionsHtml, /OAuth 2\.1, client ID metadata/)
   assert.match(permissionsHtml, /Save permissions/)
 
   const botAccessHtml = renderToStaticMarkup(
@@ -1486,7 +1486,7 @@ test('@archwayai/ui ConnectManagePanel renders Permissions, Bot access, and Sett
   assert.match(botAccessHtml, />Active</)
   assert.match(botAccessHtml, />Superseded</)
   assert.match(botAccessHtml, />Expired</)
-  assert.match(botAccessHtml, /Expired Jan 1, 2026/)
+  assert.match(botAccessHtml, /expired Jan 1, 2026/)
   assert.match(botAccessHtml, /aria-label="Revoke grant for ops-bot on ops@example\.com"/)
   assert.match(botAccessHtml, /aria-label="Revoke grant for stale-bot on ops@example\.com"/)
   assert.match(botAccessHtml, /aria-label="Revoke grant for expired-bot on ops@example\.com"/)
@@ -1889,7 +1889,7 @@ test('@archwayai/ui Wave 2 multi-account helpers, card counts, and Settings conn
       onOpenDrawer: () => {},
     })
   )
-  assert.match(cardHtml, /Connected · 2 accounts/)
+  assert.match(cardHtml, /Connected, 2 accounts/)
   assert.match(cardHtml, /1 needs reconnect/)
   assert.match(cardHtml, /Magic Story Prod, Archway Sandbox/)
 
@@ -1943,8 +1943,8 @@ test('@archwayai/ui Wave 2 multi-account helpers, card counts, and Settings conn
       onRevokeGrant: () => {},
     })
   )
-  assert.match(botAccessHtml, /Magic Story Prod \(magic-story-prod · rev 3\)/)
-  assert.match(botAccessHtml, /Archway Sandbox \(archway-sandbox · rev 1\)/)
+  assert.match(botAccessHtml, /Magic Story Prod \(magic-story-prod, rev 3\)/)
+  assert.match(botAccessHtml, /Archway Sandbox \(archway-sandbox, rev 1\)/)
 
   // Permissions tab shows multi-account selector for live tool sync when onDiscoverTools is supplied
   // and surfaces secondary reconnect warning in the header.
@@ -2034,7 +2034,7 @@ test('@archwayai/ui Wave 2 multi-account helpers, card counts, and Settings conn
   const largeCardHtml = renderToStaticMarkup(
     h(connect.ConnectCatalogCard, { item: largeMultiCatalog[0]! })
   )
-  assert.match(largeCardHtml, /Connected · 3 accounts/)
+  assert.match(largeCardHtml, /Connected, 3 accounts/)
   assert.match(largeCardHtml, /2 need reconnect/)
   assert.match(largeCardHtml, /\+1/)
 })
@@ -2475,10 +2475,10 @@ test('@archwayai/ui Wave 2 connector domain categories, category pills, and mult
   )
   assert.match(gridHtml, /data-slot="connect-category-pills"/)
   assert.match(gridHtml, /All categories/)
-  assert.match(gridHtml, /Commerce &amp; Payments/)
+  assert.match(gridHtml, /Commerce &amp; payments/)
   assert.match(gridHtml, /Marketing &amp; CRM/)
-  assert.match(gridHtml, /Engineering &amp; Cloud/)
-  assert.match(gridHtml, /Internal Services/)
+  assert.match(gridHtml, /Engineering &amp; cloud/)
+  assert.match(gridHtml, /Internal services/)
   assert.match(gridHtml, /data-section-id="connected"/)
   assert.match(gridHtml, /data-section-id="marketing_crm"/)
   assert.match(gridHtml, /data-section-id="engineering_cloud"/)
@@ -2881,7 +2881,7 @@ test('@archwayai/ui Wave 2.5B auth modes, custom endpoints, static OAuth setup h
       onRevokeGrant: () => {},
     })
   )
-  assert.match(buPanelHtml, /API key · Vaulted Bearer/)
+  assert.match(buPanelHtml, /API key, stored in vault/)
   assert.match(buPanelHtml, /Rotate key/)
 
   // Verify SettingsPanel SSR for unconfigured static OAuth setup hint, custom endpoint placeholder, and legacy host without onConnectApiKey.
@@ -2963,7 +2963,7 @@ test('@archwayai/ui Wave 2.5B auth modes, custom endpoints, static OAuth setup h
     })
   )
   assert.match(listHtml, /Vaulted API key/)
-  assert.match(listHtml, /API key · Vaulted Bearer/)
+  assert.match(listHtml, /API key, stored in vault/)
 
   // Wave 2.5C native adapter brand icons and domain taxonomy
   for (const [slug, expectedCategory, expectedTitle] of [
@@ -3326,11 +3326,11 @@ test('@archwayai/ui Wave 2.5D/2.5E/2.5E-2 brand icons, domain categories, keywor
   assert.match(gridHtml, /#5E8E3E/)
   assert.match(gridHtml, /aria-label="Configure Shopify Admin \(OAuth\)"/)
   assert.match(gridHtml, />Configure</)
-  assert.match(gridHtml, /Commerce &amp; Payments/)
+  assert.match(gridHtml, /Commerce &amp; payments/)
   assert.match(gridHtml, /Marketing &amp; CRM/)
-  assert.match(gridHtml, /Analytics &amp; Data/)
+  assert.match(gridHtml, /Analytics &amp; data/)
   assert.match(gridHtml, /Support &amp; CX/)
-  assert.match(gridHtml, /Design &amp; Content/)
+  assert.match(gridHtml, /Design &amp; content/)
   assert.doesNotMatch(gridHtml, /Other Connectors/)
 })
 

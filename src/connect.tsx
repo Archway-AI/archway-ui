@@ -70,10 +70,10 @@ const TRUST_LABEL: Record<ConnectTrustClass, string> = {
 }
 
 const AUTH_MODE_LABEL: Record<ConnectAuthMode, string> = {
-  oauth21_cimd: 'OAuth 2.1 · CIMD',
-  oauth21_dcr: 'OAuth 2.1 · DCR',
-  oauth21_static: 'OAuth 2.1 · Static client',
-  api_key_bearer: 'API key · Vaulted Bearer',
+  oauth21_cimd: 'OAuth 2.1, client ID metadata',
+  oauth21_dcr: 'OAuth 2.1, dynamic registration',
+  oauth21_static: 'OAuth 2.1, static client',
+  api_key_bearer: 'API key, stored in vault',
   service_hmac: 'Service HMAC',
 }
 
@@ -113,8 +113,8 @@ function resolveConnectorStatusBadge(connector: ConnectConnectorSummary): {
 
 function summarizeToolBoundary(readCount: number, writeCount: number): string {
   const readPart = `${readCount} read ${readCount === 1 ? 'tool' : 'tools'}`
-  if (writeCount === 0) return `${readPart} · Read-only`
-  return `${readPart} · ${writeCount} governed ${writeCount === 1 ? 'write' : 'writes'}`
+  if (writeCount === 0) return `${readPart}, read-only`
+  return `${readPart}, ${writeCount} governed ${writeCount === 1 ? 'write' : 'writes'}`
 }
 
 /**
@@ -210,21 +210,19 @@ export function ConnectConnectorList({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ds-muted">
-                    <span>{authLabel}</span>
-                    <span aria-hidden="true">·</span>
+                    <span>{authLabel}</span>{' '}
                     <span className="aui-num">
                       {summarizeToolBoundary(
                         connector.allowedReadTools.length,
                         connector.allowedWriteTools.length
                       )}
-                    </span>
-                    <span aria-hidden="true">·</span>
+                    </span>{' '}
                     <span className="aui-num">
                       {grantCount} active {grantCount === 1 ? 'bot grant' : 'bot grants'}
                     </span>
                     {connector.connectionSubject ? (
                       <>
-                        <span aria-hidden="true">·</span>
+                        {' '}
                         <span className="min-w-0 max-w-full truncate">
                           Account: {connector.connectionSubject}
                         </span>
@@ -323,7 +321,7 @@ export interface ConnectPresetPickerProps {
 function formatBudgetSummary(timeoutMs: number, maxResponseBytes: number): string {
   const seconds = Math.max(1, Math.round(timeoutMs / 1000))
   const kib = Math.max(1, Math.round(maxResponseBytes / 1024))
-  return `${seconds}s timeout · ${kib} KiB cap`
+  return `${seconds}s timeout, ${kib} KiB cap`
 }
 
 /**
@@ -818,13 +816,13 @@ export function ConnectBotKeyCard({
               <code className="aui-mono break-all">{botKey.id}</code>
               {botKey.expiresAt ? (
                 <>
-                  <span aria-hidden="true">·</span>
+                  {' '}
                   <span className="aui-num">Expires {botKey.expiresAt}</span>
                 </>
               ) : null}
               {botKey.lastUsedAt ? (
                 <>
-                  <span aria-hidden="true">·</span>
+                  {' '}
                   <span className="aui-num">Last used {botKey.lastUsedAt}</span>
                 </>
               ) : null}

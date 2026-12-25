@@ -41,7 +41,7 @@ export function EvidenceThumb({
         )}
       >
         <Lock className="size-3.5" aria-hidden="true" />
-        <span>Evidence hidden on this surface · View details →</span>
+        <span>Evidence hidden on this surface. View details →</span>
       </a>
     )
   }
@@ -63,7 +63,7 @@ export function EvidenceThumb({
           className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-ds-foreground/40 p-2 text-center text-xs font-medium text-ds-card"
         >
           <EyeOff className="size-4" aria-hidden="true" />
-          <span>Sensitive detail blurred · View details →</span>
+          <span>Sensitive detail blurred. View details →</span>
         </a>
       ) : badge ? (
         <span className="absolute right-2 bottom-2 rounded-full bg-ds-foreground/75 px-2 py-0.5 text-[0.6875rem] font-medium text-ds-card">
@@ -75,7 +75,7 @@ export function EvidenceThumb({
 }
 
 export interface DecisionCardProps {
-  readonly eyebrow: string
+  readonly eyebrow?: string
   readonly urgencyLabel?: string
   readonly highRisk?: boolean
   readonly headline: string
@@ -120,21 +120,23 @@ export function DecisionCard({
   return (
     <article data-slot="decision-card" className={cn('aui-decision-card', className)}>
       <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-2 text-[0.78125rem] font-medium text-ds-muted">
-          <span>{eyebrow}</span>
-          <span className="flex-1" />
-          {urgencyLabel ? (
-            <span
-              className={cn(
-                'inline-flex items-center gap-1.5 font-medium',
-                highRisk ? 'text-ds-danger' : 'text-ds-warning'
-              )}
-            >
-              <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
-              {urgencyLabel}
-            </span>
-          ) : null}
-        </div>
+        {eyebrow || urgencyLabel ? (
+          <div className="flex items-center gap-2 text-[0.78125rem] font-medium text-ds-muted">
+            {eyebrow ? <span>{eyebrow}</span> : null}
+            <span className="flex-1" />
+            {urgencyLabel ? (
+              <span
+                className={cn(
+                  'inline-flex items-center gap-1.5 font-medium',
+                  highRisk ? 'text-ds-danger' : 'text-ds-warning'
+                )}
+              >
+                <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+                {urgencyLabel}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
         <h2 className="text-2xl leading-tight font-semibold tracking-tight text-ds-foreground">
           {headline}
         </h2>
@@ -202,7 +204,7 @@ export function DomainBatchGrid({
           key={batch.id}
           className={cn(
             'flex flex-col gap-3.5 rounded-ds-md border bg-ds-card p-5',
-            batch.featured ? 'border-ds-accent/30 shadow-sm' : 'border-ds-line'
+            batch.featured ? 'border-ds-accent/30' : 'border-ds-line'
           )}
         >
           <div className="flex items-start justify-between gap-3">
@@ -330,9 +332,7 @@ export function ExecutiveAwarenessList({
       data-read-only="true"
       className={cn('rounded-ds-md border border-ds-line bg-ds-card p-6', className)}
     >
-      <div className="pb-3 text-[0.71875rem] font-semibold tracking-wider text-ds-muted uppercase">
-        {title}
-      </div>
+      <div className="pb-3 text-[0.71875rem] font-semibold text-ds-muted">{title}</div>
       <div className="flex flex-col divide-y divide-ds-line">
         {rows.map((row) => (
           <div key={row.id} className="flex items-start gap-3.5 py-3 first:pt-1 last:pb-1">
@@ -373,34 +373,35 @@ export interface ReceiptAuditMetadata {
  */
 export function ReceiptAuditSection({
   audit,
-  title = 'Audit & Cryptographic Proof',
+  title = 'Audit and cryptographic proof',
   className,
 }: {
   readonly audit: ReceiptAuditMetadata
   readonly title?: string
   readonly className?: string
 }) {
-  const entries: readonly (readonly [string, string])[] = [
-    ['Request ID', audit.requestId],
-    ['Revision', `${audit.revision} (frozen)`],
-    ['Preview digest', audit.previewDigest],
-    ['Policy bundle', audit.policyBundle],
-    ...(audit.receiptId ? ([['Receipt ID', audit.receiptId]] as const) : []),
-    ...(audit.idempotencyKey ? ([['Idempotency key', audit.idempotencyKey]] as const) : []),
+  // The third item picks the face: monospace for IDs and digests, tabular figures for numbers.
+  const entries: readonly (readonly [string, string, 'aui-mono' | 'aui-num'])[] = [
+    ['Request ID', audit.requestId, 'aui-mono'],
+    ['Revision', `${audit.revision} (frozen)`, 'aui-num'],
+    ['Preview digest', audit.previewDigest, 'aui-mono'],
+    ['Policy bundle', audit.policyBundle, 'aui-mono'],
+    ...(audit.receiptId ? ([['Receipt ID', audit.receiptId, 'aui-mono']] as const) : []),
+    ...(audit.idempotencyKey
+      ? ([['Idempotency key', audit.idempotencyKey, 'aui-mono']] as const)
+      : []),
   ]
   return (
     <section
       data-slot="receipt-audit-section"
       className={cn('rounded-ds-md border border-ds-line bg-ds-card p-5', className)}
     >
-      <div className="pb-3 text-xs font-semibold tracking-wider text-ds-muted uppercase">
-        {title}
-      </div>
+      <div className="pb-3 text-xs font-semibold text-ds-muted">{title}</div>
       <dl className="flex flex-col gap-2 text-[0.8125rem]">
-        {entries.map(([k, v]) => (
+        {entries.map(([k, v, face]) => (
           <div key={k} className="flex items-baseline justify-between gap-4">
             <dt className="shrink-0 text-ds-muted">{k}</dt>
-            <dd className="aui-mono truncate text-right text-xs text-ds-foreground">{v}</dd>
+            <dd className={cn(face, 'truncate text-right text-xs text-ds-foreground')}>{v}</dd>
           </div>
         ))}
       </dl>
@@ -476,7 +477,7 @@ export function DeclineReasonPicker({
       data-slot="decline-reason-picker"
       aria-label="Why decline or request changes"
       className={cn(
-        'flex flex-col gap-3 rounded-ds-md border border-ds-line bg-ds-card p-4 shadow-sm',
+        'flex flex-col gap-3 rounded-ds-md border border-ds-line bg-ds-card p-4',
         className
       )}
     >
@@ -568,8 +569,11 @@ export function AutonomyLadderBadge({
         className
       )}
     >
-      <span>{meta.text}</span>
-      {typeof acceptanceRatePct === 'number' ? <span>· {acceptanceRatePct}% clean</span> : null}
+      <span>
+        {meta.text}
+        {typeof acceptanceRatePct === 'number' ? ',' : null}
+      </span>{' '}
+      {typeof acceptanceRatePct === 'number' ? <span>{acceptanceRatePct}% clean</span> : null}
     </span>
   )
 }

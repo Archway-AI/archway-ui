@@ -36,7 +36,7 @@ const html = renderToStaticMarkup(
     ),
     createElement(AutonomyLadderBadge, { rung: 'human_approved', acceptanceRatePct: 96 }),
     createElement(DecisionCard, {
-      eyebrow: 'CX · DAMAGED IN TRANSIT',
+      eyebrow: 'Damaged in transit',
       headline: 'Approve $84 replacement order for #48219',
       trustLine: 'Policy match: carrier photo verified · within 30-day window',
       artifact: createElement(EvidenceThumb, {

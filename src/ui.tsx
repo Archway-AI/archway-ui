@@ -235,7 +235,7 @@ export function TabsTrigger({ className, ...props }: ComponentProps<typeof Radix
     <RadixTabs.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        'inline-flex h-7 items-center justify-center rounded-[5px] px-2.5 text-[0.78125rem] font-medium text-ds-muted data-[state=active]:bg-ds-card data-[state=active]:text-ds-foreground data-[state=active]:shadow-xs',
+        'inline-flex h-7 items-center justify-center rounded-[5px] px-2.5 text-[0.78125rem] font-medium text-ds-muted data-[state=active]:bg-ds-card data-[state=active]:text-ds-foreground',
         className
       )}
       {...props}
@@ -686,11 +686,7 @@ export function EmptyState({
       >
         {icon ?? <Check className="size-4" strokeWidth={2} />}
       </div>
-      {eyebrow ? (
-        <div className="aui-mono text-[0.6875rem] tracking-[0.05em] text-ds-dim uppercase">
-          {eyebrow}
-        </div>
-      ) : null}
+      {eyebrow ? <div className="text-[0.6875rem] text-ds-dim">{eyebrow}</div> : null}
       <div className="text-lg font-semibold tracking-tight text-ds-foreground">{title}</div>
       {description ? (
         <p className="max-w-sm text-[0.84375rem] leading-relaxed text-ds-muted">{description}</p>

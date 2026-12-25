@@ -215,14 +215,12 @@ export function RolePerspectiveSwitch({
             }}
             className={cn(
               'aui-num inline-flex h-7 items-center gap-1.5 rounded-[6px] px-3 text-xs font-medium whitespace-nowrap',
-              active
-                ? 'bg-ds-card text-ds-foreground shadow-xs'
-                : 'text-ds-muted hover:text-ds-foreground'
+              active ? 'bg-ds-card text-ds-foreground' : 'text-ds-muted hover:text-ds-foreground'
             )}
           >
-            <span>{opt.label}</span>
+            <span>{opt.label}</span>{' '}
             {typeof opt.count === 'number' ? (
-              <span className="text-ds-dim">· {opt.count}</span>
+              <span className="text-ds-dim">{opt.count}</span>
             ) : null}
           </button>
         )
