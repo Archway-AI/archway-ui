@@ -23,7 +23,7 @@ The server prints its address. Set `PORT` to choose the port.
 The desktop layout of Home, with a top bar and no left column, is not included yet. `/home` uses the
 same frame as an app.
 
-Add to the address: `mode=dark`, `stores=none` or `stores=one`, `names=long`, `apps=11`,
+Add to the address: `mode=dark`, `stores=none` or `stores=one`, `names=long`, `apps=all`,
 `attention=0`, `incomplete=1` or `incomplete=all`, `open=apps`, `open=store`, `open=assistant` or
 `open=account`. `unlisted=1` chooses a store Console does not list, and `bare=1` leaves out
 approvals and the assistant.

@@ -1426,13 +1426,24 @@ button.aui-frame__ask-send {
 
 .aui-frame-panel__attention {
   min-height: 2.25rem;
+  border: 1px solid transparent;
 }
 
 .aui-frame-menu__row.aui-frame-panel__attention {
-  background: var(--ds-warning-soft);
+  background: var(--ds-subtle);
 }
 
 .aui-frame-panel__attention .aui-frame-glyph {
+  color: var(--ds-muted);
+}
+
+/* Only something that waits has the warning color. */
+.aui-frame-menu__row.aui-frame-panel__attention[data-waiting] {
+  border-color: color-mix(in srgb, var(--ds-warning) 25%, transparent);
+  background: var(--ds-warning-soft);
+}
+
+.aui-frame-panel__attention[data-waiting] .aui-frame-glyph {
   color: var(--ds-warning);
 }
 
@@ -1450,6 +1461,24 @@ button.aui-frame__ask-send {
   flex-shrink: 0;
   font-size: 0.8125rem;
   color: var(--ds-muted);
+}
+
+.aui-frame-panel__notice {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--ds-muted);
+}
+
+.aui-frame-panel__retry {
+  color: var(--ds-accent);
+}
+
+/* The panel's own rows only. The store menu draws its disabled stores its own way. */
+.aui-frame-panel__app[data-disabled],
+.aui-frame-panel__switch[data-disabled],
+.aui-frame-panel__retry[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.5;
 }
 
 @media not all and (min-width: 48rem) {
@@ -1865,7 +1894,9 @@ button.aui-frame__ask-send {
     min-width: 0 !important;
   }
 
-  .aui-frame[data-page='detail'] [data-radix-popper-content-wrapper]:has(> .aui-frame-panel) {
+  /* A page without the tab bar gives the panel the whole window, wherever the panel is drawn. */
+  body:has(.aui-frame[data-page='detail'])
+    [data-radix-popper-content-wrapper]:has(> .aui-frame-panel) {
     bottom: 0 !important;
   }
 

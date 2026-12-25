@@ -374,7 +374,7 @@ test('the Archway button names the app with no count, and the panel carries the 
     defaultOpen: 'apps',
     ...answered({ attention: { total: 0, byApp: {}, incomplete: [] } }),
   })
-  assert.equal(name(named(role(quiet, 'menuitem'), /^Attention/)), 'Attention')
+  assert.equal(name(named(role(quiet, 'menuitem'), /^Attention/)), 'Attention All clear')
 })
 
 const WITHOUT_ANSWER = ['loading', 'unavailable', 'none'] as const
@@ -407,10 +407,17 @@ test('without an answer, AppFrame draws what the app knows and nothing it does n
 const classed = (page: Node, value: string) =>
   all(page, (node) => (node.attrs.class ?? '').split(' ').includes(value))
 
-/* What each place in the phone tab bar says. null when there is no bar. */
+/*
+ * What each place in the phone tab bar says. null when there is no bar. A menu's announcements,
+ * which are kept beside its button, are no place.
+ */
 function places(page: Node): string[] | null {
   const [bar] = classed(page, 'aui-frame__tabs')
-  return bar ? bar.children.map((child) => (typeof child === 'string' ? child : name(child))) : null
+  return bar
+    ? bar.children
+        .filter((child) => typeof child === 'string' || child.attrs.role !== 'status')
+        .map((child) => (typeof child === 'string' ? child : name(child)))
+    : null
 }
 
 test('each Console state says what it is under the app name', async () => {
@@ -651,7 +658,7 @@ test('the panel says once that nothing was counted', async () => {
   const unread = (items: readonly Node[]) => items.filter((item) => /Not read$/.test(name(item)))
 
   const none = await open({ attention: { total: 0, byApp: {}, incomplete } })
-  assert.equal(name(named(none, /^Attention/)), 'Attention Not counted')
+  assert.equal(name(named(none, /^Attention/)), 'Attention No counts yet')
   assert.equal(unread(none).length, 0)
 
   /* One app read, even in part or with nothing open, keeps the mark beside each of the others. */
@@ -665,8 +672,241 @@ test('the panel says once that nothing was counted', async () => {
   assert.equal(name(named(one, /^Attention/)), 'Attention')
   assert.equal(unread(one).length, APPS.length - 1)
 
-  const bare = await open({ apps: [], attention: { total: 0, byApp: {}, incomplete: [] } })
-  assert.equal(name(named(bare, /^Attention/)), 'Attention')
+  const clear = await open({ attention: { total: 0, byApp: {}, incomplete: [] } })
+  assert.equal(name(named(clear, /^Attention/)), 'Attention All clear')
+})
+
+test('the Attention row has the warning color only while something waits', async () => {
+  const waiting = async (total: number, incomplete: readonly string[]) => {
+    const attention = { total, byApp: total ? { helpdesk: total } : {}, incomplete }
+    const page = await render({ defaultOpen: 'apps', ...answered({ attention }) })
+    return named(role(page, 'menuitem'), /^Attention/).attrs['data-waiting']
+  }
+
+  assert.equal(await waiting(2, []), 'true')
+  assert.equal(await waiting(2, ['flows']), 'true')
+  assert.equal(await waiting(0, []), undefined)
+  assert.equal(await waiting(0, ['flows']), undefined)
+})
+
+test('Console draws the same menu on its own button, with its own entries after Stores', async () => {
+  const { ArchwayMenu } = await import('../dist/frame.js')
+  const inApp = role(await render({ defaultOpen: 'apps', appSlug: null }), 'menuitem').map(name)
+  const page = parse(
+    renderToStaticMarkup(
+      h(
+        ArchwayMenu as unknown as (props: Record<string, unknown>) => null,
+        {
+          console: ANSWER,
+          appSlug: null,
+          defaultOpen: true,
+          places: [
+            { label: 'Turn on an app', href: '/apps', icon: 'grid' },
+            { label: 'Unsafe', href: 'javascript:alert(1)', icon: 'clock' },
+          ],
+        },
+        h('button', { type: 'button' }, 'Fieldwork Group')
+      )
+    )
+  )
+  const items = role(page, 'menuitem')
+
+  assert.deepEqual(
+    items.map(name).filter((item) => !/^(Turn on|Unsafe)/.test(item)),
+    inApp
+  )
+  const after = items.map(name).findIndex((item) => item.startsWith('Stores')) + 1
+  assert.equal(name(items[after]!), 'Turn on an app')
+  assert.equal(named(items, 'Unsafe').attrs.href, '#')
+  assert.equal(named(tags(page, 'button'), 'Fieldwork Group').attrs['aria-haspopup'], 'menu')
+})
+
+/* The menu on a button of its own, open. */
+async function menu(over: Record<string, unknown> = {}): Promise<Node> {
+  const { ArchwayMenu } = await import('../dist/frame.js')
+  return parse(
+    renderToStaticMarkup(
+      h(
+        ArchwayMenu as unknown as (props: Record<string, unknown>) => null,
+        { console: ANSWER, appSlug: null, onSwitchOrg: () => {}, defaultOpen: true, ...over },
+        h('button', { type: 'button' }, 'Fieldwork Group')
+      )
+    )
+  )
+}
+const items = (page: Node) => role(page, 'menuitem')
+const APPS_UNREAD = {
+  text: 'Could not load your apps.',
+  action: { label: 'Try loading apps again', onSelect: () => {} },
+}
+const NOTHING_WAITS = { total: 0, byApp: {}, incomplete: [] }
+
+test('the menu says what it does not have, in a line that is there to be announced', async () => {
+  assert.equal(name(role(await menu(), 'status')[0]!), '')
+  const reading = await menu({ notice: { text: 'Loading your apps...' } })
+  assert.equal(name(role(reading, 'status')[0]!), 'Loading your apps...')
+  assert.ok(!items(reading).some((item) => /^Try/.test(name(item))))
+
+  const failed = await menu({ notice: APPS_UNREAD })
+  const listed = items(failed).map(name)
+  assert.equal(name(role(failed, 'status')[0]!), 'Could not load your apps.')
+  /* The action comes under the apps and before Home. */
+  const at = listed.indexOf('Try loading apps again')
+  assert.ok(at > listed.findIndex((item) => item.startsWith('Commerce')))
+  assert.equal(listed[at + 1], 'Home')
+})
+
+test("choosing the notice's action runs it and keeps the menu open", async () => {
+  const { ArchwayMenu } = await import('../dist/frame.js')
+  let run = 0
+  let kept = 0
+  const action = { label: 'Try loading apps again', onSelect: () => (run += 1) }
+  type Element = { readonly props?: Record<string, unknown> }
+  const find = (node: unknown): Element | undefined => {
+    if (Array.isArray(node)) return node.map(find).find(Boolean)
+    const props = (node as Element | null)?.props
+    if (!props) return undefined
+    return props.children === action.label ? (node as Element) : find(props.children)
+  }
+  const tree = (ArchwayMenu as unknown as (props: Record<string, unknown>) => unknown)({
+    console: ANSWER,
+    appSlug: null,
+    notice: { text: 'Could not load your apps.', action },
+    children: h('button'),
+  })
+  const onSelect = find(tree)!.props!.onSelect as (event: { preventDefault: () => void }) => void
+  onSelect({ preventDefault: () => (kept += 1) })
+  assert.deepEqual([run, kept], [1, 1])
+})
+
+test('while the action runs, its row stays, cannot be chosen again and keeps the menu open', async () => {
+  const { ArchwayMenu } = await import('../dist/frame.js')
+  let run = 0
+  let kept = 0
+  const action = { label: 'Try loading apps again', onSelect: () => (run += 1), disabled: true }
+  const notice = { text: 'Loading your apps...', action }
+
+  const row = named(items(await menu({ notice })), action.label)
+  assert.equal(row.attrs['aria-disabled'], 'true')
+  /* A row that Radix disables loses the keyboard's focus to another row. */
+  assert.equal(row.attrs['data-disabled'], undefined)
+
+  type Element = { readonly props?: Record<string, unknown> }
+  const find = (node: unknown): Element | undefined => {
+    if (Array.isArray(node)) return node.map(find).find(Boolean)
+    const props = (node as Element | null)?.props
+    if (!props) return undefined
+    return props.children === action.label ? (node as Element) : find(props.children)
+  }
+  const tree = (ArchwayMenu as unknown as (props: Record<string, unknown>) => unknown)({
+    console: ANSWER,
+    appSlug: null,
+    notice,
+    children: h('button'),
+  })
+  const onSelect = find(tree)!.props!.onSelect as (event: { preventDefault: () => void }) => void
+  onSelect({ preventDefault: () => (kept += 1) })
+  assert.deepEqual([run, kept], [0, 1])
+})
+
+test('the words are announced from outside the menu, which holds nothing but its own', async () => {
+  const announces = (node: Node) =>
+    node.attrs.role === 'status' || node.attrs['aria-live'] !== undefined
+
+  for (const notice of [undefined, { text: 'Loading your apps...' }, APPS_UNREAD]) {
+    const page = await menu({ notice })
+    /* A live region inside role="menu" is a child that a menu may not have. */
+    assert.deepEqual(all(role(page, 'menu')[0]!, announces), [])
+    const [said] = all(page, announces)
+    /* Radix hides the rest of the page from a screen reader, sparing only what has aria-live. */
+    assert.equal(said!.attrs['aria-live'], 'polite')
+    assert.equal(name(said!), notice?.text ?? '')
+  }
+  /* Without a notice the menu has nothing for one. */
+  assert.deepEqual(classed(await menu(), 'aui-frame-panel__notice'), [])
+  assert.deepEqual(
+    classed(await menu({ notice: APPS_UNREAD }), 'aui-frame-panel__notice').map(name),
+    ['Could not load your apps.']
+  )
+  /* Closed, it says nothing, so that opening the menu says it. */
+  const closed = await menu({ notice: APPS_UNREAD, defaultOpen: false })
+  assert.equal(name(all(closed, announces)[0]!), '')
+})
+
+test('with a notice, a count of no stores is left out', async () => {
+  const stores = (page: Node) => name(named(items(page), /^Stores/))
+  assert.equal(stores(await menu(answered({ stores: [] }))), 'Stores 0')
+  assert.equal(stores(await menu({ ...answered({ stores: [] }), notice: APPS_UNREAD })), 'Stores')
+  assert.equal(stores(await menu({ notice: APPS_UNREAD })), 'Stores 3')
+})
+
+test('while busy the apps and Switch cannot be chosen, and every row stays', async () => {
+  const other = answered({ otherOrgs: [{ id: 'org_2', name: 'Kiln', role: '' }] })
+  const idle = await menu(other)
+  const busy = await menu({ ...other, busy: true })
+  assert.deepEqual(items(busy).map(name), items(idle).map(name))
+
+  const off = items(busy).filter((item) => item.attrs['aria-disabled'] === 'true')
+  assert.deepEqual(
+    off.map((item) => name(item).split(' ')[0]),
+    ['Switch', 'Commerce', 'Help', 'Connections', 'Automations']
+  )
+  /* No app is a link, so none can be followed. */
+  assert.ok(off.every((item) => item.tag === 'div' && item.attrs.href === undefined))
+  assert.equal(
+    named(items(busy), /^Help Desk/).attrs.class,
+    named(items(idle), /^Help Desk/).attrs.class
+  )
+  assert.equal(named(items(busy), 'Home').attrs.href, '/home')
+  assert.ok(!items(idle).some((item) => item.attrs['aria-disabled'] === 'true'))
+})
+
+test('with no app and nothing waiting there is no Attention row', async () => {
+  const attention = async (over: Record<string, unknown>) =>
+    items(await menu(answered(over))).filter((item) => name(item).startsWith('Attention')).length
+  assert.equal(await attention({ apps: [], attention: NOTHING_WAITS }), 0)
+  assert.equal(await attention({ apps: [] }), 1)
+  assert.equal(await attention({ attention: NOTHING_WAITS }), 1)
+})
+
+test('an empty role draws no line', async () => {
+  const roles = (page: Node) =>
+    all(page, (node) => (node.attrs.class ?? '').split(' ').includes('aui-frame-panel__role'))
+  assert.deepEqual(roles(await menu()).map(name), ['owner'])
+  assert.deepEqual(roles(await menu(answered({ org: { ...ORG, role: '' } }))), [])
+})
+
+test('a place that opens in a new tab says so', async () => {
+  const page = await menu({
+    places: [
+      { label: 'Activity log', href: 'https://ledger.example.com', icon: 'clock', newTab: true },
+      { label: 'Early access', href: '/leads', icon: 'star' },
+    ],
+  })
+  const log = named(items(page), 'Activity log (opens in a new tab)')
+  assert.equal(log.attrs.target, '_blank')
+  assert.equal(log.attrs.rel, 'noopener noreferrer')
+  assert.equal(tags(log, 'svg').length, 2)
+  const early = named(items(page), 'Early access')
+  assert.equal(early.attrs.target, undefined)
+  assert.equal(tags(early, 'svg').length, 1)
+})
+
+test('only the address the caller names is marked as the current page', async () => {
+  const places = [{ label: 'Turn on an app', href: '/apps', icon: 'grid' }]
+  const marked = async (currentHref?: string) =>
+    items(await menu({ places, currentHref }))
+      .filter((item) => item.attrs['aria-current'] === 'page')
+      .map((item) => item.attrs.href)
+  assert.deepEqual(await marked(), [])
+  assert.deepEqual(await marked('/elsewhere'), [])
+  for (const href of ['/home', '/stores', '/apps', '/people', '/org', '/me'])
+    assert.deepEqual(await marked(href), [href])
+  /* The Attention row shares its address with Home in Console, and is not a page of its own. */
+  assert.deepEqual(await marked('/attention'), [])
+
+  const home = await render({ appSlug: null, defaultOpen: 'apps' })
+  assert.equal(named(role(home, 'menuitem'), 'Home').attrs['aria-current'], 'page')
 })
 
 test('the panel says which counts may be too low', async () => {
@@ -1021,6 +1261,27 @@ test('AttentionList says how long, how soon, which store and from whom', async (
   assert.doesNotMatch(rows[2]!, /Store/)
 })
 
+test('every app icon has its own color, and its white glyph is readable on it', async () => {
+  const css = await readFile(new URL('../dist/styles.css', import.meta.url), 'utf8')
+  const source = await readFile(new URL('../src/frame.tsx', import.meta.url), 'utf8')
+  const [, list] = /APP_GLYPHS[^{]*\{([^}]*)\}/.exec(source)!
+  const slugs = [...list!.matchAll(/^\s*'?([\w-]+)'?:/gm)].map((match) => match[1]!)
+  const channel = (value: string) => {
+    const part = parseInt(value, 16) / 255
+    return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4
+  }
+
+  assert.equal(slugs.length, 14)
+  const colors = slugs.map((slug) => {
+    const hex = new RegExp(`--ds-app-${slug}: #(\\w{2})(\\w{2})(\\w{2});`).exec(css)
+    assert.ok(hex, `${slug} has no color`)
+    const [r, g, b] = [hex[1]!, hex[2]!, hex[3]!].map(channel) as [number, number, number]
+    assert.ok(1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05) >= 4.5, slug)
+    return hex.slice(1).join('')
+  })
+  assert.equal(new Set(colors).size, slugs.length)
+})
+
 test('AppIcon and StoreIcon are decorative beside a name and labelled on their own', async () => {
   const frame = await import('../dist/frame.js')
 
@@ -1029,7 +1290,7 @@ test('AppIcon and StoreIcon are decorative beside a name and labelled on their o
     renderToStaticMarkup(h(frame.AppIcon, { slug: 'reviews', label: 'Reviews' })),
     /role="img" aria-label="Reviews"/
   )
-  assert.match(renderToStaticMarkup(h(frame.AppIcon, { slug: 'links', label: 'Links' })), />L</)
+  assert.match(renderToStaticMarkup(h(frame.AppIcon, { slug: 'notes', label: 'Notes' })), />N</)
 
   const org = renderToStaticMarkup(
     h(frame.StoreIcon, { kind: 'organization', name: 'Fieldwork Group' })

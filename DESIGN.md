@@ -5,7 +5,8 @@ app's own `DESIGN.md` holds only what differs in that app.
 
 This file ships in the `@archwayai/ui` package. In an app, read the copy for the version you have:
 `node_modules/@archwayai/ui/DESIGN.md`. The frame and this file come with version 0.12.0. Earlier
-versions have neither. Pages below a menu entry and tabs below the title come with 0.13.0.
+versions have neither. Pages below a menu entry and tabs below the title come with 0.13.0, which has no
+`ArchwayMenu`. That comes with the next version.
 
 ## Who owns what
 
@@ -25,7 +26,16 @@ the first npm release of that package. Check npm for it before you start.
 ## Rules for every app
 
 - **One frame.** The Archway button, store menu, app menu, title bar, search, assistant button and
-  account menu come from `AppFrame`. An app does not draw its own copy of any of them.
+  account menu come from `AppFrame`. An app does not draw its own copy of any of them. Console has a bar
+  of its own and puts `ArchwayMenu` on its organization button, so the menu is the same everywhere.
+- **Keep one menu through every state.** Do not draw another while something loads, fails or changes.
+  Pass `ArchwayMenu` a `notice` for what it does not have, with an action when trying again can help,
+  and `busy` while a change is under way. `currentHref` names the page being shown, and a place with
+  `newTab` opens in a new tab.
+- **Trying again shows.** While it runs, say so in the notice and pass the same action as `disabled`:
+  its row stays, keeps the keyboard and cannot be chosen twice. A second failure then changes the words
+  and is announced again. When the row goes away the keyboard stays on the menu, never on an entry
+  that a second Enter would choose.
 - **The Archway button changes the organization or the app.** It never picks a store. The store menu
   beside the title does that, on list pages.
 - **A menu or a list, plus one main column.** Side panels open when they are needed.
