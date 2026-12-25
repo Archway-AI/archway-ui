@@ -128,7 +128,7 @@ export function RefundDecision() {
     <DecisionCard
       eyebrow="Damaged in transit"
       headline="Approve $84 replacement order for #48219"
-      trustLine="Policy match: carrier photo verified · within 30-day window"
+      trustLine="Policy match: carrier photo verified, within 30-day window"
       artifact={
         <EvidenceThumb
           src="/evidence/claim-48219.jpg"

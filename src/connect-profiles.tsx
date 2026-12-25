@@ -199,7 +199,7 @@ export function ConnectProfilesList({
                   className={cn(
                     'aui-num inline-flex h-7 items-center gap-1.5 rounded-[5px] px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-foreground',
                     active
-                      ? 'bg-ds-card text-ds-foreground'
+                      ? 'bg-ds-card text-ds-foreground shadow-xs'
                       : 'text-ds-muted hover:text-ds-foreground'
                   )}
                 >

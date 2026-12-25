@@ -235,7 +235,7 @@ export function TabsTrigger({ className, ...props }: ComponentProps<typeof Radix
     <RadixTabs.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        'inline-flex h-7 items-center justify-center rounded-[5px] px-2.5 text-[0.78125rem] font-medium text-ds-muted data-[state=active]:bg-ds-card data-[state=active]:text-ds-foreground',
+        'inline-flex h-7 items-center justify-center rounded-[5px] px-2.5 text-[0.78125rem] font-medium text-ds-muted data-[state=active]:bg-ds-card data-[state=active]:text-ds-foreground data-[state=active]:shadow-xs',
         className
       )}
       {...props}
