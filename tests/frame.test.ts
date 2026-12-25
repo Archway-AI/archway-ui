@@ -1301,3 +1301,15 @@ test('AppIcon and StoreIcon are decorative beside a name and labelled on their o
     /aria-label="Shopify store"/
   )
 })
+
+test('shell.css suppresses visual focus outline on programmatically focused headings', async () => {
+  const css = await readFile(new URL('../dist/shell.css', import.meta.url), 'utf8')
+  assert.match(
+    css,
+    /\[class\*='aui-frame'\]:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--ds-accent\)/
+  )
+  assert.match(
+    css,
+    /:is\(h1,\s*h2,\s*h3,\s*\.aui-frame__title\)\[tabindex='-1'\]:is\(:focus,\s*:focus-visible\)\s*\{[^}]*outline:\s*none;/
+  )
+})
