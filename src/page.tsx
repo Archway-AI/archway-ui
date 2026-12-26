@@ -17,7 +17,8 @@ export interface SidePanelProps {
 export function SidePanel(props: SidePanelProps) {
   const slots = useContext(FrameContext)
   if (slots === undefined) return <PanelDialog {...props} />
-  return slots && createPortal(<PanelDialog {...props} />, slots.frame)
+  if (slots === null) return <></>
+  return createPortal(<PanelDialog {...props} />, slots.frame)
 }
 
 function PanelDialog({ title, onClose, children, footer }: SidePanelProps) {
