@@ -767,9 +767,9 @@ export function KpiCard({
 export interface MetricStripItem {
   readonly label: string
   /** Leave it out, or pass null, when the number could not be read. The strip then says so. */
-  readonly value?: string | number | null
-  readonly delta?: string
-  readonly deltaTone?: KpiCardDeltaTone
+  readonly value?: string | number | null | undefined
+  readonly delta?: string | undefined
+  readonly deltaTone?: KpiCardDeltaTone | undefined
   readonly caption?: ReactNode
 }
 
@@ -845,7 +845,7 @@ export function MetricStrip({ label, items, className, ...props }: MetricStripPr
 export interface FilterChipsOption<Value extends string = string> {
   readonly value: Value
   readonly label: ReactNode
-  readonly count?: number | string
+  readonly count?: number | string | undefined
 }
 
 export interface FilterChipsProps<Value extends string = string> extends Omit<
