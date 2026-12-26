@@ -97,7 +97,7 @@
     "format:check": "prettier --check .",
     "test": "node build.mjs && node --test --experimental-strip-types tests/*.test.ts",
     "bench:connect-scale": "node scripts/bench-connect-catalog.mjs",
-    "verify": "pnpm build && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && npm pack --dry-run",
+    "verify": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && npm pack --dry-run",
     "prepublishOnly": "pnpm verify"
   },
   "dependencies": {
