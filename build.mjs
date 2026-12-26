@@ -36,11 +36,14 @@ export async function buildUi(root) {
     stdio: 'inherit',
   })
 
-  for (const name of await readdir(join(root, 'styles'))) {
-    if (name.endsWith('.css')) {
-      const css = await readFile(join(root, 'styles', name))
-      await writeFile(join(dist, name), css)
-    }
+  // Keep the existing CSS entry points self-contained for apps that inline them.
+  const parts = ['page.css', 'data-table.css', 'forms.css', 'display.css']
+  for (const name of ['styles.css', 'shell.css', 'tailwind.css']) {
+    const sources = name === 'styles.css' ? [name, ...parts] : [name]
+    const css = await Promise.all(
+      sources.map((file) => readFile(join(root, 'styles', file), 'utf8'))
+    )
+    await writeFile(join(dist, name), css.join('\n'))
   }
 
   // Emit Paper-compatible token JSON via static ESM import helper (no dynamic import or require).

@@ -17,6 +17,11 @@ import { Check, ChevronDown, Minus, X } from 'lucide-react'
 import { isSafeNavigationHref } from './helpers.js'
 import { cn } from './tokens.js'
 
+export * from './page.js'
+export * from './forms.js'
+export * from './display.js'
+export * from './data-table.js'
+
 export type ButtonVariant = 'primary' | 'ink' | 'secondary' | 'ghost' | 'danger'
 export type ButtonSize = 'sm' | 'md'
 
@@ -37,8 +42,8 @@ export function Button({
   ...props
 }: ComponentProps<'button'> & { variant?: ButtonVariant; size?: ButtonSize }) {
   const sizeClass: Record<ButtonSize, string> = {
-    sm: 'h-[1.9375rem] px-3 text-[0.8125rem]',
-    md: 'h-9 px-[0.9375rem] text-[0.84375rem]',
+    sm: 'min-h-[1.9375rem] px-3 text-[0.8125rem]',
+    md: 'min-h-9 px-[0.9375rem] text-[0.84375rem]',
   }
   return (
     <button
@@ -46,7 +51,7 @@ export function Button({
       data-variant={variant}
       type={type}
       className={cn(
-        'inline-flex items-center justify-center gap-1.5 rounded-ds-sm border font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:pointer-events-none disabled:opacity-50',
+        'inline-flex items-center justify-center gap-1.5 rounded-ds-sm border font-medium max-w-full [overflow-wrap:anywhere] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:pointer-events-none disabled:opacity-50',
         buttonVariant[variant],
         sizeClass[size],
         className
@@ -56,7 +61,8 @@ export function Button({
   )
 }
 
-export type BadgeTone = 'neutral' | 'accent' | 'idle' | 'ok' | 'warn' | 'err' | 'agent'
+export type BadgeTone =
+  'neutral' | 'accent' | 'idle' | 'ok' | 'warn' | 'err' | 'bad' | 'info' | 'agent'
 
 /**
  * Use `neutral` and `accent` for tags. State tones pair a dot with plain words.
@@ -74,6 +80,8 @@ export function Badge({
     idle: `${state} text-ds-muted before:bg-ds-dim`,
     ok: `${state} text-ds-muted before:bg-ds-success`,
     warn: `${state} text-ds-muted before:bg-ds-warning-dot`,
+    info: `${state} text-ds-muted before:bg-ds-info`,
+    bad: `${state} text-ds-muted before:bg-ds-danger-dot`,
     err: `${state} text-ds-danger before:bg-ds-danger-dot`,
     agent: `${state} text-ds-muted before:bg-ds-dim`,
   }
@@ -192,12 +200,12 @@ export function Switch({ className, ...props }: ComponentProps<typeof RadixSwitc
     <RadixSwitch.Root
       data-slot="switch"
       className={cn(
-        'inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-ds-line-strong bg-ds-subtle p-px transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground data-[state=checked]:border-transparent data-[state=checked]:bg-ds-accent',
+        'inline-flex h-[1.125rem] w-8 shrink-0 cursor-pointer items-center rounded-full bg-ds-line-strong p-0.5 disabled:opacity-50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground data-[state=checked]:border-transparent data-[state=checked]:bg-ds-accent',
         className
       )}
       {...props}
     >
-      <RadixSwitch.Thumb className="block size-4 rounded-full bg-ds-muted transition-transform data-[state=checked]:translate-x-4 data-[state=checked]:bg-ds-on-brand" />
+      <RadixSwitch.Thumb className="block size-3.5 rounded-full bg-white transition-transform data-[state=checked]:translate-x-3.5 data-[state=checked]:bg-ds-on-brand" />
     </RadixSwitch.Root>
   )
 }
@@ -207,7 +215,7 @@ export function Checkbox({ className, ...props }: ComponentProps<typeof RadixChe
     <RadixCheckbox.Root
       data-slot="checkbox"
       className={cn(
-        'group inline-flex size-[1.125rem] shrink-0 items-center justify-center rounded-[0.3125rem] border border-ds-line-strong bg-ds-card text-ds-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:pointer-events-none disabled:opacity-50 data-[state=checked]:border-transparent data-[state=checked]:bg-ds-accent data-[state=indeterminate]:border-transparent data-[state=indeterminate]:bg-ds-accent',
+        'group inline-flex size-4 shrink-0 items-center justify-center rounded-[0.25rem] border border-ds-line-strong bg-ds-card text-ds-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:pointer-events-none disabled:opacity-50 data-[state=checked]:border-transparent data-[state=checked]:bg-ds-accent data-[state=indeterminate]:border-transparent data-[state=indeterminate]:bg-ds-accent',
         className
       )}
       {...props}
@@ -225,19 +233,30 @@ export function Checkbox({ className, ...props }: ComponentProps<typeof RadixChe
 }
 
 export const Tabs = RadixTabs.Root
-export function TabsList({ className, ...props }: ComponentProps<typeof RadixTabs.List>) {
+export function TabsList({
+  variant = 'segmented',
+  className,
+  ...props
+}: ComponentProps<typeof RadixTabs.List> & { variant?: 'segmented' | 'page' }) {
   return (
     <RadixTabs.List
       data-slot="tabs-list"
+      data-variant={variant}
       className={cn(
-        'inline-flex items-center gap-1 rounded-ds-sm bg-ds-surface-strong p-0.5',
+        variant === 'segmented' &&
+          'inline-flex items-center gap-1 rounded-ds-sm bg-ds-surface-strong p-0.5',
         className
       )}
       {...props}
     />
   )
 }
-export function TabsTrigger({ className, ...props }: ComponentProps<typeof RadixTabs.Trigger>) {
+export function TabsTrigger({
+  count,
+  children,
+  className,
+  ...props
+}: ComponentProps<typeof RadixTabs.Trigger> & { count?: number | string }) {
   return (
     <RadixTabs.Trigger
       data-slot="tabs-trigger"
@@ -246,7 +265,16 @@ export function TabsTrigger({ className, ...props }: ComponentProps<typeof Radix
         className
       )}
       {...props}
-    />
+    >
+      {count === undefined ? (
+        children
+      ) : (
+        <>
+          {children}
+          <span className="aui-tab-count">{count}</span>
+        </>
+      )}
+    </RadixTabs.Trigger>
   )
 }
 export const TabsContent = RadixTabs.Content
@@ -265,7 +293,7 @@ export function DialogContent({
       <RadixDialog.Content
         data-slot="dialog-content"
         className={cn(
-          'fixed top-1/2 left-1/2 z-50 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-ds-lg border border-ds-line bg-ds-card p-6 text-ds-foreground shadow-lg',
+          'fixed top-1/2 left-1/2 z-50 w-[calc(100%-1rem)] max-w-lg max-h-[calc(100dvh-1rem)] overflow-auto [overflow-wrap:anywhere] -translate-x-1/2 -translate-y-1/2 rounded-ds-lg border border-ds-line bg-ds-card p-6 text-ds-foreground shadow-lg',
           className
         )}
         {...props}
@@ -279,6 +307,18 @@ export function DialogContent({
         </RadixDialog.Close>
       </RadixDialog.Content>
     </RadixDialog.Portal>
+  )
+}
+export function DialogFooter({ className, ...props }: ComponentProps<'div'>) {
+  return (
+    <div
+      data-slot="dialog-footer"
+      className={cn(
+        'mt-5 flex flex-wrap justify-end gap-2 border-t border-ds-line pt-4',
+        className
+      )}
+      {...props}
+    />
   )
 }
 export function DialogHeader({ className, ...props }: ComponentProps<'div'>) {
@@ -338,7 +378,7 @@ export function SelectTrigger({
     <RadixSelect.Trigger
       data-slot="select-trigger"
       className={cn(
-        'inline-flex h-9 items-center justify-between gap-2 rounded-ds-sm border border-ds-line-strong bg-ds-card px-3 text-sm text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
+        'inline-flex min-h-8 max-w-full items-center justify-between gap-2 rounded-ds-sm border border-ds-line-strong bg-ds-card px-3 text-sm text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
         className
       )}
       {...props}
@@ -494,7 +534,7 @@ export function SelectField({
           id={id}
           aria-label={ariaLabel}
           className={cn(
-            'w-full disabled:pointer-events-none disabled:opacity-50',
+            'w-full min-h-9 disabled:pointer-events-none disabled:opacity-50',
             triggerClassName
           )}
         >
@@ -576,13 +616,17 @@ export function Toast({
       role={isError ? 'alert' : 'status'}
       aria-live={isError ? 'assertive' : 'polite'}
       className={cn(
-        'flex w-full max-w-md items-center gap-3 rounded-ds-md border px-4 py-3 shadow-lg',
+        'flex min-h-11 w-full max-w-80 flex-wrap items-center gap-2 rounded-ds-md border px-4 py-2 shadow-lg [overflow-wrap:anywhere]',
         palette.container,
         className
       )}
       {...props}
     >
-      <span aria-hidden="true" className={cn('size-1.5 shrink-0 rounded-full', palette.dot)} />
+      {tone === 'ink' && !description ? (
+        <Check aria-hidden="true" className="size-4 shrink-0" />
+      ) : (
+        <span aria-hidden="true" className={cn('size-1.5 shrink-0 rounded-full', palette.dot)} />
+      )}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="text-[0.84375rem] font-semibold leading-snug">{title}</div>
         {description ? (
@@ -678,7 +722,7 @@ export function EmptyState({
     <div
       data-slot="empty-state"
       className={cn(
-        'flex flex-col items-center justify-center gap-3 rounded-ds-md border border-dashed border-ds-line bg-ds-card px-8 py-10 text-center',
+        'flex flex-col items-center justify-center gap-1.5 px-4 py-[5.5rem] text-center [overflow-wrap:anywhere]',
         className
       )}
       {...props}
@@ -810,7 +854,7 @@ export function MetricStrip({ label, items, className, ...props }: MetricStripPr
             >
               <dt className="text-[0.8125rem] text-ds-muted">{item.label}</dt>
               <dd className="flex flex-wrap items-baseline gap-x-2">
-                <span className="aui-num text-[1.625rem] leading-8 font-semibold tracking-[-0.03em] text-ds-foreground">
+                <span className="aui-num text-2xl leading-8 font-semibold tracking-[-0.03em] text-ds-foreground">
                   {missing ? (
                     <>
                       <span aria-hidden="true">-</span>
@@ -880,7 +924,7 @@ export function FilterChips<Value extends string = string>({
           type="button"
           aria-pressed={option.value === value}
           onClick={() => onValueChange(option.value)}
-          className="inline-flex h-8 items-center gap-1.5 rounded-ds-sm px-2.5 text-[0.8125rem] font-medium whitespace-nowrap text-ds-muted transition-colors hover:bg-ds-hover hover:text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground aria-pressed:bg-(--ds-selected) aria-pressed:text-ds-foreground"
+          className="inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-full px-2.5 text-[0.8125rem] font-medium [overflow-wrap:anywhere] text-ds-muted transition-colors hover:bg-ds-hover hover:text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground aria-pressed:bg-(--ds-selected) aria-pressed:text-ds-foreground"
         >
           {option.label}
           {option.count === undefined ? null : (

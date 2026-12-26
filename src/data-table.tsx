@@ -1,0 +1,319 @@
+'use client'
+
+import { useState, type CSSProperties, type ReactNode } from 'react'
+import { ArrowDown, ArrowUp, ArrowUpDown, CircleAlert, Inbox, Search } from 'lucide-react'
+import { safeShellHref } from './helpers.js'
+import { Button, Checkbox, EmptyState } from './ui.js'
+
+export interface DataTableColumn<T> {
+  readonly id: string
+  readonly label: string
+  readonly cell: (row: T) => ReactNode
+  readonly detail?: (row: T) => ReactNode
+  readonly align?: 'left' | 'right'
+  readonly width?: CSSProperties['width']
+  /** Compare the loaded rows in ascending order. */
+  readonly sort?: (a: T, b: T) => number
+  /** The two left and two right positions in a narrow table. */
+  readonly phone?: 'primary' | 'secondary' | 'value' | 'state'
+}
+
+export interface DataTableProps<T> {
+  readonly label: string
+  readonly rows: readonly T[]
+  readonly columns: readonly DataTableColumn<T>[]
+  readonly rowId: (row: T) => string
+  /** The accessible name for opening or selecting a row. Defaults to the ID. */
+  readonly rowLabel?: (row: T) => string
+  /** The primary cell becomes a link, or a button when using onOpen. */
+  readonly rowHref?: (row: T) => string
+  readonly onOpen?: (row: T) => void
+  readonly currentId?: string
+  readonly rowActions?: (row: T) => ReactNode
+  /** Providing actions enables selection. The rows passed here belong to this page. */
+  readonly selectionActions?: (rows: readonly T[], clear: () => void) => ReactNode
+  readonly defaultSelectedIds?: readonly string[]
+  /** Change this key for a new page or filter, keep it for Show more. */
+  readonly pageKey?: string | number
+  /** Use controlled selection to retain IDs across pages. The header toggles this page only. */
+  readonly selection?: {
+    readonly ids: readonly string[]
+    readonly onChange: (ids: readonly string[]) => void
+  }
+  readonly total?: number
+  readonly onShowMore?: () => void
+  readonly loadingMore?: boolean
+  readonly state?: 'ready' | 'loading' | 'empty' | 'nothing' | 'failed'
+  readonly message?: ReactNode
+  readonly onRetry?: () => void
+}
+
+const positions = ['primary', 'secondary', 'value', 'state'] as const
+
+type Sort = { id: string; direction: 'ascending' | 'descending' }
+
+function LoadingRows({ label }: { label: string }) {
+  return (
+    <div role="status">
+      <span className="sr-only">Loading {label}</span>
+      {Array.from({ length: 9 }, (_, index) => (
+        <div key={index} className="aui-table__skeleton" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+          <span />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function DataTable<T>({
+  label,
+  rows,
+  columns,
+  rowId,
+  rowLabel = rowId,
+  rowHref,
+  onOpen,
+  currentId,
+  rowActions,
+  selectionActions,
+  selection,
+  defaultSelectedIds = [],
+  pageKey,
+  total,
+  onShowMore,
+  loadingMore,
+  state = 'ready',
+  message,
+  onRetry,
+}: DataTableProps<T>) {
+  const [sort, setSort] = useState<Sort>()
+  const [local, setLocal] = useState({ pageKey, ids: defaultSelectedIds })
+  const [selectAll, setSelectAll] = useState<HTMLButtonElement | null>(null)
+  const selectable = Boolean(selectionActions || selection)
+  const pageIds = new Set(rows.map(rowId))
+  // Drop departed rows before rendering actions, even when a page reuses the same IDs.
+  const newPage = !Object.is(local.pageKey, pageKey)
+  if (!selection && newPage) {
+    setLocal({ pageKey, ids: [] })
+  } else if (!selection && local.ids.some((id) => !pageIds.has(id))) {
+    setLocal({ pageKey, ids: local.ids.filter((id) => pageIds.has(id)) })
+  }
+  const selected = new Set(selection?.ids ?? (newPage ? [] : local.ids))
+  function update(ids: readonly string[]) {
+    if (selection) selection.onChange(ids)
+    else setLocal({ pageKey, ids })
+  }
+  function toggle(ids: Iterable<string>, checked: boolean) {
+    const next = new Set(selected)
+    for (const id of ids) {
+      if (checked) next.add(id)
+      else next.delete(id)
+    }
+    update([...next])
+  }
+  function clear() {
+    selectAll?.focus()
+    update([])
+  }
+
+  if (state !== 'ready' || !rows.length) {
+    const failed = state === 'failed'
+    const nothing = state === 'nothing'
+    const noun = label.toLowerCase()
+    return (
+      <div data-slot="data-table" data-state={state === 'ready' ? 'empty' : state}>
+        {state === 'loading' ? (
+          <LoadingRows label={label} />
+        ) : (
+          <EmptyState
+            role={failed ? 'alert' : 'status'}
+            className="border-0 px-4"
+            icon={failed ? <CircleAlert /> : nothing ? <Search /> : <Inbox />}
+            title={
+              failed
+                ? 'Could not load ' + noun
+                : nothing
+                  ? 'No matching ' + noun
+                  : 'No ' + noun + ' yet'
+            }
+            description={
+              message ?? (nothing ? 'Check the spelling or remove a filter.' : undefined)
+            }
+            secondaryLabel={
+              onRetry && failed ? 'Try again' : onRetry && nothing ? 'Clear search' : undefined
+            }
+            onSecondary={onRetry}
+          />
+        )}
+      </div>
+    )
+  }
+
+  const comparator = columns.find((column) => column.id === sort?.id)?.sort
+  const ordered = comparator
+    ? [...rows].sort((a, b) =>
+        sort?.direction === 'descending' ? comparator(b, a) : comparator(a, b)
+      )
+    : rows
+  const chosen = ordered.filter((row) => selected.has(rowId(row)))
+  const marked = chosen.length === rows.length ? true : chosen.length ? 'indeterminate' : false
+  const primary = columns.find((column) => column.phone === 'primary') ?? columns[0]
+  const customLayout = columns.some((column) => column.phone)
+  const showMore = onShowMore && (total === undefined || rows.length < total)
+
+  return (
+    <div data-slot="data-table" data-state="ready" data-wide={columns.length > 4 || undefined}>
+      {selectionActions && chosen.length > 0 ? (
+        <div data-slot="table-selection" role="group" aria-label="Selection actions">
+          <span role="status">{chosen.length} selected</span>
+          {selectionActions(chosen, clear)}
+          <Button size="sm" variant="ghost" onClick={clear}>
+            Clear selection
+          </Button>
+        </div>
+      ) : null}
+      <table
+        aria-label={label}
+        className="aui-table"
+        data-detail={columns.some((column) => column.detail) || undefined}
+      >
+        <colgroup>
+          {selectable ? <col className="aui-table__check" /> : null}
+          {columns.map((column) => (
+            <col key={column.id} style={{ width: column.width }} />
+          ))}
+          {rowActions ? <col className="aui-table__actions" /> : null}
+        </colgroup>
+        <thead>
+          <tr>
+            {selectable ? (
+              <th scope="col">
+                <Checkbox
+                  ref={setSelectAll}
+                  aria-label="Select all rows"
+                  checked={marked}
+                  onCheckedChange={(checked) => toggle(pageIds, checked === true)}
+                />
+              </th>
+            ) : null}
+            {columns.map(({ id, label, sort: sortable, align }) => {
+              const direction = sort?.id === id ? sort.direction : undefined
+              const Icon =
+                direction === 'ascending'
+                  ? ArrowUp
+                  : direction === 'descending'
+                    ? ArrowDown
+                    : ArrowUpDown
+              return (
+                <th key={id} scope="col" aria-sort={direction} data-align={align}>
+                  {sortable ? (
+                    <button
+                      type="button"
+                      className="aui-table__sort"
+                      onClick={() =>
+                        setSort({
+                          id,
+                          direction: direction === 'ascending' ? 'descending' : 'ascending',
+                        })
+                      }
+                    >
+                      {label}
+                      <Icon aria-hidden="true" size={12} />
+                    </button>
+                  ) : (
+                    label
+                  )}
+                </th>
+              )
+            })}
+            {rowActions ? (
+              <th scope="col">
+                <span className="sr-only">Actions</span>
+              </th>
+            ) : null}
+          </tr>
+        </thead>
+        <tbody>
+          {ordered.map((row) => {
+            const id = rowId(row)
+            const checked = selected.has(id)
+            const title = rowLabel(row)
+            return (
+              <tr
+                key={id}
+                data-row-id={id}
+                data-selected={checked || undefined}
+                aria-current={id === currentId || undefined}
+              >
+                {selectable ? (
+                  <td data-phone="check">
+                    <Checkbox
+                      aria-label={'Select ' + title}
+                      checked={checked}
+                      onCheckedChange={(value) => toggle([id], value === true)}
+                    />
+                  </td>
+                ) : null}
+                {columns.map((column, index) => {
+                  const cell = column.cell(row)
+                  const phone =
+                    column === primary ? 'primary' : customLayout ? column.phone : positions[index]
+                  const opens = column === primary && (rowHref || onOpen)
+                  return (
+                    <td key={column.id} data-align={column.align} data-phone={phone}>
+                      {opens && rowHref ? (
+                        <a
+                          data-slot="table-open"
+                          href={safeShellHref(rowHref(row))}
+                          aria-label={'Open ' + title}
+                        >
+                          {cell}
+                        </a>
+                      ) : opens && onOpen ? (
+                        <button
+                          type="button"
+                          data-slot="table-open"
+                          onClick={() => onOpen(row)}
+                          aria-label={'Open ' + title}
+                        >
+                          {cell}
+                        </button>
+                      ) : (
+                        cell
+                      )}
+                      {column.detail ? (
+                        <div className="aui-table__detail">{column.detail(row)}</div>
+                      ) : null}
+                    </td>
+                  )
+                })}
+                {rowActions ? (
+                  <td data-phone="actions" data-align="right">
+                    {rowActions(row)}
+                  </td>
+                ) : null}
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+      {total !== undefined || showMore ? (
+        <div className="aui-table__footer">
+          <span role="status">
+            {rows.length.toLocaleString('en-US')}
+            {total !== undefined ? ' of ' + total.toLocaleString('en-US') : ''}{' '}
+            {label.toLowerCase()}
+          </span>
+          {showMore ? (
+            <Button size="sm" data-slot="table-more" disabled={loadingMore} onClick={onShowMore}>
+              {loadingMore ? 'Loading…' : 'Show more'}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  )
+}

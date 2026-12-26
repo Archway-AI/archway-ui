@@ -41,7 +41,7 @@ export const TICKETS = [
   ['Luca Ferri', 'Refund to a new card', '5 h', 'eu'],
   ['Kai Lund', 'Change delivery address', '6 h', 'eu'],
   ['Paul Giraud', 'Missing invoice for three orders', '7 h', 'eu'],
-  ['Iris Hart', 'Skip my next box', '8 h', 'goods', 'ready'],
+  ['Eve Hart', 'Skip my next box', '8 h', 'goods', 'ready'],
   ['Owen Pike', 'Where is my order?', '9 h', 'goods'],
   ['Mara Lindqvist', 'Gift note was missing', '10 h', 'goods'],
   ['Theo Banks', 'Change the name on my order', '11 h', 'goods'],

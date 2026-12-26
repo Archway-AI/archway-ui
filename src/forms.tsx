@@ -1,0 +1,488 @@
+'use client'
+
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+  type Ref,
+} from 'react'
+import { cn } from './tokens.js'
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  Label,
+} from './ui.js'
+
+export interface SettingRowProps {
+  label: string
+  htmlFor: string
+  description?: ReactNode
+  children: ReactNode
+}
+
+export function SettingRow({ label, htmlFor, description, children }: SettingRowProps) {
+  return (
+    <div data-slot="setting-row" className="aui-setting">
+      <div>
+        <Label htmlFor={htmlFor} className="block text-sm">
+          {label}
+        </Label>
+        {description && (
+          <div
+            id={htmlFor + '-description'}
+            className="mt-0.5 text-[0.8125rem] leading-[1.125rem] text-ds-muted"
+          >
+            {description}
+          </div>
+        )}
+      </div>
+      <div className="flex max-w-full items-center">{children}</div>
+    </div>
+  )
+}
+
+export function Textarea({ className, rows = 3, ...props }: ComponentProps<'textarea'>) {
+  return (
+    <textarea
+      data-slot="textarea"
+      rows={rows}
+      className={cn(
+        'block min-h-9 w-full resize-y rounded-ds-sm border border-ds-line-strong bg-ds-card px-3 py-2 text-sm text-ds-foreground placeholder:text-ds-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:opacity-50 aria-invalid:border-ds-danger',
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+export interface RadioGroupProps {
+  legend: ReactNode
+  name: string
+  options: readonly {
+    value: string
+    label: string
+    description?: ReactNode
+    disabled?: boolean
+  }[]
+  value?: string
+  defaultValue?: string
+  onValueChange?: (value: string) => void
+  disabled?: boolean
+  required?: boolean
+  'aria-invalid'?: boolean
+  'aria-describedby'?: string
+}
+
+export function RadioGroup({
+  legend,
+  name,
+  options,
+  value,
+  defaultValue,
+  onValueChange,
+  disabled,
+  required,
+  'aria-invalid': invalid,
+  'aria-describedby': description,
+}: RadioGroupProps) {
+  const groupId = useId()
+  return (
+    <fieldset
+      data-slot="radio-group"
+      className="aui-radio-group"
+      disabled={disabled}
+      aria-invalid={invalid}
+      aria-describedby={description}
+    >
+      <legend className="mb-2 text-sm font-medium">{legend}</legend>
+      {options.map((option, index) => {
+        const id = groupId + '-' + index
+        return (
+          <label key={option.value}>
+            <input
+              type="radio"
+              name={name}
+              value={option.value}
+              disabled={option.disabled}
+              required={required}
+              aria-labelledby={id}
+              aria-describedby={option.description ? id + '-description' : undefined}
+              {...(value === undefined
+                ? { defaultChecked: option.value === defaultValue }
+                : { checked: option.value === value })}
+              onChange={() => onValueChange?.(option.value)}
+            />
+            <span>
+              <span id={id}>{option.label}</span>
+              {option.description && (
+                <span
+                  id={id + '-description'}
+                  className="block text-[0.8125rem] leading-[1.125rem] text-ds-muted"
+                >
+                  {option.description}
+                </span>
+              )}
+            </span>
+          </label>
+        )
+      })}
+    </fieldset>
+  )
+}
+
+export interface UnsavedChangesHandle {
+  /** Use for routes opened programmatically, including in-app back buttons. */
+  requestLeave: (navigate: () => void) => void
+}
+
+export interface UnsavedChangesProps {
+  /** Pass only changed fields. Clear these after a successful save or discard. */
+  changes: readonly { label: string; before: string; after: string }[]
+  onSave: () => void | Promise<void>
+  onDiscard: () => void
+  reviewLabel?: string
+  defaultOpen?: boolean
+  ref?: Ref<UnsavedChangesHandle>
+}
+
+function ChangeList({ changes }: Pick<UnsavedChangesProps, 'changes'>) {
+  return (
+    <table className="aui-change-list" aria-label="Changes">
+      <thead>
+        <tr>
+          <th scope="col">Setting</th>
+          <th scope="col">Before</th>
+          <th scope="col">After</th>
+        </tr>
+      </thead>
+      <tbody>
+        {changes.map(({ label, before, after }) => (
+          <tr key={label}>
+            <th scope="row">{label}</th>
+            <td>
+              <span aria-hidden="true">Before</span>
+              {before || '–'}
+            </td>
+            <td>
+              <span aria-hidden="true">After</span>
+              {after || '–'}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+export function UnsavedChanges({
+  changes,
+  onSave,
+  onDiscard,
+  reviewLabel = 'Review changes',
+  defaultOpen,
+  ref,
+}: UnsavedChangesProps) {
+  const dirty = changes.length > 0
+  const [dialog, setDialog] = useState<'review' | { leave: () => void } | null>(
+    defaultOpen && dirty ? 'review' : null
+  )
+  const [saving, setSaving] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const leaveFrom = useRef<HTMLElement | null>(null)
+  const confirmed = useRef(false)
+
+  const requestLeave = useCallback(
+    (navigate: () => void) => {
+      if (!dirty) return navigate()
+      if (dialog) return
+      leaveFrom.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null
+      setDialog({ leave: navigate })
+    },
+    [dirty, dialog]
+  )
+  useImperativeHandle(ref, () => ({ requestLeave }), [requestLeave])
+
+  useEffect(() => {
+    if (!dirty) return
+    confirmed.current = false
+    function beforeUnload(event: BeforeUnloadEvent) {
+      if (confirmed.current) return
+      event.preventDefault()
+      event.returnValue = true
+    }
+    function onLink(event: MouseEvent) {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return
+      const link = event.target instanceof Element ? event.target.closest('a[href]') : null
+      if (
+        !(link instanceof HTMLAnchorElement) ||
+        link.hasAttribute('download') ||
+        (link.target && link.target !== '_self')
+      )
+        return
+      if (link.origin !== location.origin || !['http:', 'https:'].includes(link.protocol)) return
+      if (
+        link.pathname === location.pathname &&
+        link.search === location.search &&
+        link.href.includes('#')
+      )
+        return
+      const href = link.href
+      event.preventDefault()
+      event.stopPropagation()
+      requestLeave(() => location.assign(href))
+    }
+    window.addEventListener('beforeunload', beforeUnload)
+    document.addEventListener('click', onLink, true)
+    return () => {
+      window.removeEventListener('beforeunload', beforeUnload)
+      document.removeEventListener('click', onLink, true)
+    }
+  }, [dirty, requestLeave])
+
+  function close() {
+    setDialog(null)
+    setFailed(false)
+  }
+
+  async function apply() {
+    if (saving || !dirty) return
+    setSaving(true)
+    setFailed(false)
+    try {
+      await onSave()
+      close()
+    } catch {
+      setFailed(true)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  function discardAndLeave() {
+    if (!dialog || dialog === 'review') return
+    onDiscard()
+    close()
+    confirmed.current = true
+    dialog.leave()
+  }
+
+  const review = dialog === 'review'
+  return (
+    <div
+      data-slot="unsaved-changes"
+      className="aui-change-actions"
+      role="group"
+      aria-label="Changes"
+      tabIndex={-1}
+    >
+      <Button size="sm" disabled={!dirty || saving} onClick={onDiscard}>
+        Discard
+      </Button>
+      <Button
+        ref={trigger}
+        size="sm"
+        variant={reviewLabel === 'Save' ? 'primary' : 'secondary'}
+        disabled={!dirty || saving}
+        onClick={() => setDialog('review')}
+      >
+        {reviewLabel}
+      </Button>
+      <Dialog
+        open={dirty && dialog !== null}
+        onOpenChange={(open) => {
+          if (!open && !saving) close()
+        }}
+      >
+        <DialogContent
+          className={review ? 'aui-review max-w-[35rem]' : 'max-w-[30rem]'}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            const button = trigger.current
+            const origin = leaveFrom.current ?? (button?.disabled ? button.parentElement : button)
+            origin?.focus()
+            leaveFrom.current = null
+          }}
+        >
+          <DialogHeader className="gap-2.5 pb-2.5">
+            <DialogTitle className="pr-5">
+              {review ? 'Apply these changes?' : 'Leave without saving?'}
+            </DialogTitle>
+            <DialogDescription>
+              {review
+                ? 'Only the changes below are applied. If you edit again, review again.'
+                : 'Your changes on this page are not saved.'}
+            </DialogDescription>
+          </DialogHeader>
+          {review && <ChangeList changes={changes} />}
+          {failed && (
+            <p role="alert" className="text-sm text-ds-danger">
+              Could not apply changes. Try again.
+            </p>
+          )}
+          <DialogFooter className="aui-form-footer">
+            <Button size="sm" disabled={saving} onClick={close}>
+              {review ? 'Cancel' : 'Stay'}
+            </Button>
+            {review ? (
+              <Button size="sm" variant="primary" disabled={saving} onClick={apply}>
+                {saving ? 'Applying…' : 'Apply changes'}
+              </Button>
+            ) : (
+              <Button size="sm" variant="primary" onClick={discardAndLeave}>
+                Leave
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+
+function CopyButton({ text, label }: { text: string; label: string }) {
+  const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
+  useEffect(() => {
+    if (status !== 'copied') return
+    const timer = window.setTimeout(() => setStatus('idle'), 2000)
+    return () => window.clearTimeout(timer)
+  }, [status])
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text)
+      setStatus('copied')
+    } catch {
+      setStatus('failed')
+    }
+  }
+  return (
+    <>
+      {status === 'failed' && (
+        <span role="alert" className="text-sm text-ds-danger">
+          Copy failed. Select the text to copy it.
+        </span>
+      )}
+      <Button size="sm" onClick={copy} aria-live="polite">
+        {status === 'copied' ? 'Copied' : label}
+      </Button>
+    </>
+  )
+}
+
+function Code({ code }: { code: string }) {
+  return (
+    <pre className="aui-code">
+      <code>{code}</code>
+    </pre>
+  )
+}
+
+export function CodeBlock({ code, label }: { code: string; label?: ReactNode }) {
+  return (
+    <div data-slot="code-block" className="grid min-w-0 gap-3.5">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {label && <span className="mr-auto text-[0.8125rem] text-ds-muted">{label}</span>}
+        <CopyButton key={code} text={code} label="Copy" />
+      </div>
+      <Code code={code} />
+    </div>
+  )
+}
+
+export interface SecretOnceProps {
+  /** Obtain the key on the client after opening the dialog. */
+  reveal: () => string | Promise<string>
+  label?: string
+  defaultOpen?: boolean
+  onDismiss?: () => void
+}
+
+export function SecretOnce({
+  reveal,
+  label = 'Show key',
+  defaultOpen = false,
+  onDismiss,
+}: SecretOnceProps) {
+  const [open, setOpen] = useState(defaultOpen)
+  const [dismissed, setDismissed] = useState(false)
+  const [key, setKey] = useState<string | null>(null)
+  const requested = useRef(false)
+
+  useEffect(() => {
+    if (!open || requested.current) return
+    requested.current = true
+    Promise.resolve()
+      .then(reveal)
+      .then((value) => {
+        if (requested.current) setKey(value)
+      })
+      .catch(() => {
+        if (requested.current) setKey('')
+      })
+  }, [open, reveal])
+
+  function dismiss() {
+    requested.current = false
+    setKey(null)
+    setOpen(false)
+    setDismissed(true)
+    onDismiss?.()
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) dismiss()
+        else if (!dismissed) setOpen(true)
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button size="sm" aria-disabled={dismissed}>
+          {dismissed ? 'Key hidden' : label}
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-[30rem]">
+        <DialogHeader className="gap-2.5 pb-2.5">
+          <DialogTitle className="pr-5">Copy the key now</DialogTitle>
+          <DialogDescription>
+            It is not shown again. If you lose it, revoke it and make a new one.
+          </DialogDescription>
+        </DialogHeader>
+        {key === null ? (
+          <p role="status">Loading key…</p>
+        ) : key ? (
+          <Code code={key} />
+        ) : (
+          <p role="alert">Could not load the key.</p>
+        )}
+        <DialogFooter className="aui-form-footer">
+          {key && <CopyButton text={key} label="Copy key" />}
+          <Button size="sm" variant="primary" onClick={dismiss}>
+            Done
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

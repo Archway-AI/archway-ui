@@ -395,6 +395,8 @@ export interface FrameTabs {
 }
 
 export interface FrameActions {
+  /** App controls in the title row, such as UnsavedChanges. */
+  readonly content?: ReactNode
   readonly primary?: FrameAction
   readonly secondary?: readonly FrameAction[]
 }
@@ -437,6 +439,8 @@ export interface AppFrameProps {
   /** A row of links below the title. */
   readonly tabs?: FrameTabs
   readonly actions?: FrameActions
+  /** An open SidePanel shares the page with the list. */
+  readonly panel?: ReactNode
   /** The app's search, in the header of every page: a field on a desktop, an icon on a phone. */
   readonly search?: FrameSearch | FrameSearchProvider
   readonly assistant?: FrameAssistant
@@ -1996,8 +2000,9 @@ export function AppFrame(props: AppFrameProps) {
               </Link>
             ) : null}
             <h1 className="aui-frame__title">{title}</h1>
-            {actions?.primary || actions?.secondary?.length ? (
+            {actions?.content != null || actions?.primary || actions?.secondary?.length ? (
               <div className="aui-frame__actions">
+                {actions.content}
                 {actions.secondary?.map((action) => (
                   <ActionControl
                     key={action.label}
@@ -2033,6 +2038,7 @@ export function AppFrame(props: AppFrameProps) {
         {tabs?.pages.length ? <PageTabs tabs={tabs} label={`${title} pages`} Link={Link} /> : null}
         {children}
       </main>
+      {props.panel}
       {assistant ? (
         <AssistantPanel
           id={assistantId}

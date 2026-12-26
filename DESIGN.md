@@ -69,8 +69,8 @@ the first npm release of that package. Check npm for it before you start.
   own logos and colors.
 - **Call the assistant “Assistant”.** The outline button shows a small blue circle with an A.
   Keep its words, panel and suggestions neutral.
-- **Pair a 6 px dot with plain words for a state.** Use `Badge` with `idle`, `ok`, `warn` or `err`.
-  Only a late or failed state gets red words. A deadline still ahead gets an amber dot.
+- **Pair a 6 px dot with plain words for a state.** Use `Badge` with `idle`, `info`, `ok`, `warn`, `bad` or `err`.
+  Use `bad` for a red dot with plain words. Only `err` (late or failed) gets red words. A deadline still ahead gets an amber dot.
   Use `neutral` or `accent` for tags. Color alone never explains a state.
 - **One name per thing.** On screen say "organization" and "store", not "workspace" or "tenant". App
   names come from Console's data, never from the slug.
@@ -78,6 +78,63 @@ the first npm release of that package. Check npm for it before you start.
   words.
 - **Every page has its other states**: loading, nothing yet, no match for a filter, no access, not
   available. "Nothing yet" and "no match" are different sentences, and "nothing yet" names the next step.
+
+## Build a page
+
+Import page parts from `@archwayai/ui/ui`. Load the shared styles once. Include the package in the
+app's Tailwind scan. See [the running examples](examples/parts/README.md).
+
+### Lists and details
+
+- Use `TabsList variant="page"` for views within a page. Put a number in `TabsTrigger count`.
+  Keep the segmented default for a compact choice. Use `AppFrame.tabs` for links between pages.
+- Above the list, use `FilterChips` for one choice and `MetricStrip` for related numbers.
+  Tell people whether the numbers cover this page or all matching records.
+- Give `DataTable` a label, stable row IDs and columns. Add a second line with `detail`.
+  Single lines start at 52 px and two lines at 60 px. Longer text can grow. A `Card` supplies
+  the outside border when the table sits inside one.
+- Use `rowHref` for a record link or `onOpen` for a panel. Put independent actions in `rowActions`.
+  Mark the phone columns with `primary`, `secondary`, `value` and `state`. Choose one per position.
+  Keep other details in the record. With no marks the first four columns fill these positions.
+- A column comparator sorts the rows the app has loaded. For a server-wide sort, let the app
+  order the results. Show more appends to the same list. Set `total` to the matching count.
+  Pass `loading`, `empty`, `nothing` or `failed` as the table state and offer a retry when possible.
+- Pass `selectionActions` to work on checked rows on this page. Change `pageKey` on a new page
+  or filter to clear local checks. Keep the key for Show more. To carry IDs between pages,
+  own `selection.ids` and `selection.onChange` and put the full count and actions outside the table.
+  The header checkbox only changes the visible page.
+- Mount `SidePanel` in `AppFrame.panel` while a record is open. Give it a record title, body,
+  optional footer and an `onClose` that removes it. Keep the opener mounted for focus return.
+  The list remains interactive beside the panel. On a phone, Back returns to the list.
+- Use `Facts` for label and value pairs. Send `History` events newest first with a person
+  and a readable time. Add an ISO date or timestamp when available.
+
+### Forms and feedback
+
+- Use `LonePage` for sign-in or one question. Supply the person's email when known and one
+  heading in the page body. For a longer form, pass numbered stages to `Steps` with `current`
+  starting at one.
+- Give each `SettingRow` a visible label. Match `htmlFor` to the field ID. For a second line,
+  point the field's `aria-describedby` at the ID followed by `-description`. Use a `Switch` for
+  an on/off setting, `SelectField` for a list, `Textarea` for longer text and `RadioGroup` for
+  visible choices under a legend.
+- Put `UnsavedChanges` in `AppFrame.actions.content`. Keep the draft and saved values in the app.
+  Pass only changed fields with their before and after text. Restore the saved values on discard.
+  Reject a failed save to keep the review open. On success, update the saved values.
+  Same-origin links ask first. The browser handles closing or reloading the page. For navigation
+  from an app callback, call `requestLeave(navigate)` on the component ref.
+- Put confirm and cancel buttons in `DialogFooter`. Use one short `Toast` for a saved result.
+  Give an `EmptyState` a useful next action.
+- Use `CodeBlock` for repeatable instructions. Use `SecretOnce` for a newly issued key.
+  Supply a client-side `reveal` callback and clear the app's copy on dismissal. The server
+  must enforce one-time access across reloads.
+
+### Charts
+
+Pass `Chart` a label and nonnegative points. Use `bars` for comparisons, `line` for a series
+and `share` for fractions of one, or pass the total as `max` for counts. The same `formatValue`
+supplies hover and focus readings and the screen-reader table. Tab enters the chart once.
+Arrow keys move between points. Home and End jump to the first and last.
 
 ## Put an app in the frame
 

@@ -1,0 +1,299 @@
+'use client'
+
+import { useState, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react'
+import { Check } from 'lucide-react'
+import { cn } from './tokens.js'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui.js'
+
+export interface Fact {
+  readonly label: string
+  readonly value: ReactNode
+}
+
+export interface FactsProps extends Omit<ComponentProps<'dl'>, 'children'> {
+  readonly items: readonly Fact[]
+}
+
+export function Facts({ items, className, ...props }: FactsProps) {
+  return (
+    <dl
+      data-slot="facts"
+      className={cn('@container py-2 text-[0.8125rem] leading-[1.125rem] wrap-anywhere', className)}
+      {...props}
+    >
+      {items.map(({ label, value }) => (
+        <div
+          key={label}
+          className="flex flex-col gap-x-3 px-4 py-1.5 @min-[15rem]:flex-row @min-[15rem]:items-center @min-[15rem]:justify-between"
+        >
+          <dt className="text-ds-muted">{label}</dt>
+          <dd className="aui-num text-ds-foreground @min-[15rem]:text-end">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+export interface HistoryItem {
+  readonly event: string
+  readonly who?: string
+  readonly when: string
+  /** Machine-readable date or timestamp for the time element. */
+  readonly dateTime?: string
+}
+
+export interface HistoryProps extends Omit<ComponentProps<'ol'>, 'children'> {
+  /** Pass events newest first. */
+  readonly items: readonly HistoryItem[]
+}
+
+export function History({ items, className, ...props }: HistoryProps) {
+  return (
+    <ol
+      data-slot="history"
+      role="list"
+      className={cn(
+        '@container py-1.5 text-[0.8125rem] leading-[1.125rem] wrap-anywhere',
+        className
+      )}
+      {...props}
+    >
+      {items.map(({ event, who, when, dateTime }, index) => (
+        <li
+          key={index}
+          className="grid grid-cols-[auto_1fr] items-center gap-x-3 px-4 py-[0.5625rem] @min-[22rem]:grid-cols-[auto_1fr_auto]"
+        >
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-ds-line-strong" />
+          <div>
+            <div className="text-sm leading-5 text-ds-foreground">{event}</div>
+            {who && <div className="text-ds-muted">{who}</div>}
+          </div>
+          <span className="aui-num col-start-2 text-ds-dim @min-[22rem]:col-start-3">
+            {dateTime ? <time dateTime={dateTime}>{when}</time> : when}
+          </span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+export interface StepsProps extends Omit<ComponentProps<'ol'>, 'children'> {
+  readonly items: readonly string[]
+  /** Numbered from one. A step before the current one is complete. */
+  readonly current: number
+}
+
+export function Steps({ items, current, className, ...props }: StepsProps) {
+  return (
+    <ol data-slot="steps" role="list" className={cn('aui-steps', className)} {...props}>
+      {items.map((item, index) => (
+        <li key={index} aria-current={index + 1 === current ? 'step' : undefined}>
+          <span className="aui-steps__marker">
+            {index + 1 < current ? (
+              <>
+                <Check aria-hidden="true" className="size-3" />
+                <span className="sr-only">Completed</span>
+              </>
+            ) : (
+              index + 1
+            )}
+          </span>
+          {item}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+export interface ChartPoint {
+  readonly label: string
+  /** A nonnegative count or measurement. */
+  readonly value: number
+}
+
+export interface ChartProps extends Omit<ComponentProps<'div'>, 'children'> {
+  readonly label: string
+  readonly kind: 'bars' | 'line' | 'share'
+  readonly data: readonly ChartPoint[]
+  /** Upper bound. For shares, pass the total or use fractions of one. */
+  readonly max?: number
+  readonly formatValue?: (value: number) => string
+}
+
+function movePoint(event: KeyboardEvent<HTMLButtonElement>, index: number, length: number) {
+  let next: number
+  switch (event.key) {
+    case 'ArrowLeft':
+    case 'ArrowUp':
+      next = Math.max(0, index - 1)
+      break
+    case 'ArrowRight':
+    case 'ArrowDown':
+      next = Math.min(length - 1, index + 1)
+      break
+    case 'Home':
+      next = 0
+      break
+    case 'End':
+      next = length - 1
+      break
+    default:
+      return
+  }
+  event.preventDefault()
+  const points = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
+    '[data-slot="chart-point"]'
+  )
+  points?.[next]?.focus()
+}
+
+export function Chart({
+  kind,
+  data,
+  label,
+  max,
+  formatValue = String,
+  className,
+  ...props
+}: ChartProps) {
+  const [focusIndex, setFocusIndex] = useState(0)
+  const [openIndex, setOpenIndex] = useState<number | null>(null)
+  const ceiling =
+    data.reduce((high, point) => Math.max(high, point.value), max ?? (kind === 'share' ? 1 : 0)) ||
+    1
+  const points = data.map(({ label, value }) => ({
+    label,
+    text: formatValue(value),
+    ratio: value / ceiling,
+  }))
+
+  return (
+    <div
+      data-slot="chart"
+      data-kind={kind}
+      role="group"
+      aria-label={label}
+      className={cn('aui-chart aui-num', className)}
+      {...props}
+    >
+      {points.length === 0 ? (
+        <p>No data</p>
+      ) : (
+        <TooltipProvider delayDuration={0}>
+          {kind === 'line' && (
+            <div aria-hidden="true" className="aui-chart__scale">
+              <span>{formatValue(ceiling)}</span>
+              <span>{formatValue(ceiling / 2)}</span>
+              <span>{formatValue(0)}</span>
+            </div>
+          )}
+          <div className="aui-chart__plot">
+            {kind === 'line' && (
+              <svg
+                aria-hidden="true"
+                viewBox={'0 0 ' + Math.max(1, points.length - 1) + ' 100'}
+                preserveAspectRatio="none"
+              >
+                <polyline
+                  points={points
+                    .map(({ ratio }, index) => index + ',' + (100 - ratio * 100))
+                    .join(' ')}
+                  fill="none"
+                  stroke="var(--ds-chart-teal)"
+                  strokeWidth={2}
+                  strokeLinejoin="round"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </svg>
+            )}
+            {points.map(({ label, text, ratio }, index) => {
+              const value = label + ', ' + text
+              const size = ratio * 100 + '%'
+              return (
+                <Tooltip
+                  key={index}
+                  open={index === openIndex}
+                  onOpenChange={(open) => setOpenIndex(open ? index : null)}
+                >
+                  <TooltipTrigger
+                    type="button"
+                    data-slot="chart-point"
+                    aria-label={value}
+                    tabIndex={index === Math.min(focusIndex, points.length - 1) ? 0 : -1}
+                    onFocus={() => setFocusIndex(index)}
+                    onKeyDown={(event) => movePoint(event, index, points.length)}
+                    onClick={(event) => {
+                      // A tap should show the same reading as a hover.
+                      event.preventDefault()
+                      setOpenIndex(index)
+                    }}
+                  >
+                    {kind === 'share' && (
+                      <>
+                        <span>{label}</span>
+                        <span className="aui-chart__track">
+                          <span style={{ width: size }} />
+                        </span>
+                        <span>{text}</span>
+                      </>
+                    )}
+                    {kind === 'bars' && (
+                      <span className="aui-chart__bar" style={{ height: size }} />
+                    )}
+                    {kind === 'line' && (
+                      <span className="aui-chart__dot" style={{ bottom: size }} />
+                    )}
+                  </TooltipTrigger>
+                  <TooltipContent
+                    className="max-w-[calc(100vw-1rem)] wrap-anywhere"
+                    collisionPadding={8}
+                  >
+                    {value}
+                  </TooltipContent>
+                </Tooltip>
+              )
+            })}
+          </div>
+          {kind !== 'share' && (
+            <div
+              aria-hidden="true"
+              className="aui-chart__axis"
+              data-dense={kind === 'line' || points.length > 12}
+            >
+              {points.map(({ label }, index) => (
+                <span
+                  key={index}
+                  data-tick={
+                    index % Math.ceil(points.length / 4) === 0 &&
+                    points.length - index > points.length / 8
+                  }
+                >
+                  {label}
+                </span>
+              ))}
+            </div>
+          )}
+        </TooltipProvider>
+      )}
+      <div className="sr-only">
+        <table>
+          <caption>{label}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Label</th>
+              <th scope="col">Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            {points.map(({ label, text }, index) => (
+              <tr key={index}>
+                <th scope="row">{label}</th>
+                <td>{text}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}

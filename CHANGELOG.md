@@ -26,6 +26,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `DataTable` includes responsive rows, sorting, page selection, bulk actions, Show more and list states. Pass `SidePanel` to `AppFrame.panel` to open a record beside the list.
+- `Facts`, `History`, `Steps`, `SettingRow`, `Textarea`, `RadioGroup`, `CodeBlock`, `SecretOnce`, `Chart` and `LonePage` are available from the UI entry point.
+- `AppFrame.actions.content` accepts controls such as `UnsavedChanges`. `DialogFooter` groups the review actions.
+- `TabsList` accepts the page variant and `TabsTrigger` accepts a count. `Badge` adds `info` and `bad` dots with neutral text.
 - `AppFrame` now has separate organization, app and store switchers, a shared phone menu and settings navigation with a back link.
 - `search.onSearch` supplies results for the app and Everywhere. The frame handles keyboard navigation, loading, no results, retry and the Assistant handoff. Existing `search.onOpen` callbacks still work.
 - Store menus accept local stores and an optional draft save callback. Account menus can show email and theme controls.
@@ -43,7 +47,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - App icons use ink on soft grey. The Assistant button has an outline. Only the round mark is blue.
 - `Badge` shows `idle`, `ok`, `warn`, `err` and `agent` as a 6 px dot and plain words. Remove any extra dot you supply. Keep `neutral` and `accent` for tags. The new `idle` tone covers states such as Disabled.
 - Outline buttons have a thinner edge. Fields keep a darker one. Keyboard focus has a 2 px gap and a 2 px ring.
-- `TabsList` has no border.
+- The default segmented `TabsList` has no border. The page variant underlines the current view.
+- Switches, checkboxes, standalone selects, filters and metric values use more compact sizes. Buttons wrap longer text. Simple ink toasts show a check. Empty states use the surrounding page or card border. Dialogs scroll when space is limited.
 - Headings in the Connect components, `ExecutiveAwarenessList` and `ReceiptAuditSection`, and the `EmptyState` eyebrow, are no longer drawn in capitals. The eyebrow is no longer monospace. Connect category labels and the default `ReceiptAuditSection` title are in sentence case.
 - `eyebrow` of `DecisionCard` is optional. Without it, no label is drawn above the headline.
 - `ReceiptAuditSection` uses monospace only for IDs and digests. The revision uses tabular figures.

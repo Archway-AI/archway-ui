@@ -1,0 +1,399 @@
+import { useState, type ReactNode } from 'react'
+import { createRoot } from 'react-dom/client'
+import {
+  AppFrame,
+  type FrameActions,
+  type FrameConsole,
+  type FrameNav,
+  type StoreChoice,
+} from '@archwayai/ui/frame'
+import {
+  Badge,
+  Button,
+  Card,
+  DataTable,
+  Facts,
+  Input,
+  Label,
+  LonePage,
+  SidePanel,
+  Tabs,
+  TabsList,
+  TabsContent,
+  TabsTrigger,
+  Toast,
+} from '@archwayai/ui/ui'
+import { download } from './download'
+import { sample } from '../frame/data.mjs'
+import { appMenu } from '../frame/pages.mjs'
+import { ChartExample, FactsExample, HistoryExample, StepsExample } from './display'
+import {
+  CodeExample,
+  FieldsExample,
+  RadioExample,
+  ChangesExample,
+  SettingsExample,
+  SettingExample,
+} from './forms'
+import { TableExample } from './table'
+
+const params = new URLSearchParams(location.search)
+const route = location.pathname
+const pages = {
+  '/orders': 'Orders',
+  '/orders?state=simple': 'Recent orders',
+  '/orders?state=selected': 'Choose orders',
+  '/orders?state=loading': 'Loading',
+  '/orders?state=empty': 'First order',
+  '/orders?state=nothing': 'No matches',
+  '/orders?state=failed': 'Try again',
+  '/states': 'Payment status',
+  '/receipts': 'Receipts',
+  '/receipts?open=1': 'Receipt details',
+  '/tabs': 'Audience',
+  '/facts': 'Customer details',
+  '/settings': 'Customer account',
+  '/controls': 'Customer controls',
+  '/fields': 'Reply',
+  '/radio': 'Return reason',
+  '/changes': 'Reply times',
+  '/changes?review=1': 'Review changes',
+  '/changes?fail=1': 'Failed save',
+  '/steps': 'New connection',
+  '/history': 'Activity',
+  '/code': 'API keys',
+  '/code?open=1': 'Show a key once',
+  '/bars': 'Revenue',
+  '/line': 'Delivery',
+  '/share': 'Ratings',
+  '/sign-in': 'Sign in',
+  '/question': 'Your organization',
+}
+const links = Object.entries(pages)
+const demo = sample({}) as Omit<FrameConsole, 'links'>
+function Frame({
+  title,
+  app = 'commerce',
+  current,
+  editing = false,
+  children,
+  actions,
+  panel,
+}: {
+  title: string
+  app?: string
+  current?: string
+  editing?: boolean
+  children: ReactNode
+  actions?: FrameActions
+  panel?: ReactNode
+}) {
+  const [store, choose] = useState<StoreChoice>(
+    app === 'action-ledger' ? { kind: 'all' } : { kind: 'store', ...demo.stores[0] }
+  )
+  const name = demo.apps.find((entry: { slug: string }) => entry.slug === app)?.name ?? app
+  const to = (path: string) => links.find(([href]) => path.endsWith(href))?.[0] ?? '/'
+  return (
+    <AppFrame
+      appSlug={app}
+      appName={name}
+      appHome="/"
+      title={title}
+      console={{
+        ...demo,
+        links: {
+          home: '/',
+          stores: '/',
+          people: null,
+          attention: '/',
+          orgSettings: null,
+          mySettings: '/settings',
+        },
+      }}
+      store={{ kind: 'menu', chosen: store, all: {}, onChoose: choose }}
+      nav={appMenu(app, name, to, current, editing) as FrameNav}
+      actions={actions}
+      panel={panel}
+      search={{
+        label: 'Search ' + name,
+        onSearch: (query) =>
+          links
+            .filter(([, label]) => label.toLowerCase().includes(query.toLowerCase()))
+            .map(([id, label]) => ({ id, label, onSelect: () => location.assign(id) })),
+      }}
+      account={{ name: 'Maya Chen', items: [{ label: 'Sign out', href: '/sign-in' }] }}
+      assistant={{
+        name: 'Assistant',
+        context: title,
+        content: <p>Ask about {title.toLowerCase()}.</p>,
+      }}
+    >
+      {children}
+    </AppFrame>
+  )
+}
+
+const ledger = [
+  ['Draft 5 replies', 'Completed', 'Today, 9:44'],
+  ['Read sales by channel', 'Logged', 'Today, 9:40'],
+  ['Change 3 steps in Win-back', 'Completed', 'Today, 9:32'],
+  ['Publish Win-back', 'Proposed', 'Today, 9:27'],
+  ['Change a price on the moss bowl', 'Blocked', 'Today, 9:20'],
+  ['Send Winter glaze', 'Proposed', 'Today, 9:12'],
+  ['Refund $184.00 to Jon Bell', 'Proposed', 'Today, 9:06'],
+  ['Change 36 prices', 'Proposed', 'Today, 9:02'],
+  ['Hold 84 moss bowls', 'Completed', '21 Dec, 10:02'],
+  ['Hold 84 moss bowls', 'Approved', '21 Dec, 10:01'],
+].map(([about, status, when], i) => ({ id: String(1284 - i), about, status, when }))
+
+function Receipts() {
+  const [record, open] = useState(params.has('open') ? ledger[8] : undefined)
+  const panel = record && (
+    <SidePanel
+      title={'Receipt ' + record.id}
+      onClose={() => open(undefined)}
+      footer={
+        <>
+          <Button variant="ghost" onClick={() => open(ledger[9])}>
+            Open the request
+          </Button>
+          <Button onClick={() => download('receipt-' + record.id, record)}>Download</Button>
+        </>
+      }
+    >
+      <div>
+        <Badge
+          tone={record.status === 'Completed' ? 'ok' : record.status === 'Blocked' ? 'bad' : 'idle'}
+        >
+          {record.status}
+        </Badge>
+        <p className="text-lg font-semibold tracking-tight">{record.about}</p>
+      </div>
+      <Card>
+        <Facts
+          items={[
+            { label: 'By', value: 'Assistant' },
+            ...(record.id === '1276'
+              ? [{ label: 'Approved by', value: 'Maya Chen, receipt 1275' }]
+              : []),
+            { label: 'Store', value: 'Fieldwork Goods' },
+            { label: 'Result', value: record.id === '1276' ? '84 bowls held' : record.status },
+            { label: 'When', value: record.when },
+            { label: 'Checked', value: <Badge tone="ok">Unchanged</Badge> },
+          ]}
+        />
+      </Card>
+      <details>
+        <summary className="cursor-pointer text-sm text-ds-muted">For developers</summary>
+        <p className="aui-mono mt-2 text-xs">receipt_{record.id}</p>
+      </details>
+    </SidePanel>
+  )
+  return (
+    <Frame
+      app="action-ledger"
+      title="Receipts"
+      current="receipts"
+      panel={panel}
+      actions={{ secondary: [{ label: 'Export', onSelect: () => download('receipts', ledger) }] }}
+    >
+      <DataTable
+        label="Receipts"
+        rows={ledger}
+        rowId={(row) => row.id}
+        rowLabel={(row) => 'receipt ' + row.id}
+        onOpen={open}
+        currentId={record?.id}
+        columns={[
+          { id: 'id', label: 'Receipt', phone: 'primary', width: '20%', cell: (row) => row.id },
+          {
+            id: 'about',
+            label: 'About',
+            phone: 'secondary',
+            cell: (row) => row.about,
+            detail: (row) => row.status,
+          },
+          {
+            id: 'when',
+            label: 'When',
+            phone: 'value',
+            width: '25%',
+            align: 'right',
+            cell: (row) => row.when,
+          },
+        ]}
+      />
+    </Frame>
+  )
+}
+
+function StateExample() {
+  return (
+    <div className="grid max-w-sm gap-5">
+      <Card>
+        <Facts
+          items={[
+            { label: 'Order 20461', value: <Badge tone="ok">Paid</Badge> },
+            { label: 'Order 20460', value: <Badge tone="idle">Scheduled</Badge> },
+            { label: 'Order 20459', value: <Badge tone="info">Processing</Badge> },
+            { label: 'Order 20458', value: <Badge tone="warn">Needs review</Badge> },
+            { label: 'Order 20457', value: <Badge tone="bad">Blocked</Badge> },
+            { label: 'Order 20456', value: <Badge tone="err">Payment failed</Badge> },
+          ]}
+        />
+      </Card>
+      <Toast title="Payment recorded" tone="ink" />
+    </div>
+  )
+}
+
+function Audience() {
+  const groups = [
+    ['Profiles', 3241],
+    ['Lists', 8],
+    ['Segments', 2],
+    ['Suppressed', 0],
+  ] as const
+  return (
+    <Tabs defaultValue="Profiles">
+      <TabsList variant="page" aria-label="Audience">
+        {groups.map(([name, count]) => (
+          <TabsTrigger key={name} value={name} count={count}>
+            {name}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+      {groups.map(([name, count]) => (
+        <TabsContent className="pt-6" key={name} value={name}>
+          {name} ({count})
+        </TabsContent>
+      ))}
+    </Tabs>
+  )
+}
+
+function SignIn({ question }: { question: boolean }) {
+  const [done, setDone] = useState(false)
+  return (
+    <LonePage email={question ? 'maya@example.com' : undefined}>
+      <h1>{question ? 'What’s your organization called?' : 'Sign in to Archway'}</h1>
+      <form
+        className="grid gap-3"
+        onSubmit={(event) => {
+          event.preventDefault()
+          setDone(true)
+        }}
+      >
+        <Label htmlFor="answer">{question ? 'Organization name' : 'Email'}</Label>
+        <Input
+          id="answer"
+          type={question ? 'text' : 'email'}
+          required
+          defaultValue={question ? 'Fieldwork Group' : 'maya@example.com'}
+        />
+        <Button variant="primary" type="submit">
+          Continue
+        </Button>
+        {done && (
+          <p role="status">
+            Example complete.{' '}
+            <a className="underline" href="/">
+              All examples
+            </a>
+          </p>
+        )}
+      </form>
+    </LonePage>
+  )
+}
+
+function Examples() {
+  switch (route) {
+    case '/orders':
+      return (
+        <TableExample
+          state={params.get('state') ?? 'ready'}
+          render={(body, exportOrders, create) => (
+            <Frame
+              current="orders"
+              title="Orders"
+              actions={{
+                primary: { label: 'Create order', onSelect: create },
+                secondary: [{ label: 'Export', onSelect: exportOrders }],
+              }}
+            >
+              {body}
+            </Frame>
+          )}
+        />
+      )
+    case '/receipts':
+      return <Receipts />
+    case '/settings':
+      return (
+        <SettingsExample
+          render={(body, actions) => (
+            <Frame
+              app="subscriptions"
+              current="customer-account"
+              editing
+              title="Customer account"
+              actions={{ content: actions }}
+            >
+              {body}
+            </Frame>
+          )}
+        />
+      )
+    case '/changes':
+      return (
+        <ChangesExample
+          review={params.has('review')}
+          fail={params.has('fail')}
+          render={(body, actions) => (
+            <Frame
+              app="helpdesk"
+              current="reply-times"
+              editing
+              title="Reply times"
+              actions={{ content: actions }}
+            >
+              {body}
+            </Frame>
+          )}
+        />
+      )
+    case '/sign-in':
+    case '/question':
+      return <SignIn question={route === '/question'} />
+  }
+  const parts: Record<string, ReactNode> = {
+    '/states': <StateExample />,
+    '/tabs': <Audience />,
+    '/facts': <FactsExample />,
+    '/history': <HistoryExample />,
+    '/controls': <SettingExample />,
+    '/fields': <FieldsExample />,
+    '/radio': <RadioExample />,
+    '/steps': <StepsExample />,
+    '/code': <CodeExample revealed={params.has('open')} />,
+    '/line': <ChartExample kind="line" />,
+    '/bars': <ChartExample kind="bars" />,
+    '/share': <ChartExample kind="share" />,
+  }
+  const title = links.find(([href]) => href === route)?.[1]
+  if (title) return <Frame title={title}>{parts[route]}</Frame>
+  return (
+    <Frame title={route === '/inbox' ? 'Inbox' : 'Page parts'}>
+      <nav className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {links.map(([href, name]) => (
+          <a className="underline" key={href} href={href}>
+            {name}
+          </a>
+        ))}
+      </nav>
+    </Frame>
+  )
+}
+
+createRoot(document.getElementById('root')!).render(<Examples />)

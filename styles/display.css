@@ -1,0 +1,216 @@
+.aui-steps {
+  container: aui-steps / inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 0.75rem;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  color: var(--ds-muted);
+  overflow-wrap: anywhere;
+}
+
+.aui-steps > li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.aui-steps > li + li::before {
+  content: '';
+  flex: 0 0 1.75rem;
+  height: 1px;
+  margin-inline: 0.75rem 0.25rem;
+  background: var(--ds-line);
+}
+
+.aui-steps__marker {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-width: 1.375rem;
+  height: 1.375rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: 999px;
+}
+
+.aui-steps [aria-current='step'] {
+  color: var(--ds-foreground);
+  font-weight: 500;
+}
+
+.aui-steps [aria-current='step'] .aui-steps__marker {
+  color: var(--ds-on-ink);
+  background: var(--ds-foreground);
+  border-color: transparent;
+}
+
+@container aui-steps (width < 41rem) {
+  .aui-steps > li {
+    flex-basis: 100%;
+  }
+  .aui-steps > li + li::before {
+    content: none;
+  }
+}
+
+.aui-chart {
+  container: aui-chart / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--ds-dim);
+  overflow-wrap: anywhere;
+}
+
+.aui-chart__plot {
+  position: relative;
+  display: flex;
+  height: 9.375rem;
+}
+
+.aui-chart [data-slot='chart-point'] {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: crosshair;
+}
+
+.aui-chart [data-slot='chart-point']:focus-visible {
+  outline: 2px solid var(--ds-foreground);
+  outline-offset: 2px;
+  z-index: 1;
+}
+
+.aui-chart__bar {
+  width: min(4.5rem, max(60%, 100% - 0.5rem));
+  background: var(--ds-chart-teal);
+  border-radius: 0.125rem 0.125rem 0 0;
+}
+
+.aui-chart[data-kind='line'] {
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+}
+
+.aui-chart[data-kind='line'] .aui-chart__plot {
+  height: 7.5rem;
+  background: linear-gradient(var(--ds-line), var(--ds-line)) center / 100% 1px no-repeat;
+  border-block: 1px solid var(--ds-line);
+}
+
+.aui-chart__scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: end;
+  margin-block: -0.5rem;
+}
+
+.aui-chart__plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.aui-chart__dot {
+  position: absolute;
+  width: 0.5rem;
+  height: 0.5rem;
+  transform: translateY(50%);
+  border-radius: 50%;
+  background: var(--ds-chart-teal);
+}
+
+/* Endpoints sit on the edges of the plot, with half a column each. */
+.aui-chart[data-kind='line'] button:is(:first-of-type, :last-of-type):not(:only-of-type) {
+  flex: 0.5;
+}
+
+.aui-chart__plot button:first-of-type:not(:only-of-type) .aui-chart__dot {
+  left: -0.25rem;
+}
+
+.aui-chart__plot button:last-of-type:not(:only-of-type) .aui-chart__dot {
+  right: -0.25rem;
+}
+
+.aui-chart__plot:has(button + button) button[data-state='closed'] .aui-chart__dot {
+  display: none;
+}
+
+.aui-chart__axis {
+  grid-column: -2 / -1;
+  display: flex;
+  justify-content: space-between;
+  text-align: center;
+}
+
+.aui-chart__axis[data-dense='false'] span {
+  flex: 1;
+}
+
+.aui-chart__axis[data-dense='true'] span:not(:first-child, :last-child, [data-tick='true']) {
+  display: none;
+}
+
+@container aui-chart (width < 30rem) {
+  .aui-chart__axis span:not(:first-child, :last-child) {
+    display: none;
+  }
+  .aui-chart__axis span:first-child {
+    text-align: start;
+  }
+  .aui-chart__axis span:last-child {
+    text-align: end;
+  }
+}
+
+.aui-chart[data-kind='share'] .aui-chart__plot {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(1rem, 1fr) minmax(0, max-content);
+  column-gap: 0.75rem;
+  height: auto;
+  color: var(--ds-muted);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.aui-chart[data-kind='share'] [data-slot='chart-point'] {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  padding-block: 0.375rem;
+  text-align: start;
+}
+
+.aui-chart[data-kind='share'] button > :last-child {
+  color: var(--ds-foreground);
+  text-align: end;
+}
+
+.aui-chart__track {
+  height: 0.375rem;
+  border-radius: 0.1875rem;
+  background: var(--ds-subtle);
+}
+
+.aui-chart__track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ds-chart-teal);
+}
