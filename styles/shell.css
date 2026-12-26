@@ -663,13 +663,15 @@
 .aui-frame__where:focus-visible,
 .aui-frame__item:focus-visible,
 .aui-frame__page-tab:focus-visible,
-.aui-frame__tab:focus-visible,
-.aui-frame__main:focus-visible {
+.aui-frame__tab:focus-visible {
   outline-offset: -2px;
 }
 
-/* Programmatic focus on non-interactive headings preserves screen-reader focus without flashing a box. */
-:is(h1, h2, h3, .aui-frame__title)[tabindex='-1']:is(:focus, :focus-visible) {
+/*
+ * Focus set by code on a heading or on <main> keeps the screen reader's place without drawing a box.
+ * A click on the page also focuses <main>, and the next key press drew a ring around the whole page.
+ */
+:is(h1, h2, h3, .aui-frame__title, .aui-frame__main)[tabindex='-1']:is(:focus, :focus-visible) {
   outline: none;
 }
 
