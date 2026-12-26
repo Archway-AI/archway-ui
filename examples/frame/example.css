@@ -455,6 +455,19 @@ body {
 .ex-editor {
   display: block;
 }
+/* A sticky editor toolbar can consume the normal top inset. */
+.ex-editor::before {
+  content: 'Draft mode';
+  display: block;
+  background: var(--ds-subtle);
+  padding: 0.5rem 1.75rem;
+  margin: -1rem -1rem 1rem;
+}
+@media (min-width: 48rem) {
+  .ex-editor::before {
+    margin: -1.5rem -1.75rem 1rem;
+  }
+}
 .ex-editor textarea {
   height: 50vh;
 }

@@ -29,6 +29,10 @@ export async function layout(load) {
   const bar = editor.querySelector('.aui-frame__bar').getBoundingClientRect()
   const field = editor.querySelector('.ex-editor textarea').getBoundingClientRect()
   const errors = []
+  const heading = editor.querySelector('.aui-frame__page').getBoundingClientRect()
+  const toolbar = editor.querySelector('.ex-editor').getBoundingClientRect()
+  if (toolbar.top < heading.bottom)
+    errors.push('Editor toolbar starts ' + (heading.bottom - toolbar.top) + ' px inside title')
   if (
     expected < 600 ||
     Math.abs(area.height - expected) > 1 ||
