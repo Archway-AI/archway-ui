@@ -894,7 +894,8 @@ a.aui-frame__item[aria-current='page'] {
   font-weight: 600;
 }
 .aui-frame__bar > .aui-frame__apps {
-  flex: 0 1 8.375rem;
+  flex: 0 1 10.5rem;
+  justify-content: space-between;
   padding-right: 0.25rem;
   font-weight: 500;
 }
@@ -1192,6 +1193,9 @@ button.aui-frame__change[aria-expanded='true'] {
 }
 .aui-frame-picker .aui-frame-menu__row:hover:not(:disabled, [aria-current]) {
   background: var(--ds-hover);
+}
+.aui-frame-picker__apps .aui-frame-menu__row {
+  padding-inline: 0.625rem;
 }
 .aui-frame-picker .aui-frame-menu__row:disabled {
   color: var(--ds-muted);

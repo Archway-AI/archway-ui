@@ -36,11 +36,15 @@ export type AppSlug =
   | 'crm'
   | 'links'
   | 'content'
+  | 'knowledge'
   | 'pixel'
 
 /* 16 by 16 line icons, drawn with the current color. */
 const GLYPHS = {
   arrow: <path d="M4.5 11.5l7-7M5.5 4.5h6v6" />,
+  book: (
+    <path d="M8 4C6 2.8 4.5 2.5 2 2.5v10c2.5 0 4 .3 6 1.5 2-1.2 3.5-1.5 6-1.5v-10c-2.5 0-4 .3-6 1.5v10" />
+  ),
   building: <path d="M3.5 13.5v-11h6v11M9.5 6.5h3v7M2 13.5h12M5.5 5h2M5.5 7.5h2M5.5 10h2" />,
   bag: <path d="M3.5 5.5h9l-.6 8h-7.8zM5.8 7V4.7a2.2 2.2 0 0 1 4.4 0V7" />,
   box: <path d="M8 2.2l5 2.7v6.2l-5 2.7-5-2.7V4.9zM3.2 5L8 7.6 12.8 5M8 7.6v6" />,
@@ -130,6 +134,7 @@ const APP_GLYPHS: Readonly<Record<AppSlug, FrameIconName>> = {
   crm: 'contact',
   links: 'chain',
   content: 'page',
+  knowledge: 'book',
   pixel: 'target',
 }
 

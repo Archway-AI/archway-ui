@@ -355,7 +355,7 @@ async function geometry(size) {
     '.aui-frame__person',
   ]
   let baseline
-  for (const app of ['helpdesk', 'commerce', 'reviews']) {
+  for (const app of ['helpdesk', 'commerce', 'reviews', 'subscriptions', 'action-ledger']) {
     const page = await load('/studio/' + app, size, 100)
     const slots = selectors.map((s) => {
       const el = page.querySelector(bar + ' ' + s)
@@ -364,6 +364,9 @@ async function geometry(size) {
         expect(app, s + ' is visible', width > 0 && height > 0)
       return [x, y, width, height].map(Math.round)
     })
+    const label = page.querySelector(bar + ' .aui-frame__apps .aui-frame-menu__label')
+    expect(app, 'full app name', label.scrollWidth <= label.clientWidth)
+    if (size !== PHONE) slots.push([left(page.querySelector(trigger('apps')))])
     baseline ??= JSON.stringify(slots)
     expect(
       app,
