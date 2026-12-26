@@ -611,9 +611,32 @@ async function fit(size, text) {
   }
 }
 
+async function providerChanges() {
+  const page = await load(
+    '/inbox?console=late&hold=1&open=search&search=slow&q=moss+bowl',
+    WIDE,
+    100
+  )
+  const option = '.aui-frame-search__results [role=option]:not(.aui-frame-search__ask)'
+  await until(() => page.querySelector(option), 'local result')
+  await answer()
+  expect(
+    'new search provider',
+    'previous results disappear during the lookup',
+    !page.querySelector(option)
+  )
+  await until(() => page.querySelector(option), 'new results')
+  expect(
+    'new search provider',
+    'connected results replace local ones',
+    page.querySelectorAll(option).length === 6
+  )
+}
+
 async function run() {
   const all = [
     keyboardChoices,
+    providerChanges,
     ...SIZES.flatMap((size) => [100, 200].map((text) => () => fit(size, text))),
     barStates,
     () => draft(false),

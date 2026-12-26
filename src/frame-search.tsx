@@ -24,11 +24,9 @@ export interface FrameSearchResult {
   readonly onSelect: () => void
 }
 
-export interface FrameSearch {
+interface SearchOptions {
   readonly label: string
   readonly shortcut?: string | undefined
-  /** Open the app's own search when it does not supply results to the frame. */
-  readonly onOpen?: (() => void) | undefined
   /** An empty query can return recent items or actions. */
   readonly onSearch?:
     | ((
@@ -39,6 +37,16 @@ export interface FrameSearch {
     | undefined
   readonly initialQuery?: string | undefined
   readonly onAsk?: ((query: string) => void) | undefined
+}
+
+// Keep the original callback callable for consumers that name this interface.
+export interface FrameSearch extends SearchOptions {
+  readonly onOpen: () => void
+}
+
+export interface FrameSearchProvider extends SearchOptions {
+  readonly onSearch: NonNullable<SearchOptions['onSearch']>
+  readonly onOpen?: (() => void) | undefined
 }
 
 function SearchIcon() {
@@ -66,7 +74,7 @@ export function FrameSearchControl({
   disabled,
 }: {
   readonly appName: string
-  readonly search: FrameSearch
+  readonly search: FrameSearch | FrameSearchProvider
   readonly defaultOpen: boolean
   readonly onAsk?: ((query: string) => void) | undefined
   readonly disabled?: boolean | undefined
@@ -142,7 +150,11 @@ export function FrameSearchControl({
 }
 
 type Request = { query: string; scope: Scope }
-type Reply = { request: Request; rows: readonly FrameSearchResult[] | null }
+type Reply = {
+  request: Request
+  provider: FrameSearchProvider['onSearch']
+  rows: readonly FrameSearchResult[] | null
+}
 
 function SearchPanel({
   label,
@@ -166,7 +178,12 @@ function SearchPanel({
   const { query, scope } = request
   const [reply, setReply] = useState<Reply>()
   const [cursor, setCursor] = useState<number | 'ask' | null>(null)
-  const pending = reply?.request !== request
+  // A different store or organization may replace the provider without changing the query.
+  if (reply && reply.provider !== onSearch) {
+    setReply(undefined)
+    setCursor(null)
+  }
+  const pending = reply?.request !== request || reply.provider !== onSearch
   const failed = !pending && reply.rows === null
   const rows = pending ? [] : (reply.rows ?? [])
   const status = pending ? 'Searching…' : failed ? 'Search failed.' : 'No results found.'
@@ -185,9 +202,9 @@ function SearchPanel({
     async function load() {
       try {
         const results = await onSearch(request.query, request.scope, signal)
-        if (!signal.aborted) setReply({ request, rows: results })
+        if (!signal.aborted) setReply({ request, provider: onSearch, rows: results })
       } catch {
-        if (!signal.aborted) setReply({ request, rows: null })
+        if (!signal.aborted) setReply({ request, provider: onSearch, rows: null })
       }
     }
     void load()

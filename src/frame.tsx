@@ -14,8 +14,8 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react'
-import { FrameSearchControl, type FrameSearch } from './frame-search.js'
-export type { FrameSearch, FrameSearchResult } from './frame-search.js'
+import { FrameSearchControl, type FrameSearch, type FrameSearchProvider } from './frame-search.js'
+export type { FrameSearch, FrameSearchProvider, FrameSearchResult } from './frame-search.js'
 import { ArchwayMark } from './brand.js'
 import { SHOPIFY_BRAND_ICON } from './connect-icons.js'
 import { initialsOf, isSafeNavigationHref, safeShellHref } from './helpers.js'
@@ -433,7 +433,7 @@ export interface AppFrameProps {
   readonly tabs?: FrameTabs
   readonly actions?: FrameActions
   /** The app's search, in the header of every page: a field on a desktop, an icon on a phone. */
-  readonly search?: FrameSearch
+  readonly search?: FrameSearch | FrameSearchProvider
   readonly assistant?: FrameAssistant
   /** An entry in the phone menu. The frame shows the count it is given. */
   readonly approvals?: { readonly href: string; readonly count?: number }
@@ -1376,7 +1376,13 @@ function AccountMenu({
 }
 
 type PickerName = 'menu' | 'org' | 'apps' | 'store'
-type Picker = PickerName | { readonly target: StoreOption }
+type Picker =
+  | PickerName
+  | {
+      readonly key: string
+      readonly from?: string
+      readonly orgId?: string
+    }
 const PICKER_NAMES = {
   menu: 'Menu',
   org: 'Change organization',
@@ -1733,7 +1739,7 @@ export function AppFrame(props: AppFrameProps) {
               option.choice.id === control.confirmId
           )
         : undefined
-    if (target) return { target }
+    if (target) return { key: target.key, from: chosen, orgId: answer?.org.id }
     if (
       defaultOpen === 'menu' ||
       (defaultOpen === 'org' && org?.canChange) ||
@@ -1766,7 +1772,7 @@ export function AppFrame(props: AppFrameProps) {
       return
     }
     if (control.draft) {
-      setPicker({ target: option })
+      setPicker({ key: option.key, from: chosen, orgId: answer?.org.id })
       return
     }
     close()
@@ -1774,7 +1780,24 @@ export function AppFrame(props: AppFrameProps) {
   }
   const match = (name: string) => name.toLowerCase().includes(query.trim().toLowerCase())
   const matches = options.filter((item) => match(item.label))
-  const confirm = picker && typeof picker !== 'string' ? picker.target : null
+  const pending = typeof picker === 'object' ? picker : null
+  const confirm =
+    pending &&
+    control?.draft &&
+    pending.from === chosen &&
+    pending.orgId === answer?.org.id &&
+    canStore
+      ? options.find((option) => option.key === pending.key && !option.off)
+      : null
+  // A refreshed answer can withdraw a choice while its dialog is open.
+  if (
+    (pending && !confirm) ||
+    (picker === 'store' && !canStore) ||
+    (picker === 'apps' && !app.canChange) ||
+    (picker === 'org' && !org?.canChange)
+  ) {
+    close()
+  }
   const finder =
     picker === 'apps'
       ? 'Find an app'
@@ -1805,7 +1828,7 @@ export function AppFrame(props: AppFrameProps) {
     if (assistant?.open === undefined) setOwnOpen(next)
     assistant?.onOpenChange?.(next)
   }
-  const ask = assistant
+  const ask = assistant?.ask
     ? (question: string) => {
         openerRef.current = container.current?.querySelector('.aui-frame__search') ?? null
         setOpen(true)

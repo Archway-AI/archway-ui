@@ -18,9 +18,9 @@ const bundle = await build({
 })
 
 const styles = {
-  '/styles.css': '../../dist/styles.css',
-  '/shell.css': '../../dist/shell.css',
-  '/example.css': './example.css',
+  '/styles.css': await file('../../dist/styles.css'),
+  '/shell.css': await file('../../dist/shell.css'),
+  '/example.css': await file('./example.css'),
 }
 
 const FONT =
@@ -66,7 +66,7 @@ async function answer(url) {
   if (url.pathname === '/check') return ['text/html', CHECK]
   if (url.pathname === '/check.js') return ['text/javascript', await file('./check.mjs')]
   if (url.pathname === '/client.js') return ['text/javascript', bundle.outputFiles[0].contents]
-  if (styles[url.pathname]) return ['text/css', await file(styles[url.pathname])]
+  if (Object.hasOwn(styles, url.pathname)) return ['text/css', styles[url.pathname]]
   return ['text/html', page(url)]
 }
 

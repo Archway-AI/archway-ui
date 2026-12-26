@@ -118,7 +118,8 @@ bottom `nav.settings` link. In settings, pass the settings groups and a `nav.bac
 An item's `pages` appear when its id or a child matches `currentId`. Page actions go beside the title
 and `tabs` below it. The phone menu includes the switchers, page navigation and any `approvals` link.
 
-**Search.** An existing `search={{ label, onOpen }}` opens the app's panel. For the built-in dialog,
+**Search.** An existing `search={{ label, onOpen }}` opens the app's panel. The `FrameSearch`
+type keeps this callback required. For the built-in dialog, use `FrameSearchProvider` and
 provide `onSearch(query, scope, signal)`. Return results synchronously or as a promise. An empty
 query can return recent records and actions. Each result supplies `id`, `label` and `onSelect`.
 The optional `group`, `detail`, `hint` and `icon` describe it. Use the abort signal to stop obsolete
