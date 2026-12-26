@@ -100,6 +100,10 @@ test('Primary buttons and switches keep their label, hover and focus colors', as
   const toggle = renderToStaticMarkup(h(Switch, { checked: true, 'aria-label': 'Enabled' }))
   assert.match(button, /bg-ds-brand text-ds-on-brand/)
   assert.match(button, /hover:bg-ds-brand-hover/)
+  for (const variant of ['ink', 'danger'] as const) {
+    const html = renderToStaticMarkup(h(Button, { variant }, 'Confirm'))
+    assert.match(html, /text-ds-on-ink/)
+  }
   assert.match(toggle, /data-\[state=checked\]:bg-ds-on-brand/)
   for (const control of [button, toggle]) {
     assert.match(

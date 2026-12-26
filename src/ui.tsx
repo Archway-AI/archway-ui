@@ -22,11 +22,11 @@ export type ButtonSize = 'sm' | 'md'
 
 const buttonVariant: Record<ButtonVariant, string> = {
   primary: 'bg-ds-brand text-ds-on-brand border-transparent hover:bg-ds-brand-hover',
-  ink: 'bg-ds-foreground text-ds-on-brand border-transparent hover:bg-ds-ink-hover',
+  ink: 'bg-ds-foreground text-ds-on-ink border-transparent hover:bg-ds-ink-hover',
   secondary: 'bg-ds-card text-ds-foreground border-(--ds-edge) hover:bg-ds-hover',
   ghost:
     'bg-transparent text-ds-muted border-transparent hover:bg-ds-hover hover:text-ds-foreground',
-  danger: 'bg-ds-danger text-ds-on-brand border-transparent hover:opacity-95',
+  danger: 'bg-ds-danger text-ds-on-ink border-transparent hover:opacity-95',
 }
 
 export function Button({
