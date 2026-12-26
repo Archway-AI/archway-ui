@@ -22,6 +22,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Tests in an app that look for the old text need the new text.
 - `DomainBatchGrid` and `DeclineReasonPicker` no longer have a shadow.
 
+### Fixed
+
+- `AppFrame` no longer draws a ring around the whole page after a click on the page and then a key press.
+
 ## [0.14.0] - 2026-12-24
 
 ### Added

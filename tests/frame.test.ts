@@ -1302,7 +1302,7 @@ test('AppIcon and StoreIcon are decorative beside a name and labelled on their o
   )
 })
 
-test('shell.css suppresses visual focus outline on programmatically focused headings', async () => {
+test('shell.css suppresses visual focus outline on programmatically focused headings and main', async () => {
   const css = await readFile(new URL('../dist/shell.css', import.meta.url), 'utf8')
   assert.match(
     css,
@@ -1310,6 +1310,6 @@ test('shell.css suppresses visual focus outline on programmatically focused head
   )
   assert.match(
     css,
-    /:is\(h1,\s*h2,\s*h3,\s*\.aui-frame__title\)\[tabindex='-1'\]:is\(:focus,\s*:focus-visible\)\s*\{[^}]*outline:\s*none;/
+    /:is\(h1,\s*h2,\s*h3,\s*\.aui-frame__title,\s*\.aui-frame__main\)\[tabindex='-1'\]:is\(:focus,\s*:focus-visible\)\s*\{[^}]*outline:\s*none;/
   )
 })
