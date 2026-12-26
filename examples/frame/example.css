@@ -404,3 +404,79 @@ body {
     overflow: hidden;
   }
 }
+
+/* A drawing area grows through the host's flex column to the bottom of the viewport. */
+.aui-frame:has(.ex-canvas) {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+.aui-frame:has(.ex-canvas) .aui-frame__main,
+.ex-flex-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.aui-frame:has(.ex-canvas) .aui-frame__main {
+  padding: 0;
+}
+.ex-flex-body,
+.ex-canvas {
+  flex: 1;
+  min-height: 0;
+}
+.ex-canvas {
+  display: grid;
+  place-items: center;
+  max-height: 100%;
+  background: radial-gradient(var(--ds-line-strong) 1px, transparent 1px) 0 0 / 1rem 1rem
+    var(--ds-subtle);
+}
+.ex-canvas span {
+  background: var(--ds-card);
+  padding: 1rem;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-sm);
+}
+
+/* Editors that hide navigation place the bar and main directly in their single track. */
+@media (min-width: 48rem) {
+  [data-menu='hidden'] > .aui-frame {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-menu='hidden'] > .aui-frame > .aui-frame__column {
+    display: none;
+  }
+  [data-menu='hidden'] > .aui-frame > :is(.aui-frame__bar, .aui-frame__main) {
+    grid-column: 1;
+  }
+}
+.ex-editor {
+  display: block;
+}
+.ex-editor textarea {
+  height: 50vh;
+}
+.ex-local-modal {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  z-index: 60;
+  background: var(--ds-card);
+  border: 1px solid var(--ds-line);
+  border-radius: 0.75rem;
+  color: var(--ds-foreground);
+  padding: 1.5rem;
+  width: min(70vw, 24rem);
+  font-family: var(--ds-font-sans);
+  box-shadow: var(--ds-shadow-float);
+}
+.ex-local-modal h2 {
+  margin: 0;
+}
+.ex-local-modal button {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+}

@@ -73,3 +73,14 @@ to wait for an `ex:answer` event on the window.
 
 Open `/check` to run browser checks, including delayed answers, large text, keyboard navigation
 and bar alignment between apps. The title becomes `passed` or `failed` when the checks finish.
+
+## Host layouts and keyboard behavior
+
+- `/canvas` grows a drawing area to the bottom of the window. `/editor` uses one full-width column
+  with the side menu hidden.
+- `/inbox?orgs=one` has one organization. `/inbox?switch=none` omits the switching callback.
+- `/inbox?modal=1` opens a package dialog. Command K and Ctrl K must leave it in front.
+- `/inbox?search=dialog` lets the app open that dialog for search. Focus the Find a ticket button,
+  press the shortcut twice, then Escape. Focus should return to the original button.
+- `/inbox?search=inline&open=search` counts requests from an inline callback. Type `retry` to try
+  a failed request again.

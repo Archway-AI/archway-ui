@@ -64,6 +64,8 @@ const CHECK = `<!doctype html>
 
 async function answer(url) {
   if (url.pathname === '/check') return ['text/html', CHECK]
+  if (url.pathname === '/layout-checks.mjs' || url.pathname === '/choice-checks.mjs')
+    return ['text/javascript', await file('.' + url.pathname)]
   if (url.pathname === '/check.js') return ['text/javascript', await file('./check.mjs')]
   if (url.pathname === '/client.js') return ['text/javascript', bundle.outputFiles[0].contents]
   if (Object.hasOwn(styles, url.pathname)) return ['text/css', styles[url.pathname]]

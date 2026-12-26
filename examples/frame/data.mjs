@@ -83,7 +83,7 @@ export function sample(options) {
   return {
     org: { id: 'org_fieldwork', name: long('Fieldwork Group'), role: 'owner' },
     otherOrgs: otherOrganizations
-      .slice(0, options.manyOrgs ? 7 : 2)
+      .slice(0, options.singleOrg ? 0 : options.manyOrgs ? 7 : 2)
       .map(([name, role], index) => ({ id: 'other-' + index, name, role })),
     stores,
     apps,

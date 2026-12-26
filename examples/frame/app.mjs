@@ -1,6 +1,7 @@
 /* global window, document */
 import { createElement as h, useEffect, useRef, useState } from 'react'
 import { AppFrame, ArchwayMenu, AttentionList } from '../../dist/frame.js'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../dist/ui.js'
 import {
   appMenu,
   studioPage,
@@ -22,6 +23,9 @@ export function readOptions(url) {
     query: query.get('q') ?? '',
     view: query.get('view') ?? 'all',
     search: query.get('search'),
+    modal: query.get('modal') === '1',
+    singleOrg: query.get('orgs') === 'one',
+    disableSwitch: query.get('switch') === 'none',
     state: query.get('state'),
     store: query.get('store'),
     ticket: Number(query.get('item') ?? 1),
@@ -181,6 +185,29 @@ const storeMenu = (to, currentId) => ({
 })
 
 const PAGES = {
+  '/canvas': ({ to }) => ({
+    appSlug: 'flows',
+    appName: 'Automations',
+    title: 'Welcome series',
+    nav: appMenu('flows', 'Automations', to),
+    body: h(
+      'div',
+      { className: 'ex-flex-body' },
+      h('div', { className: 'ex-canvas' }, h('span', null, 'Send welcome message'))
+    ),
+  }),
+  '/editor': ({ to }) => ({
+    appSlug: 'campaigns',
+    appName: 'Campaigns',
+    title: 'Edit template',
+    nav: appMenu('campaigns', 'Campaigns', to),
+    body: h(
+      'label',
+      { className: 'ex-editor' },
+      'Message',
+      h('textarea', { className: 'ex-note', defaultValue: 'Welcome to Fieldwork Goods.' })
+    ),
+  }),
   '/inbox': ({ to }) => ({
     appSlug: 'helpdesk',
     appName: 'Help Desk',
@@ -496,7 +523,96 @@ function OwnButton({ options }) {
 }
 
 export function Example({ options }) {
-  return h(options.path === '/menu' ? OwnButton : Frame, { options })
+  if (options.path === '/menu') return h(OwnButton, { options })
+  if (options.path === '/editor') return h('div', { 'data-menu': 'hidden' }, h(Frame, { options }))
+  if (options.modal || options.search === 'dialog') return h(DialogExample, { options })
+  if (options.search === 'inline') return h(InlineSearch, { options })
+  return h(Frame, { options })
+}
+
+/* The app remembers the original button when its own search dialog opens. */
+function DialogExample({ options }) {
+  const [open, setOpen] = useState(options.modal)
+  const [calls, setCalls] = useState(0)
+  const origin = useRef(null)
+  const owned = options.search === 'dialog'
+  function show() {
+    origin.current = document.activeElement
+    setCalls((n) => n + 1)
+    setOpen(true)
+  }
+  return h(
+    Frame,
+    { options, searchOverride: owned ? { label: 'Jump to', onOpen: show } : undefined },
+    h(
+      'button',
+      { type: 'button', className: 'aui-frame-button ex-origin', onClick: show },
+      owned ? 'Find a ticket' : 'Review draft'
+    ),
+    h(
+      Dialog,
+      { open, onOpenChange: setOpen },
+      h(
+        DialogContent,
+        {
+          className: 'ex-local-modal',
+          'data-opens': calls,
+          onCloseAutoFocus: (event) => {
+            if (origin.current) {
+              event.preventDefault()
+              origin.current.focus()
+            }
+          },
+        },
+        h(DialogTitle, null, owned ? 'Find a ticket' : 'Review draft'),
+        h(
+          DialogDescription,
+          null,
+          owned ? 'Search the inbox.' : 'Check your reply before sending.'
+        ),
+        h('input', { 'aria-label': owned ? 'Ticket' : 'Reply', className: 'ex-note' })
+      )
+    )
+  )
+}
+
+/* Updating an app-owned counter gives the frame a fresh callback after each request. */
+function InlineSearch({ options }) {
+  const [calls, setCalls] = useState(0)
+  const [revision, setRevision] = useState(0)
+  const failed = useRef(false)
+  useEffect(() => {
+    const refresh = () => setRevision((n) => n + 1)
+    window.addEventListener('ex:refresh', refresh)
+    return () => window.removeEventListener('ex:refresh', refresh)
+  }, [])
+  const search = {
+    label: 'Search the inbox',
+    onSearch: async (query, scope) => {
+      // Bound a broken caller so this example can report repeated requests without hanging.
+      if (calls < 8) setCalls((n) => n + 1)
+      if (query === 'retry' && !failed.current) {
+        failed.current = true
+        throw new Error('Try again')
+      }
+      return TICKETS.slice(0, 3).map(([name, subject], index) => ({
+        id: String(index),
+        label: name,
+        detail: subject,
+        hint: scope,
+        onSelect: () => window.location.assign('/inbox/ticket?item=' + index),
+      }))
+    },
+  }
+  return h(
+    Frame,
+    { options, searchOverride: search },
+    h(
+      'output',
+      { className: 'ex-search-count', 'data-calls': calls, 'data-revision': revision },
+      'Searches: ' + calls
+    )
+  )
 }
 
 function NewTicket() {
@@ -584,7 +700,7 @@ function useTheme(initial) {
   return { value, onChange }
 }
 
-function Frame({ options }) {
+function Frame({ options, searchOverride, children }) {
   const data = sample(options)
   const theme = useTheme(options.mode)
   const [orgId, setOrgId] = useState(options.org)
@@ -889,7 +1005,7 @@ function Frame({ options }) {
       appHome:
         page.appSlug === 'helpdesk' ? to('/inbox') : to('/studio/' + (page.appSlug ?? 'console')),
       console: source,
-      onSwitchOrg: setOrgId,
+      onSwitchOrg: options.disableSwitch ? undefined : setOrgId,
       onRetryConsole: retry,
       organizationName: source === 'none' ? data.org.name : undefined,
       nav: page.nav,
@@ -898,7 +1014,7 @@ function Frame({ options }) {
       store,
       tabs: page.tabs,
       actions: page.actions,
-      search: options.search === 'legacy' ? legacy.control : search,
+      search: searchOverride ?? (options.search === 'legacy' ? legacy.control : search),
       approvals:
         options.bare || state === 'none'
           ? undefined
@@ -907,6 +1023,7 @@ function Frame({ options }) {
       defaultOpen: options.open === 'confirm' ? undefined : options.open,
       assistant,
     },
+    children,
     ['late', 'failed'].includes(options.console) && h(MountCount),
     status && h('p', { role: 'status' }, status),
     page.body,

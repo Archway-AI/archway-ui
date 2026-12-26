@@ -8,6 +8,9 @@
  * it says, what it fills and where it leaves the keyboard.
  */
 
+import { organizationLinks, appState, pickerEnter, phoneAlignment } from './choice-checks.mjs'
+import { layout, modal, inlineSearch, landmarks } from './layout-checks.mjs'
+
 const PAGES = [
   '/inbox',
   '/routes',
@@ -650,6 +653,16 @@ async function providerChanges() {
 }
 
 async function run() {
+  const regressions = [
+    organizationLinks,
+    layout,
+    modal,
+    inlineSearch,
+    appState,
+    pickerEnter,
+    landmarks,
+    phoneAlignment,
+  ]
   const all = [
     keyboardChoices,
     providerChanges,
@@ -689,6 +702,9 @@ async function run() {
   for (const size of [WIDE, PHONE]) all.push(() => announces(size))
   for (const then of ['failed', 'ready']) all.push(() => triesAgain(then))
   all.push(itsOwnMode, organizations)
+
+  if (document.location.search === '?regressions') all.length = 0
+  for (const check of regressions) all.push(() => check(load))
 
   for (const check of all) {
     try {
