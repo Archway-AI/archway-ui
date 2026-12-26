@@ -8,12 +8,14 @@
   --color-ds-card: var(--ds-card);
   --color-ds-subtle: var(--ds-subtle);
   --color-ds-hover: var(--ds-hover);
+  --color-ds-selected: var(--ds-selected);
   --color-ds-foreground: var(--ds-foreground);
   --color-ds-muted: var(--ds-muted);
   --color-ds-dim: var(--ds-dim);
   --color-ds-line: var(--ds-line);
   --color-ds-line-soft: var(--ds-line-soft);
   --color-ds-line-strong: var(--ds-line-strong);
+  --color-ds-edge: var(--ds-edge);
   --color-ds-accent: var(--ds-accent);
   --color-ds-accent-soft: var(--ds-accent-soft);
   --color-ds-brand: var(--ds-brand);

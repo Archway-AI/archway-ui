@@ -375,13 +375,9 @@
 }
 
 .aui-shell__nav-item[data-active='true'] {
-  background: var(--ds-card, var(--ds-background));
+  background: var(--ds-selected, var(--ds-hover));
   color: var(--ds-foreground);
   font-weight: 500;
-  border-radius: 0 var(--ds-radius-sm) var(--ds-radius-sm) 0;
-  box-shadow:
-    inset 2.5px 0 0 var(--ds-accent, var(--ds-foreground)),
-    0 1px 2px rgb(28 25 23 / 0.06);
 }
 
 .aui-shell__main {
@@ -840,12 +836,9 @@ a.aui-frame__item:hover {
 }
 
 a.aui-frame__item[aria-current='page'] {
-  background: var(--ds-card);
+  background: var(--ds-selected);
   color: var(--ds-foreground);
   font-weight: 500;
-  box-shadow:
-    inset 2.5px 0 0 var(--ds-accent),
-    0 1px 2px rgb(28 25 23 / 0.06);
 }
 
 .aui-frame__item .aui-frame-menu__label {
@@ -861,8 +854,7 @@ a.aui-frame__item[aria-current='page'] {
 }
 
 .aui-frame__item[aria-current='page'] .aui-frame-count {
-  font-weight: 600;
-  color: var(--ds-accent);
+  color: var(--ds-foreground);
 }
 
 .aui-frame__item-pages {
@@ -1042,7 +1034,7 @@ button.aui-frame__store {
 
 :is(a, button).aui-frame-button {
   padding: 0.25rem 1rem;
-  border: 1px solid var(--ds-line-strong);
+  border: 1px solid var(--ds-edge);
   border-radius: var(--ds-radius-sm);
   background: var(--ds-card);
   text-align: center;
@@ -1189,7 +1181,7 @@ button.aui-frame__store {
 .aui-frame__page-tab[aria-current] {
   color: var(--ds-foreground);
   font-weight: 500;
-  box-shadow: inset 0 -2px 0 var(--ds-accent);
+  box-shadow: inset 0 -2px 0 var(--ds-foreground);
 }
 
 .aui-frame__assistant:empty {
@@ -1325,7 +1317,7 @@ button.aui-frame__ask-send {
 
 .aui-frame-menu__row[aria-current],
 .aui-frame-menu__row[data-state='checked'] {
-  background: var(--ds-accent-soft);
+  background: var(--ds-selected);
 }
 
 /* The ring keeps the highlighted row visible where its fill is faint. */

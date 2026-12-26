@@ -8,23 +8,25 @@
 :root,
 [data-ds-theme='archway'] {
   --ds-color-scheme: light;
-  --ds-ground: #f8f7f5;
+  --ds-ground: #fafaf9;
   --ds-background: #fafaf9;
-  --ds-rail: #f3f2ef;
+  --ds-rail: #fafaf9;
   --ds-surface: #f5f5f4;
   --ds-surface-strong: #f0f0ed;
   --ds-fill: #ffffff;
   --ds-overlay: #ffffff;
   --ds-card: #ffffff;
   --ds-subtle: #f5f4f1;
-  --ds-hover: #ecece8;
+  --ds-hover: #f1f0ed;
+  --ds-selected: #ededeb;
   --ds-foreground: #1c1917;
   --ds-ink-2: rgb(28 25 23 / 0.78);
   --ds-muted: #57534e;
   --ds-dim: #78716c;
   --ds-line: rgb(28 25 23 / 0.09);
   --ds-line-soft: rgb(28 25 23 / 0.05);
-  --ds-line-strong: #78716c;
+  --ds-edge: rgb(28 25 23 / 0.14);
+  --ds-line-strong: #8c8782;
 
   --ds-accent: #0f766e;
   --ds-accent-soft: #eef9f7;
@@ -99,13 +101,15 @@
   --ds-overlay: #1a1a1f;
   --ds-card: #16161a;
   --ds-subtle: #1c1c21;
-  --ds-hover: #24242b;
+  --ds-hover: #202025;
+  --ds-selected: #2a2a31;
   --ds-foreground: #fafaf9;
   --ds-ink-2: rgb(250 250 249 / 0.84);
   --ds-muted: #d4d4d8;
   --ds-dim: #a1a1aa;
   --ds-line: rgb(250 250 249 / 0.1);
   --ds-line-soft: rgb(250 250 249 / 0.06);
+  --ds-edge: rgb(250 250 249 / 0.18);
   --ds-line-strong: #70707a;
 
   --ds-accent: #5eead4;
@@ -215,15 +219,11 @@
   background: var(--ds-hover);
   color: var(--ds-foreground);
 }
-/* Archway New v3 Decision B: crisp white lifted active nav card + 2px teal left bar. */
+/* The current page is a grey row. Color is kept for status and for the one main action. */
 .aui-shell__nav-item[data-active='true'] {
-  background: var(--ds-card);
+  background: var(--ds-selected);
   color: var(--ds-foreground);
   font-weight: 500;
-  border-radius: 0 var(--ds-radius-sm) var(--ds-radius-sm) 0;
-  box-shadow:
-    inset 2.5px 0 0 var(--ds-accent),
-    0 1px 2px rgb(28 25 23 / 0.06);
 }
 .aui-shell__main {
   flex: 1 1 0;

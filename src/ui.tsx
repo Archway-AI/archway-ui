@@ -30,7 +30,7 @@ export function Button({
   const variantClass: Record<ButtonVariant, string> = {
     primary: 'bg-ds-accent text-ds-on-brand border-transparent hover:opacity-95',
     ink: 'bg-ds-foreground text-ds-card border-transparent hover:opacity-92',
-    secondary: 'bg-ds-card text-ds-foreground border-ds-line-strong hover:bg-ds-hover',
+    secondary: 'bg-ds-card text-ds-foreground border-(--ds-edge) hover:bg-ds-hover',
     ghost:
       'bg-transparent text-ds-muted border-transparent hover:bg-ds-hover hover:text-ds-foreground',
     danger: 'bg-ds-danger text-ds-on-brand border-transparent hover:opacity-95',
@@ -57,25 +57,30 @@ export function Button({
 
 export type BadgeTone = 'neutral' | 'accent' | 'ok' | 'warn' | 'err' | 'agent'
 
+/**
+ * `neutral` and `accent` are tags: a soft fill. `ok`, `warn`, `err` and `agent` are a state: a small
+ * dot and plain words, so a table of states stays calm. Only `err` colors its words.
+ */
 export function Badge({
   tone = 'neutral',
   className,
   ...props
 }: ComponentProps<'span'> & { tone?: BadgeTone }) {
+  const state = 'before:size-1.5 before:shrink-0 before:rounded-full'
   const toneClass: Record<BadgeTone, string> = {
-    neutral: 'bg-ds-subtle text-ds-muted border-ds-line',
-    accent: 'bg-ds-accent-soft text-ds-accent border-ds-line',
-    ok: 'bg-ds-success-soft text-ds-success border-ds-line',
-    warn: 'bg-ds-warning-soft text-ds-warning border-ds-line',
-    err: 'bg-ds-danger-soft text-ds-danger border-ds-line',
-    agent: 'bg-ds-info-soft text-ds-info border-ds-line',
+    neutral: 'rounded-[0.3125rem] bg-ds-subtle px-1.5 text-ds-muted',
+    accent: 'rounded-[0.3125rem] bg-ds-subtle px-1.5 text-ds-foreground',
+    ok: `${state} text-ds-muted before:bg-ds-success`,
+    warn: `${state} text-ds-foreground before:bg-(--ds-warning-dot)`,
+    err: `${state} text-ds-danger before:bg-(--ds-danger-dot)`,
+    agent: `${state} text-ds-muted before:bg-ds-info`,
   }
   return (
     <span
       data-slot="badge"
       data-tone={tone}
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium',
+        'inline-flex items-center gap-1.5 py-0.5 text-xs font-medium',
         toneClass[tone],
         className
       )}
@@ -223,7 +228,7 @@ export function TabsList({ className, ...props }: ComponentProps<typeof RadixTab
     <RadixTabs.List
       data-slot="tabs-list"
       className={cn(
-        'inline-flex items-center gap-1 rounded-ds-sm border border-ds-line bg-ds-rail p-1',
+        'inline-flex items-center gap-1 rounded-ds-sm bg-ds-surface-strong p-0.5',
         className
       )}
       {...props}
@@ -636,7 +641,7 @@ function renderAction(
     const linkClass =
       variant === 'primary'
         ? 'bg-ds-accent text-ds-on-brand border-transparent hover:opacity-95'
-        : 'bg-ds-card text-ds-foreground border-ds-line-strong hover:bg-ds-hover'
+        : 'bg-ds-card text-ds-foreground border-(--ds-edge) hover:bg-ds-hover'
     return (
       <a
         href={href}
