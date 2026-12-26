@@ -26,6 +26,7 @@ export function readOptions(url) {
     store: query.get('store'),
     ticket: Number(query.get('item') ?? 1),
     draft: query.get('draft') === '1',
+    saveClears: query.get('save') === 'clears',
     saveFails: query.get('save') === 'failed',
     compact: query.get('compact') === '1',
     manyOrgs: query.get('orgs') === 'many',
@@ -671,6 +672,10 @@ function Frame({ options }) {
           save: () => {
             if (options.saveFails) throw new Error('Saving failed')
             setDrafts((previous) => ({ ...previous, [key(chosen)]: reply }))
+            if (options.saveClears) {
+              setReply('')
+              return new Promise((resolve) => setTimeout(resolve, 100))
+            }
           },
         }
       : undefined

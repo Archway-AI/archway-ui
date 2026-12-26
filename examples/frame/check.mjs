@@ -611,6 +611,19 @@ async function fit(size, text) {
   }
 }
 
+async function clearsWhileSaving() {
+  const page = await load('/inbox?draft=1&save=clears', PHONE, 100)
+  const text = page.querySelector('.ex-reply').value
+  await change(page, 'Fieldwork EU')
+  await click(page, picker + ' .aui-frame-button--primary')
+  await until(
+    () => page.querySelector(bar + ' .aui-frame__store').textContent.includes('Fieldwork EU'),
+    'change after save clears the draft flag'
+  )
+  await change(page, 'All stores')
+  expect('saved', 'original draft restored', page.querySelector('.ex-reply').value === text)
+}
+
 async function providerChanges() {
   const page = await load(
     '/inbox?console=late&hold=1&open=search&search=slow&q=moss+bowl',
@@ -637,6 +650,7 @@ async function run() {
   const all = [
     keyboardChoices,
     providerChanges,
+    clearsWhileSaving,
     ...SIZES.flatMap((size) => [100, 200].map((text) => () => fit(size, text))),
     barStates,
     () => draft(false),

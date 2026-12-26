@@ -1613,6 +1613,10 @@ function StoreConfirmation({
       mounted.current = false
     }
   }, [])
+  // A successful save may clear the dirty flag before its promise resolves.
+  useEffect(() => {
+    if (!menu.draft && state !== 'saving') close()
+  }, [menu.draft, state, close])
   const save = async () => {
     if (state === 'saving' || !menu.draft) return
     setState('saving')
@@ -1629,7 +1633,7 @@ function StoreConfirmation({
   return (
     <>
       <Dialog.Title>Change to {target.label}?</Dialog.Title>
-      <Dialog.Description>{menu.draft?.message}</Dialog.Description>
+      <Dialog.Description>{menu.draft?.message ?? 'Saving the draft…'}</Dialog.Description>
       {state === 'failed' ? (
         <p role="alert">The draft could not be saved. You are still in the same store.</p>
       ) : null}
@@ -1782,11 +1786,7 @@ export function AppFrame(props: AppFrameProps) {
   const matches = options.filter((item) => match(item.label))
   const pending = typeof picker === 'object' ? picker : null
   const confirm =
-    pending &&
-    control?.draft &&
-    pending.from === chosen &&
-    pending.orgId === answer?.org.id &&
-    canStore
+    pending && pending.from === chosen && pending.orgId === answer?.org.id && canStore
       ? options.find((option) => option.key === pending.key && !option.off)
       : null
   // A refreshed answer can withdraw a choice while its dialog is open.

@@ -721,7 +721,13 @@ test('frame search starts in the current app and waits for the browser to reques
     initialQuery: 'receipt',
     onSearch: () => assert.fail(),
   }
-  const page = await render({ defaultOpen: 'search', search, assistant: { name: 'Assistant' } })
+  const readOnly = await render({ defaultOpen: 'search', search, assistant: { name: 'Assistant' } })
+  assert.equal(role(readOnly, 'option').length, 0)
+  const page = await render({
+    defaultOpen: 'search',
+    search,
+    assistant: { name: 'Assistant', ask: { placeholder: 'Ask', onAsk: () => assert.fail() } },
+  })
   const panel = named(role(page, 'dialog'), search.label)
   assert.equal(panel.attrs['aria-modal'], 'true')
   named(tags(panel, 'button'), 'Close search')
