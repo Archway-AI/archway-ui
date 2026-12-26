@@ -220,9 +220,9 @@ export function RolePerspectiveSwitch({
                 : 'text-ds-muted hover:text-ds-foreground'
             )}
           >
-            <span>{opt.label}</span>
+            <span>{opt.label}</span>{' '}
             {typeof opt.count === 'number' ? (
-              <span className="text-ds-dim">· {opt.count}</span>
+              <span className="text-ds-dim">{opt.count}</span>
             ) : null}
           </button>
         )

@@ -137,7 +137,7 @@ test('@archwayai/ui EmptyState renders actions and blocks unsafe hrefs fail-clos
 
   const safeHtml = renderToStaticMarkup(
     h(EmptyState, {
-      eyebrow: 'NO PENDING APPROVALS',
+      eyebrow: 'No pending approvals',
       title: 'Everything is within policy.',
       description: 'Agents resolved 28 routine tickets under your $20 spend cap today.',
       primaryLabel: 'Review policy rules',
@@ -147,7 +147,7 @@ test('@archwayai/ui EmptyState renders actions and blocks unsafe hrefs fail-clos
     })
   )
   assert.match(safeHtml, /data-slot="empty-state"/)
-  assert.match(safeHtml, /NO PENDING APPROVALS/)
+  assert.match(safeHtml, /No pending approvals/)
   assert.match(safeHtml, /Everything is within policy\./)
   assert.match(safeHtml, /href="\/settings\/policies"/)
   assert.match(safeHtml, /View audit ledger/)

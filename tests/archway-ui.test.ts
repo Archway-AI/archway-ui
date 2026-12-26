@@ -637,3 +637,43 @@ test('@archwayai/ui composable AppShell, OrgSwitcher, NavUser, and nav helpers w
   )
   assert.doesNotMatch(fragmentSignOutHtml, /<form/)
 })
+
+test('@archwayai/ui DecisionCard without an eyebrow draws no label row', async () => {
+  const decision = await import('../dist/decision.js')
+  const bare = renderToStaticMarkup(
+    h(decision.DecisionCard, {
+      headline: 'Refund $24.00',
+      trustLine: 'Sam Kerr approved',
+      primaryLabel: 'Approve & send',
+    })
+  )
+  assert.match(bare, /<div class="flex flex-col gap-2"><h2/)
+
+  const urgentOnly = renderToStaticMarkup(
+    h(decision.DecisionCard, {
+      urgencyLabel: 'Due in 38m',
+      headline: 'Refund $24.00',
+      trustLine: 'Sam Kerr approved',
+      primaryLabel: 'Approve & send',
+    })
+  )
+  assert.match(urgentOnly, /Due in 38m/)
+  assert.doesNotMatch(urgentOnly, /<span><\/span>/)
+})
+
+test('@archwayai/ui ReceiptAuditSection uses monospace for IDs and digests only', async () => {
+  const decision = await import('../dist/decision.js')
+  const html = renderToStaticMarkup(
+    h(decision.ReceiptAuditSection, {
+      audit: {
+        requestId: 'req_1',
+        revision: 3,
+        previewDigest: 'sha256:abc',
+        policyBundle: 'policy-v3',
+      },
+    })
+  )
+  assert.match(html, /<dd class="aui-mono[^"]*">req_1</)
+  assert.match(html, /<dd class="aui-mono[^"]*">sha256:abc</)
+  assert.match(html, /<dd class="aui-num[^"]*">3 \(frozen\)</)
+})

@@ -214,10 +214,10 @@ export interface ConnectManageDrawerProps extends Omit<
 }
 
 const AUTH_MODE_LABELS: ReadonlyMap<string, string> = new Map([
-  ['oauth21_cimd', 'OAuth 2.1 · CIMD'],
-  ['oauth21_dcr', 'OAuth 2.1 · DCR'],
-  ['oauth21_static', 'OAuth 2.1 · Static client'],
-  ['api_key_bearer', 'API key · Vaulted Bearer'],
+  ['oauth21_cimd', 'OAuth 2.1, client ID metadata'],
+  ['oauth21_dcr', 'OAuth 2.1, dynamic registration'],
+  ['oauth21_static', 'OAuth 2.1, static client'],
+  ['api_key_bearer', 'API key'],
   ['service_hmac', 'Service HMAC'],
 ])
 
@@ -421,7 +421,7 @@ export function ConnectCatalogCard({
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ds-success">
                 <span className="size-1.5 rounded-full bg-ds-success" aria-hidden="true" />
                 {verifiedConnections.length > 1
-                  ? `Connected · ${verifiedConnections.length} accounts`
+                  ? `Connected, ${verifiedConnections.length} accounts`
                   : 'Connected'}
               </span>
             ) : item.state === 'reauth_required' ? (
@@ -454,13 +454,11 @@ export function ConnectCatalogCard({
           </p>
 
           {item.state === 'connected' && (connectedLabelSummary || item.activeGrantCount > 0) ? (
-            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[0.6875rem] text-ds-dim">
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-ds-dim">
               {connectedLabelSummary ? (
                 <span className="truncate">{connectedLabelSummary}</span>
               ) : null}
-              {connectedLabelSummary && item.activeGrantCount > 0 ? (
-                <span aria-hidden="true">·</span>
-              ) : null}
+              {connectedLabelSummary && item.activeGrantCount > 0 ? ' ' : null}
               {item.activeGrantCount > 0 ? (
                 <span className="aui-num">
                   {item.activeGrantCount} {item.activeGrantCount === 1 ? 'bot grant' : 'bot grants'}
@@ -816,9 +814,7 @@ export function ConnectCatalogGrid({
               className="flex flex-col gap-2.5"
             >
               <div className="flex items-center gap-2">
-                <h2 className="text-xs font-semibold tracking-wide text-ds-muted uppercase">
-                  {connectedHeading}
-                </h2>
+                <h2 className="text-xs font-semibold text-ds-muted">{connectedHeading}</h2>
                 <span className="aui-num text-[0.6875rem] text-ds-dim">
                   {pinnedConnectedItems.length}
                 </span>
@@ -837,9 +833,7 @@ export function ConnectCatalogGrid({
                   className="flex flex-col gap-2.5"
                 >
                   <div className="flex items-center gap-2">
-                    <h2 className="text-xs font-semibold tracking-wide text-ds-muted uppercase">
-                      {meta.label}
-                    </h2>
+                    <h2 className="text-xs font-semibold text-ds-muted">{meta.label}</h2>
                     <span className="aui-num text-[0.6875rem] text-ds-dim">
                       {groupItems.length}
                     </span>
@@ -853,18 +847,14 @@ export function ConnectCatalogGrid({
         <div className="flex flex-col gap-6">
           {externalItems.length > 0 ? (
             <section aria-label={externalHeading} className="flex flex-col gap-2.5">
-              <h2 className="text-xs font-semibold tracking-wide text-ds-muted uppercase">
-                {externalHeading}
-              </h2>
+              <h2 className="text-xs font-semibold text-ds-muted">{externalHeading}</h2>
               {renderCards(externalItems)}
             </section>
           ) : null}
 
           {internalItems.length > 0 ? (
             <section aria-label={internalHeading} className="flex flex-col gap-2.5">
-              <h2 className="text-xs font-semibold tracking-wide text-ds-muted uppercase">
-                {internalHeading}
-              </h2>
+              <h2 className="text-xs font-semibold text-ds-muted">{internalHeading}</h2>
               {renderCards(internalItems)}
             </section>
           ) : null}
@@ -1330,9 +1320,7 @@ function PermissionsPanel({
 
         <section className="flex flex-col gap-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-xs font-semibold tracking-wide text-ds-foreground uppercase">
-              Read-only tools
-            </h3>
+            <h3 className="text-xs font-semibold text-ds-foreground">Read-only tools</h3>
             <div className="flex items-center gap-2.5">
               {canEdit && readCatalog.length > 1 ? (
                 <div className="flex items-center gap-2 text-xs">
@@ -1453,9 +1441,7 @@ function PermissionsPanel({
         <section className="flex flex-col gap-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <h3 className="text-xs font-semibold tracking-wide text-ds-foreground uppercase">
-                Governed writes
-              </h3>
+              <h3 className="text-xs font-semibold text-ds-foreground">Governed writes</h3>
               <Badge tone="warn">Requires Action Ledger</Badge>
             </div>
             <span className="aui-num text-xs text-ds-muted">{selectedWrites.length} selected</span>
@@ -1552,7 +1538,7 @@ function PermissionsPanel({
               Connection limits &amp; details
             </span>
             <span className="aui-num text-ds-muted">
-              {formatTimeoutSeconds(connector.timeoutMs)}s ·{' '}
+              {formatTimeoutSeconds(connector.timeoutMs)}s,{' '}
               {Math.round(connector.maxResponseBytes / 1024)} KiB
             </span>
           </summary>
@@ -1798,9 +1784,7 @@ function BotAccessPanel({
     <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 py-5">
       <section className="flex flex-col gap-2.5">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-xs font-semibold tracking-wide text-ds-foreground uppercase">
-            Bot grants
-          </h3>
+          <h3 className="text-xs font-semibold text-ds-foreground">Bot grants</h3>
           <span className="aui-num text-xs text-ds-muted">{connector.grants.length}</span>
         </div>
 
@@ -1871,8 +1855,8 @@ function BotAccessPanel({
                   </div>
 
                   <div className="aui-num text-[0.6875rem] text-ds-dim">
-                    {grant.allowedTools.length} {grant.allowedTools.length === 1 ? 'tool' : 'tools'}{' '}
-                    · {isExpired ? 'Expired' : 'Expires'} {formatConnectShortDate(grant.expiresAt)}
+                    {grant.allowedTools.length} {grant.allowedTools.length === 1 ? 'tool' : 'tools'}
+                    , {isExpired ? 'expired' : 'expires'} {formatConnectShortDate(grant.expiresAt)}
                   </div>
                 </div>
               )
@@ -1908,9 +1892,7 @@ function BotAccessPanel({
       {connector.state === 'connected' && targetConnection ? (
         <form onSubmit={(e) => void handleGrantSubmit(e)} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">
-            <h3 className="text-xs font-semibold tracking-wide text-ds-foreground uppercase">
-              Grant bot access
-            </h3>
+            <h3 className="text-xs font-semibold text-ds-foreground">Grant bot access</h3>
             <p className="text-xs text-ds-muted">
               Allow a headless bot instance to invoke specific tools through this connection.
             </p>
@@ -1928,7 +1910,7 @@ function BotAccessPanel({
                 {verifiedConnections.map((conn) => (
                   <option key={conn.connectionId} value={conn.connectionId}>
                     {formatConnectAccountLabel(conn)} (
-                    {conn.accountSlug ? `${conn.accountSlug} · ` : ''}rev {conn.revision})
+                    {conn.accountSlug ? `${conn.accountSlug}, ` : ''}rev {conn.revision})
                   </option>
                 ))}
               </select>
@@ -1992,8 +1974,7 @@ function BotAccessPanel({
                     className="text-ds-muted underline-offset-2 hover:text-ds-foreground hover:underline"
                   >
                     Read-only
-                  </button>
-                  <span className="text-ds-dim">·</span>
+                  </button>{' '}
                   <button
                     type="button"
                     onClick={() => {
@@ -2431,7 +2412,7 @@ function SettingsPanel({
 
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-xs font-semibold tracking-wide text-ds-foreground uppercase">
+          <h3 className="text-xs font-semibold text-ds-foreground">
             {activeAccounts.length > 0 ? 'Connected accounts' : 'Connection'}
           </h3>
           {canAddAdditionalAccount && !addingAccount ? (
@@ -2709,17 +2690,17 @@ function SettingsPanel({
                               </Badge>
                             )}
                           </div>
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.6875rem] text-ds-dim">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.6875rem] text-ds-dim">
                             <span className="aui-num">rev {conn.revision}</span>
                             {conn.upstreamAccountId ? (
                               <>
-                                <span aria-hidden="true">·</span>
+                                {' '}
                                 <code className="aui-mono">{conn.upstreamAccountId}</code>
                               </>
                             ) : null}
                             {conn.connectedBy && conn.connectedBy !== label ? (
                               <>
-                                <span aria-hidden="true">·</span>
+                                {' '}
                                 <span className="truncate">by {conn.connectedBy}</span>
                               </>
                             ) : null}

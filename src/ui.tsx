@@ -686,11 +686,7 @@ export function EmptyState({
       >
         {icon ?? <Check className="size-4" strokeWidth={2} />}
       </div>
-      {eyebrow ? (
-        <div className="aui-mono text-[0.6875rem] tracking-[0.05em] text-ds-dim uppercase">
-          {eyebrow}
-        </div>
-      ) : null}
+      {eyebrow ? <div className="text-[0.6875rem] text-ds-dim">{eyebrow}</div> : null}
       <div className="text-lg font-semibold tracking-tight text-ds-foreground">{title}</div>
       {description ? (
         <p className="max-w-sm text-[0.84375rem] leading-relaxed text-ds-muted">{description}</p>

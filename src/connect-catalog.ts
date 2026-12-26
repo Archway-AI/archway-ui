@@ -327,16 +327,16 @@ const RESERVED_ALIAS_PREFIXES = new Set([
 ])
 
 export const CONNECT_DOMAIN_CATEGORIES: readonly ConnectDomainCategoryMeta[] = Object.freeze([
-  { id: 'commerce_payments', label: 'Commerce & Payments', shortLabel: 'Commerce' },
+  { id: 'commerce_payments', label: 'Commerce & payments', shortLabel: 'Commerce' },
   { id: 'marketing_crm', label: 'Marketing & CRM', shortLabel: 'Marketing' },
-  { id: 'analytics_data', label: 'Analytics & Data', shortLabel: 'Analytics' },
+  { id: 'analytics_data', label: 'Analytics & data', shortLabel: 'Analytics' },
   { id: 'support_cx', label: 'Support & CX', shortLabel: 'Support' },
-  { id: 'engineering_cloud', label: 'Engineering & Cloud', shortLabel: 'Engineering' },
-  { id: 'knowledge_docs', label: 'Knowledge & Docs', shortLabel: 'Docs' },
-  { id: 'design_content', label: 'Design & Content', shortLabel: 'Design' },
-  { id: 'automation_research', label: 'Automation & Research', shortLabel: 'Automation' },
-  { id: 'internal', label: 'Internal Services', shortLabel: 'Internal' },
-  { id: 'other', label: 'Other Connectors', shortLabel: 'Other' },
+  { id: 'engineering_cloud', label: 'Engineering & cloud', shortLabel: 'Engineering' },
+  { id: 'knowledge_docs', label: 'Knowledge & docs', shortLabel: 'Docs' },
+  { id: 'design_content', label: 'Design & content', shortLabel: 'Design' },
+  { id: 'automation_research', label: 'Automation & research', shortLabel: 'Automation' },
+  { id: 'internal', label: 'Internal services', shortLabel: 'Internal' },
+  { id: 'other', label: 'Other connectors', shortLabel: 'Other' },
 ])
 
 const DOMAIN_CATEGORY_META_BY_ID: ReadonlyMap<ConnectDomainCategory, ConnectDomainCategoryMeta> =
@@ -729,7 +729,7 @@ export function getConnectDomainCategoryMeta(
   return (
     DOMAIN_CATEGORY_META_BY_ID.get(category) ?? {
       id: 'other',
-      label: 'Other Connectors',
+      label: 'Other connectors',
       shortLabel: 'Other',
     }
   )
