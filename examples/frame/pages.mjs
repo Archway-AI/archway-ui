@@ -1,6 +1,6 @@
 /* The example describes pages. AppFrame supplies the navigation for every app. */
 import { createElement as h } from 'react'
-import { AppIcon } from '../../dist/frame.js'
+import { AppIcon, AssistantBadge } from '../../dist/frame.js'
 import { TICKETS } from './data.mjs'
 
 const group = (label, ...pages) => ({ label, pages })
@@ -372,7 +372,12 @@ export function Inbox({ to, tickets, stores, more, onMore }) {
           h('span', { className: 'ex-subject' }, subject),
           multiple &&
             h('span', { className: 'ex-store' }, stores.find((store) => store.id === id)?.name),
-          h('span', { className: 'ex-state', 'data-state': state }, status[state]),
+          h(
+            'span',
+            { className: 'ex-state', 'data-state': state },
+            state === 'ready' && h(AssistantBadge, { size: 14, decorative: true }),
+            status[state]
+          ),
           h('span', { className: 'ex-due' }, due)
         )
       }),

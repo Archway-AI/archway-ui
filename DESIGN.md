@@ -33,6 +33,8 @@ the first npm release of that package. Check npm for it before you start.
   switching is available. Keep Stores, Attention and other authorized links in the organization
   menu even with only one organization. The app menu groups Sell, Engage, Data and Run. Pass management links
   only for actions the signed-in person can perform.
+- **Use the store's initials.** Pass the store name to `StoreIcon` for a soft square with its
+  initials. Only the organization uses the Archway mark in the bar. All stores keeps its grid.
 - **Choose the store on a list.** A detail page shows a label. In `onChoose`, keep the equivalent
   page when it exists and otherwise open the first page. When there is unsaved text, supply
   `store.draft`. The frame asks before the change. Save the text under the original store and
@@ -67,8 +69,12 @@ the first npm release of that package. Check npm for it before you start.
   `--ds-chart-teal` for charts. Give links in running text an underline.
 - **Use `AppIcon` for apps.** Each glyph uses ink on a soft grey tile. Other companies keep their
   own logos and colors.
-- **Call the assistant “Assistant”.** The outline button shows a small blue circle with an A.
-  Keep its words, panel and suggestions neutral.
+- **Call the assistant “Assistant”.** Use `AssistantBadge` from the frame or UI entry point.
+  It draws a blue arch with an A. Dark mode uses light blue with a dark letter. Use `decorative`
+  beside the name or in a named button. On its own it announces “Assistant”. Keep the panel and
+  suggestions neutral. Label the submit button “Ask”.
+- **Reserve blue for the assistant.** Use `Badge tone="agent"` for “Reply ready” and `info`
+  for a grey information dot. People and other agents keep neutral initials.
 - **Pair a 6 px dot with plain words for a state.** Use `Badge` with `idle`, `info`, `ok`, `warn`, `bad` or `err`.
   Use `bad` for a red dot with plain words. Only `err` (late or failed) gets red words. A deadline still ahead gets an amber dot.
   Use `neutral` or `accent` for tags. Color alone never explains a state.

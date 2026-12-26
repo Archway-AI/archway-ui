@@ -652,6 +652,54 @@ async function providerChanges() {
   )
 }
 
+async function assistantBadges(size, mode) {
+  const page = await load('/inbox?open=assistant&mode=' + mode, size, 100)
+  const dark = mode === 'dark'
+  const ink = dark ? 'rgb(22, 22, 26)' : 'rgb(255, 255, 255)'
+  const blue = dark ? 'rgb(147, 197, 253)' : 'rgb(29, 78, 216)'
+  const bar = size === PHONE ? 26 : 18
+  for (const [parent, height] of [
+    ['.aui-frame__assistant-button', bar],
+    ['.aui-frame__sheet', 28],
+    ['.ex-state', 14],
+  ]) {
+    const mark = page.querySelector(parent + ' .aui-frame-agent')
+    const box = mark.getBoundingClientRect()
+    const letter = mark.firstElementChild.getBoundingClientRect()
+    const css = page.defaultView.getComputedStyle(mark)
+    const width = Math.round(height * 0.92)
+    expect(
+      parent,
+      'arch dimensions',
+      box.height === height &&
+        box.width === width &&
+        parseFloat(css.borderTopLeftRadius) === width / 2 &&
+        parseFloat(css.borderBottomLeftRadius) === Math.max(2, height * 0.12)
+    )
+    expect(parent, 'letter position', Math.abs(letter.top - box.top - height * 0.08) < 0.05)
+    expect(parent, 'badge colors in ' + mode, css.color === ink && css.backgroundColor === blue)
+  }
+  const submit = page.querySelector('.aui-frame__ask-send')
+  if (size === PHONE) {
+    const box = submit.getBoundingClientRect()
+    const center = box.left + box.width / 2
+    expect(
+      'Ask',
+      '44px phone tap target',
+      box.width >= 44 &&
+        [box.top - 4.5, box.bottom + 4.5].every((y) => page.elementFromPoint(center, y) === submit)
+    )
+  }
+  const field = page.querySelector('.aui-frame__ask-input')
+  field.value = 'Example question'
+  submit.click()
+  await until(
+    () => page.querySelector('.ex-chat').textContent.includes('Example question'),
+    'Ask submits the question'
+  )
+  expect('Ask', 'clears the input', field.value === '')
+}
+
 async function run() {
   const regressions = [
     organizationLinks,
@@ -664,6 +712,8 @@ async function run() {
     phoneAlignment,
   ]
   const all = [
+    () => assistantBadges(WIDE, 'light'),
+    () => assistantBadges(PHONE, 'dark'),
     keyboardChoices,
     providerChanges,
     clearsWhileSaving,

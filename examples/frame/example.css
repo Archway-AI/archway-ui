@@ -205,15 +205,12 @@ body {
   align-items: center;
   font-size: 0.8125rem;
 }
-.ex-state[data-state]::before {
+.ex-state[data-state='approval']::before {
   content: '';
   flex: none;
   width: 0.375rem;
   height: 0.375rem;
   border-radius: 50%;
-  background: var(--ds-info);
-}
-.ex-state[data-state='approval']::before {
   background: var(--ds-warning-dot);
 }
 .ex-foot,

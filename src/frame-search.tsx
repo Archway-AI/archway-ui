@@ -10,6 +10,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react'
+import { AssistantBadge } from './brand.js'
 
 type Scope = 'app' | 'everywhere'
 
@@ -426,9 +427,7 @@ function SearchPanel({
                 className="aui-frame-search__row aui-frame-search__ask"
                 onClick={() => choose(rows.length)}
               >
-                <span className="aui-frame-agent" aria-hidden="true">
-                  A
-                </span>
+                <AssistantBadge size={20} decorative />
                 <span className="aui-frame-search__words">
                   Ask the assistant about {query.trim() ? `“${query.trim()}”` : appName}
                 </span>

@@ -23,6 +23,12 @@ const styles = {
   '/example.css': await file('./example.css'),
 }
 
+// Allow the same local font as the page examples for offline browser checks.
+if (process.env.EXAMPLE_FONT) {
+  const data = await readFile(process.env.EXAMPLE_FONT, 'base64')
+  styles['/font.css'] =
+    `@font-face{font-family:"Instrument Sans";src:url(data:font/woff2;base64,${data});font-weight:400 700}`
+}
 const FONT =
   'https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap'
 
@@ -35,7 +41,7 @@ function page(url) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>App frame example</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="${FONT}">
+<link rel="stylesheet" href="${process.env.EXAMPLE_FONT ? '/font.css' : FONT}">
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/shell.css">
 <link rel="stylesheet" href="/example.css">

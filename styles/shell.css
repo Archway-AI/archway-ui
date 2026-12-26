@@ -590,27 +590,10 @@
   height: 68%;
 }
 
-/* The Shopify bag is narrow inside its own box, so it takes more of the tile. */
-.aui-store-icon[data-kind='shopify'] svg {
-  width: 90%;
-  height: 90%;
-}
-
-.aui-store-icon[data-kind='archway'] {
-  background: var(--ds-foreground);
-  color: var(--ds-card);
-}
-
+.aui-store-icon[data-kind='archway'],
 .aui-store-icon[data-kind='shopify'],
 .aui-store-icon[data-kind='all'] {
   border: 1px solid var(--ds-line);
-}
-
-.aui-store-icon[data-kind='shopify'] {
-  background: var(--ds-card);
-}
-
-.aui-store-icon[data-kind='all'] {
   background: var(--ds-subtle);
   color: var(--ds-muted);
 }
@@ -978,10 +961,6 @@ button.aui-frame__change[aria-expanded='true'] {
   padding: 0 0.625rem;
   white-space: nowrap;
 }
-.aui-frame__assistant-button .aui-frame-agent {
-  width: 1.125rem;
-  height: 1.125rem;
-}
 /* Match the page's bottom inset below its title. A full-height editor can clear
    both insets with its existing padding: 0 on main. */
 .aui-frame__heading {
@@ -1271,27 +1250,6 @@ button.aui-frame__assistant-button:hover {
   background: var(--ds-brand-hover);
 }
 
-.aui-frame-agent {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 1.25rem;
-  height: 1.25rem;
-  border-radius: 999px;
-  background: var(--ds-info);
-  color: var(--ds-card);
-  font-size: 0.625rem;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.aui-frame-agent[data-size='lg'] {
-  width: 1.75rem;
-  height: 1.75rem;
-  font-size: 0.8125rem;
-}
-
 .aui-frame__assistant-button {
   display: inline-flex;
   align-items: center;
@@ -1481,9 +1439,12 @@ button.aui-frame__ask-send {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 999px;
+  min-width: 2.75rem;
+  min-height: 2.125rem;
+  padding: 0 0.625rem;
+  border-radius: var(--ds-radius-sm);
+  font-size: 0.8125rem;
+  font-weight: 500;
   background: var(--ds-foreground);
   color: var(--ds-card);
 }
@@ -1708,8 +1669,7 @@ button.aui-frame__ask-send {
     background: var(--ds-line-strong);
   }
 
-  .aui-frame__icon-button,
-  button.aui-frame__ask-send {
+  .aui-frame__icon-button {
     width: 2.75rem;
     height: 2.75rem;
   }
@@ -1717,6 +1677,17 @@ button.aui-frame__ask-send {
   .aui-frame__ask {
     margin: 0 1rem calc(1rem + env(safe-area-inset-bottom));
     border-radius: 999px;
+  }
+
+  /* Preserve the 44px touch target around the compact Ask button. */
+  button.aui-frame__ask-send {
+    position: relative;
+  }
+
+  button.aui-frame__ask-send::after {
+    content: '';
+    position: absolute;
+    inset: -0.3125rem 0;
   }
 
   .aui-frame__ask-input {
@@ -2136,8 +2107,8 @@ button.aui-frame__ask-send {
     height: min(1.75rem, 10vw);
   }
   .aui-frame__assistant-button .aui-frame-agent {
-    width: min(1.625rem, 9vw);
-    height: min(1.625rem, 9vw);
+    --aui-badge-height: min(1.625rem, 9vw);
+    font-size: min(0.8125rem, 4.5vw);
   }
   .aui-frame__assistant-name,
   .aui-frame__back-label {
@@ -2661,7 +2632,7 @@ button.aui-frame-search__retry {
 }
 
 .aui-attention__lead > .aui-app-icon,
-.aui-attention__suggestion > .aui-frame-agent {
+.aui-attention__suggestion > :is(.aui-frame-agent, .aui-attention__person) {
   grid-area: icon;
 }
 

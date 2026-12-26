@@ -45,7 +45,7 @@
   --ds-danger: #b42318;
   --ds-danger-dot: #dc2626;
   --ds-danger-soft: #fdf0ef;
-  --ds-info: #1d4ed8;
+  --ds-assistant: #1d4ed8;
 
   --ds-radius-sm: 0.375rem;
   --ds-radius-md: 0.75rem;
@@ -109,7 +109,7 @@
   --ds-danger: #fda4af;
   --ds-danger-dot: #f43f5e;
   --ds-danger-soft: rgb(253 164 175 / 0.14);
-  --ds-info: #93c5fd;
+  --ds-assistant: #93c5fd;
 
   --ds-shadow-card: 0 1px 2px rgb(0 0 0 / 0.32), 0 8px 22px -10px rgb(0 0 0 / 0.45);
   --ds-shadow-hero: 0 1px 2px rgb(0 0 0 / 0.4), 0 22px 48px -18px rgb(0 0 0 / 0.65);
@@ -120,6 +120,7 @@
 :root,
 [data-ds-theme='archway'],
 [data-ds-mode='dark'] {
+  --ds-info: var(--ds-dim);
   --ds-info-soft: var(--ds-subtle);
   --ds-agent-bar: var(--ds-edge);
   --ds-app-commerce: var(--ds-subtle);
@@ -164,6 +165,55 @@
   --ds-accent-edge: var(--ds-violet-edge);
   --ds-brand: var(--ds-violet);
   --ds-brand-hover: var(--ds-violet-hover);
+}
+
+/* Shared by the frame and inline reply states. */
+.aui-frame-agent {
+  --aui-badge-height: 1.125rem;
+  --aui-badge-width: calc(var(--aui-badge-height) * 0.92);
+  --aui-badge-top: calc(var(--aui-badge-width) / 2);
+  --aui-badge-bottom: max(2px, calc(var(--aui-badge-height) * 0.12));
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--aui-badge-width);
+  height: var(--aui-badge-height);
+  border-radius: var(--aui-badge-top) var(--aui-badge-top) var(--aui-badge-bottom)
+    var(--aui-badge-bottom);
+  background: var(--ds-assistant);
+  color: var(--ds-card);
+  font: 700 0.625rem / 1 var(--ds-font-sans);
+  letter-spacing: normal;
+}
+
+@supports (width: round(nearest, 1.5px, 1px)) {
+  .aui-frame-agent {
+    --aui-badge-width: round(nearest, calc(var(--aui-badge-height) * 0.92), 1px);
+  }
+}
+
+.aui-frame-agent > span {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  transform: translateY(8%);
+}
+
+.aui-frame-agent[data-size='14'] {
+  --aui-badge-height: 0.875rem;
+  font-size: 0.5625rem;
+}
+.aui-frame-agent[data-size='20'] {
+  --aui-badge-height: 1.25rem;
+}
+.aui-frame-agent[data-size='24'] {
+  --aui-badge-height: 1.5rem;
+  font-size: 0.75rem;
+}
+.aui-frame-agent[data-size='28'] {
+  --aui-badge-height: 1.75rem;
+  font-size: 0.8125rem;
 }
 
 /* Open-Source App Shell */

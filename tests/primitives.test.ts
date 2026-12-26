@@ -264,13 +264,16 @@ test('@archwayai/ui FilterChips marks one choice without a filled button', async
 test('@archwayai/ui Badge shows a state as a dot and a word, and a tag without a dot', async () => {
   const ui = (await import('../dist/ui.js')) as Record<string, unknown>
   const Badge = ui.Badge as React.ComponentType<Record<string, unknown>>
-  for (const tone of ['idle', 'ok', 'warn', 'err', 'agent']) {
+  for (const tone of ['idle', 'ok', 'warn', 'err', 'info', 'bad']) {
     const state = renderToStaticMarkup(h(Badge, { tone }, 'State'))
     assert.match(state, /before:size-1\.5/)
     assert.match(state, /before:rounded-full/)
     assert.match(state, tone === 'err' ? /text-ds-danger/ : /text-ds-muted/)
     assert.doesNotMatch(state, /ds-info|\sbg-ds-|\sborder/)
   }
+  const ready = renderToStaticMarkup(h(Badge, { tone: 'agent' }, 'Reply ready'))
+  assert.match(ready, /class="aui-frame-agent" data-size="14" aria-hidden="true"/)
+  assert.doesNotMatch(ready, /before:/)
   for (const tone of ['neutral', 'accent'])
     assert.doesNotMatch(renderToStaticMarkup(h(Badge, { tone }, 'Tag')), /before:/)
 })

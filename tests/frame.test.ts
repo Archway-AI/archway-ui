@@ -761,6 +761,13 @@ test('frame search starts in the current app and waits for the browser to reques
     ]
   )
   assert.deepEqual(role(results, 'option').map(name), ['Ask the assistant about “receipt”'])
+  assert.equal(
+    all(
+      results,
+      (node) => node.attrs.class === 'aui-frame-agent' && node.attrs['aria-hidden'] === 'true'
+    ).length,
+    1
+  )
   const withoutAssistant = await render({ defaultOpen: 'search', search })
   assert.equal(role(withoutAssistant, 'option').length, 0)
   const noHandler = await render({ search: { label: 'Find' } })
@@ -1323,7 +1330,11 @@ test('long names stay whole in the accessible name', async () => {
 })
 
 test('the assistant button says whether its panel is open and points at it', async () => {
-  const assistant = { name: 'Assistant', context: 'Looking at Inbox' }
+  const assistant = {
+    name: 'Assistant',
+    context: 'Looking at Inbox',
+    ask: { placeholder: 'Ask a question', onAsk: () => {} },
+  }
   const closed = await render({ assistant })
   const opened = await render({ assistant: { ...assistant, open: true, onOpenChange: () => {} } })
 
@@ -1339,6 +1350,13 @@ test('the assistant button says whether its panel is open and points at it', asy
   const [dialog] = role(opened, 'dialog')
   assert.equal(name(tags(dialog!, 'h2')[0]!), 'Assistant')
   named(tags(dialog!, 'button'), 'Close Assistant')
+  named(tags(dialog!, 'button'), 'Ask')
+  const badges = all(opened, (node) => node.attrs.class === 'aui-frame-agent')
+  assert.deepEqual(
+    badges.map((node) => node.attrs['data-size']),
+    ['18', '28']
+  )
+  assert.ok(badges.every((node) => node.attrs['aria-hidden'] === 'true'))
 })
 
 const NOW = '2026-03-04T10:00:00Z'
@@ -1561,6 +1579,37 @@ test('the default and named ink presets keep actions and app icons neutral in bo
   const slugs = [...list!.matchAll(/^\s*'?([\w-]+)'?:/gm)].map((match) => match[1]!)
   for (const slug of [...slugs, 'other']) {
     assert.ok(css.includes(`--ds-app-${slug}: var(--ds-subtle);`), slug)
+  }
+})
+
+test('The shared assistant badge keeps its letter and has a name on its own', async () => {
+  const frame = await import('../dist/frame.js')
+  const ui = await import('../dist/ui.js')
+  assert.equal(frame.AssistantBadge, ui.AssistantBadge)
+  const standalone = renderToStaticMarkup(h(frame.AssistantBadge, { size: 24 }))
+  assert.match(standalone, /role="img" aria-label="Assistant"/)
+  assert.match(standalone, />A</)
+  const besideText = renderToStaticMarkup(h(frame.AssistantBadge, { decorative: true }))
+  assert.match(besideText, /aria-hidden="true"/)
+  assert.doesNotMatch(besideText, /role=|aria-label=/)
+})
+
+test('The chosen store keeps its own initials in the menu and on fixed pages', async () => {
+  for (const choice of [GOODS, ATELIER]) {
+    const expected = choice === GOODS ? 'FG' : 'FA'
+    for (const store of [
+      { ...STORE_MENU, chosen: choice },
+      { ...choice, kind: 'fixed' },
+    ]) {
+      const page = await render({ store })
+      const icons = all(
+        page,
+        (node) => node.attrs.class === 'aui-store-icon' && node.attrs['data-kind'] === choice.host
+      )
+      assert.equal(icons.length, 1)
+      assert.equal(icons[0]?.children.join(''), expected)
+      assert.equal(icons[0]?.attrs['aria-hidden'], 'true')
+    }
   }
 })
 

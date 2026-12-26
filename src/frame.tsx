@@ -16,8 +16,8 @@ import {
 } from 'react'
 import { FrameSearchControl, type FrameSearch, type FrameSearchProvider } from './frame-search.js'
 export type { FrameSearch, FrameSearchProvider, FrameSearchResult } from './frame-search.js'
-import { ArchwayMark } from './brand.js'
-import { SHOPIFY_BRAND_ICON } from './connect-icons.js'
+import { ArchwayMark, AssistantBadge } from './brand.js'
+export { AssistantBadge, type AssistantBadgeProps } from './brand.js'
 import { initialsOf, isSafeNavigationHref, safeShellHref } from './helpers.js'
 import type { ArchwayShellLink, ArchwayShellLinkProps } from './shell.js'
 import type { ArchwayMode } from './tokens.js'
@@ -99,7 +99,6 @@ const CONTROL_GLYPHS = {
   clear: <path d="M8 2.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11zM5.6 8.2l1.7 1.7 3.2-3.5" />,
   close: <path d="M4 4l8 8M12 4l-8 8" />,
   search: <path d="M7 2.8a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4zM10.2 10.2L13.5 13.5" />,
-  send: <path d="M8 13V3.5M4 7.5l4-4 4 4" />,
 } satisfies Record<string, ReactNode>
 
 function Glyph({ name }: { readonly name: FrameIconName | keyof typeof CONTROL_GLYPHS }) {
@@ -173,37 +172,15 @@ export function AppIcon({ slug, size = 'md', label }: AppIconProps) {
 }
 
 export type StoreIconProps = (
-  | { readonly kind: 'archway' | 'shopify' | 'all' }
+  | { readonly kind: FrameStore['host']; readonly name?: string }
+  | { readonly kind: 'all' }
   | { readonly kind: 'organization'; readonly name: string }
 ) & { readonly size?: FrameIconSize; readonly label?: string }
 
 function storeGlyph(props: StoreIconProps): ReactNode {
-  switch (props.kind) {
-    case 'archway':
-      return <ArchwayMark />
-    case 'shopify':
-      return (
-        <svg
-          className="aui-brand-mark"
-          viewBox="0 0 24 24"
-          fill="currentColor"
-          aria-hidden="true"
-          focusable="false"
-          style={
-            {
-              '--aui-brand-color': SHOPIFY_BRAND_ICON.color,
-              '--aui-brand-color-dark': SHOPIFY_BRAND_ICON.darkColor,
-            } as CSSProperties
-          }
-        >
-          <path d={SHOPIFY_BRAND_ICON.path} />
-        </svg>
-      )
-    case 'all':
-      return <Glyph name="grid" />
-    case 'organization':
-      return initialsOf(props.name)
-  }
+  if (props.kind === 'all') return <Glyph name="grid" />
+  const name = props.name ?? props.label
+  return name ? initialsOf(name) : <Glyph name="store" />
 }
 
 export function StoreIcon(props: StoreIconProps) {
@@ -994,7 +971,7 @@ function storeOptions(
     choice: { kind: 'store', id, name, host },
     label: name,
     detail: host === 'shopify' ? 'Shopify' : 'Commerce',
-    icon: { kind: host },
+    icon: { kind: host, name },
     off,
   })
   for (const store of stores) options.push(row(store, !isOn(store.id)))
@@ -1019,7 +996,7 @@ function appChoice({ chosen, all, none }: StoreMenu): ShownChoice {
         icon: <span className="aui-store-icon" data-size="sm" aria-hidden="true" />,
       }
     case 'store':
-      return { label: chosen.name, icon: <StoreIcon kind={chosen.host} /> }
+      return { label: chosen.name, icon: <StoreIcon kind={chosen.host} name={chosen.name} /> }
   }
 }
 
@@ -1180,14 +1157,6 @@ function useModalWhileOpen(open: boolean): boolean {
   return modal ?? false
 }
 
-function AgentMark({ name, size }: { readonly name: string; readonly size?: 'lg' }) {
-  return (
-    <span className="aui-frame-agent" data-size={size} aria-hidden="true">
-      {initialsOf(name).slice(0, 1)}
-    </span>
-  )
-}
-
 function isShown(element: Element | null): element is HTMLElement {
   return (
     element instanceof HTMLElement &&
@@ -1261,7 +1230,7 @@ function AssistantPanel({
             }}
           >
             <div className="aui-frame__sheet-head">
-              <AgentMark name={assistant.name} size="lg" />
+              <AssistantBadge size={28} decorative />
               <div className="aui-frame__sheet-who">
                 <Dialog.Title className="aui-frame__sheet-name">{assistant.name}</Dialog.Title>
                 {assistant.context ? (
@@ -1287,8 +1256,8 @@ function AssistantPanel({
                   placeholder={assistant.ask.placeholder}
                   autoComplete="off"
                 />
-                <button type="submit" className="aui-frame__ask-send" aria-label="Send">
-                  <Glyph name="send" />
+                <button type="submit" className="aui-frame__ask-send">
+                  Ask
                 </button>
               </form>
             ) : null}
@@ -1726,7 +1695,7 @@ export function AppFrame(props: AppFrameProps) {
     : control
       ? appChoice(control)
       : store?.kind === 'fixed'
-        ? { label: store.name, icon: <StoreIcon kind={store.host} /> }
+        ? { label: store.name, icon: <StoreIcon kind={store.host} name={store.name} /> }
         : undefined
   const canStore = !detail && options.some((option) => !option.off && option.key !== chosen)
   const orgName = answer?.org.name ?? props.organizationName
@@ -1948,7 +1917,7 @@ export function AppFrame(props: AppFrameProps) {
                 setOpen(!open)
               }}
             >
-              <AgentMark name={assistant.name} />
+              <AssistantBadge decorative />
               <span className="aui-frame__assistant-name">{assistant.name}</span>
             </button>
           ) : null}
@@ -2338,12 +2307,29 @@ function AttentionStore({ view: { store } }: { readonly view: AttentionView }) {
       {store ? (
         <>
           <span className="aui-frame-sr">Store </span>
-          <StoreIcon kind={store.host} />
+          <StoreIcon kind={store.host} name={store.name} />
           <span className="aui-attention__name" title={store.name}>
             {store.name}
           </span>
         </>
       ) : null}
+    </span>
+  )
+}
+
+function AttentionAvatar({
+  actor,
+  size = 20,
+}: {
+  readonly actor: AttentionActor
+  readonly size?: 20 | 28
+}) {
+  if (actor.kind === 'agent' && (actor.id === 'assistant' || actor.name === 'Assistant')) {
+    return <AssistantBadge size={size} decorative />
+  }
+  return (
+    <span className="aui-attention__person" aria-hidden="true">
+      {initialsOf(actor.name)}
     </span>
   )
 }
@@ -2355,13 +2341,7 @@ function AttentionFrom({ view: { item } }: { readonly view: AttentionView }) {
       {from ? (
         <>
           <span className="aui-attention__word">From </span>
-          {from.kind === 'agent' ? (
-            <AgentMark name={from.name} />
-          ) : (
-            <span className="aui-attention__person" aria-hidden="true">
-              {initialsOf(from.name)}
-            </span>
-          )}
+          <AttentionAvatar actor={from} />
           <span className="aui-attention__name" title={from.name}>
             {from.name}
           </span>
@@ -2490,7 +2470,7 @@ export function AttentionList({
       ) : null}
       {offered.map((view) => (
         <div key={view.key} className="aui-attention__suggestion">
-          {'from' in view.item ? <AgentMark name={view.item.from.name} size="lg" /> : null}
+          {'from' in view.item ? <AttentionAvatar actor={view.item.from} size={28} /> : null}
           <AttentionSummary view={view} Title="h3">
             {'from' in view.item ? (
               <span className="aui-frame-sr">From {view.item.from.name}</span>

@@ -15,8 +15,10 @@ import {
 } from 'radix-ui'
 import { Check, ChevronDown, Minus, X } from 'lucide-react'
 import { isSafeNavigationHref } from './helpers.js'
+import { AssistantBadge } from './brand.js'
 import { cn } from './tokens.js'
 
+export { AssistantBadge, type AssistantBadgeProps } from './brand.js'
 export * from './page.js'
 export * from './forms.js'
 export * from './display.js'
@@ -65,11 +67,12 @@ export type BadgeTone =
   'neutral' | 'accent' | 'idle' | 'ok' | 'warn' | 'err' | 'bad' | 'info' | 'agent'
 
 /**
- * Use `neutral` and `accent` for tags. State tones pair a dot with plain words.
+ * Use `neutral` and `accent` for tags. State tones pair a dot or the assistant badge with words.
  * Only `err` colors its words.
  */
 export function Badge({
   tone = 'neutral',
+  children,
   className,
   ...props
 }: ComponentProps<'span'> & { tone?: BadgeTone }) {
@@ -80,10 +83,10 @@ export function Badge({
     idle: `${state} text-ds-muted before:bg-ds-dim`,
     ok: `${state} text-ds-muted before:bg-ds-success`,
     warn: `${state} text-ds-muted before:bg-ds-warning-dot`,
-    info: `${state} text-ds-muted before:bg-ds-info`,
+    info: `${state} text-ds-muted before:bg-ds-dim`,
     bad: `${state} text-ds-muted before:bg-ds-danger-dot`,
     err: `${state} text-ds-danger before:bg-ds-danger-dot`,
-    agent: `${state} text-ds-muted before:bg-ds-dim`,
+    agent: 'text-ds-muted',
   }
   return (
     <span
@@ -95,7 +98,10 @@ export function Badge({
         className
       )}
       {...props}
-    />
+    >
+      {tone === 'agent' && <AssistantBadge size={14} decorative={children != null} />}
+      {children}
+    </span>
   )
 }
 
