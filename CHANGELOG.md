@@ -6,8 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- `MetricStrip` shows key numbers in one frame with thin lines between them. Use it in place of a row of cards.
+- `FilterChips` picks one filter for a list. The chosen one is grey, so the page keeps one filled button.
+- `--ds-selected` for the current row or choice, and `--ds-edge` for the edge of an outline button. Tailwind apps can write `bg-ds-selected` and `border-ds-edge`.
+
 ### Changed
 
+- The page and the side menu share one light color, `#fafaf9`.
+- The current page in a menu is a grey row. It has no teal bar, white card or shadow.
+- `Badge` with `ok`, `warn`, `err` or `agent` is a dot and a word, with no fill or border. Take out a dot that your app adds. `neutral` and `accent` are tags with a soft grey fill. Do not use a state tone for a count.
+- Outline buttons have a thinner edge. Fields keep a darker one, at least 3:1 on white.
+- `TabsList` has no border.
 - Headings in the Connect components, `ExecutiveAwarenessList` and `ReceiptAuditSection`, and the `EmptyState` eyebrow, are no longer drawn in capitals. The eyebrow is no longer monospace. Connect category labels and the default `ReceiptAuditSection` title are in sentence case.
 - `eyebrow` of `DecisionCard` is optional. Without it, no label is drawn above the headline.
 - `ReceiptAuditSection` uses monospace only for IDs and digests. The revision uses tabular figures.

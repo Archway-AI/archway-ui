@@ -764,6 +764,136 @@ export function KpiCard({
   )
 }
 
+export interface MetricStripItem {
+  readonly label: string
+  /** Leave it out, or pass null, when the number could not be read. The strip then says so. */
+  readonly value?: string | number | null
+  readonly delta?: string
+  readonly deltaTone?: KpiCardDeltaTone
+  readonly caption?: ReactNode
+}
+
+export interface MetricStripProps extends Omit<ComponentProps<'dl'>, 'children'> {
+  /** Names the group for screen readers, such as "Last 30 days". */
+  readonly label: string
+  readonly items: readonly MetricStripItem[]
+}
+
+const METRIC_DELTA: Record<KpiCardDeltaTone, string> = {
+  ok: 'text-ds-success',
+  warn: 'text-ds-warning',
+  err: 'text-ds-danger',
+  neutral: 'text-ds-muted',
+}
+
+/** Key numbers in one frame with thin lines between them. Use it in place of a row of cards. */
+export function MetricStrip({ label, items, className, ...props }: MetricStripProps) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="overflow-hidden rounded-ds-md border border-ds-line bg-ds-card"
+    >
+      {/* Each cell draws its own top and left line. The offset hides the outer ones. */}
+      <dl
+        data-slot="metric-strip"
+        className={cn(
+          '-mt-px -ml-px grid grid-cols-[repeat(auto-fit,minmax(min(100%,11.5rem),1fr))]',
+          className
+        )}
+        {...props}
+      >
+        {items.map((item) => {
+          const missing = item.value === null || item.value === undefined || item.value === ''
+          return (
+            <div
+              key={item.label}
+              className="flex min-w-0 flex-col gap-1 border-t border-l border-ds-line px-5 py-4"
+            >
+              <dt className="text-[0.8125rem] text-ds-muted">{item.label}</dt>
+              <dd className="flex flex-wrap items-baseline gap-x-2">
+                <span className="aui-num text-[1.625rem] leading-8 font-semibold tracking-[-0.03em] text-ds-foreground">
+                  {missing ? (
+                    <>
+                      <span aria-hidden="true">-</span>
+                      <span className="sr-only">Unavailable</span>
+                    </>
+                  ) : (
+                    item.value
+                  )}
+                </span>
+                {item.delta ? (
+                  <span
+                    className={cn(
+                      'aui-num text-xs font-medium',
+                      METRIC_DELTA[item.deltaTone ?? 'neutral']
+                    )}
+                  >
+                    {item.delta}
+                  </span>
+                ) : null}
+              </dd>
+              {item.caption ? <dd className="text-xs text-ds-muted">{item.caption}</dd> : null}
+            </div>
+          )
+        })}
+      </dl>
+    </div>
+  )
+}
+
+export interface FilterChipsOption<Value extends string = string> {
+  readonly value: Value
+  readonly label: ReactNode
+  readonly count?: number | string
+}
+
+export interface FilterChipsProps<Value extends string = string> extends Omit<
+  ComponentProps<'div'>,
+  'onChange' | 'children'
+> {
+  /** Names the group for screen readers, such as "Status". */
+  readonly label: string
+  readonly options: readonly FilterChipsOption<Value>[]
+  readonly value: Value
+  readonly onValueChange: (value: Value) => void
+}
+
+/** Picks one filter for a list. The chosen one is grey, so the page's main button stays the only filled one. */
+export function FilterChips<Value extends string = string>({
+  label,
+  options,
+  value,
+  onValueChange,
+  className,
+  ...props
+}: FilterChipsProps<Value>) {
+  return (
+    <div
+      data-slot="filter-chips"
+      role="group"
+      aria-label={label}
+      className={cn('flex flex-wrap items-center gap-1', className)}
+      {...props}
+    >
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={option.value === value}
+          onClick={() => onValueChange(option.value)}
+          className="inline-flex h-8 items-center gap-1.5 rounded-ds-sm px-2.5 text-[0.8125rem] font-medium whitespace-nowrap text-ds-muted transition-colors hover:bg-ds-hover hover:text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground aria-pressed:bg-(--ds-selected) aria-pressed:text-ds-foreground"
+        >
+          {option.label}
+          {option.count === undefined ? null : (
+            <span className="aui-num text-xs font-normal text-ds-muted">{option.count}</span>
+          )}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export interface NavItemProps {
   readonly label: string
   readonly href?: string
@@ -792,16 +922,7 @@ export function NavItem({
     <>
       {icon ? <span className="shrink-0">{icon}</span> : null}
       <span className="min-w-0 flex-1 truncate">{label}</span>
-      {hasCount ? (
-        <span
-          className={cn(
-            'aui-num shrink-0 rounded-full px-1.5 py-0.5 text-[0.71875rem] font-medium leading-none',
-            active ? 'bg-ds-accent-soft text-ds-accent' : 'bg-ds-hover text-ds-muted'
-          )}
-        >
-          {count}
-        </span>
-      ) : null}
+      {hasCount ? <span className="aui-num shrink-0 text-xs text-ds-muted">{count}</span> : null}
     </>
   )
 

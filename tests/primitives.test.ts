@@ -199,6 +199,56 @@ test('@archwayai/ui KpiCard enforces tabular-nums sans figures and unavailable-i
   assert.doesNotMatch(unavailableHtml, />0%?</)
 })
 
+test('@archwayai/ui MetricStrip names the group and never shows a missing number as zero', async () => {
+  const ui = (await import('../dist/ui.js')) as Record<string, unknown>
+  const MetricStrip = ui.MetricStrip as React.ComponentType<Record<string, unknown>>
+  const html = renderToStaticMarkup(
+    h(MetricStrip, {
+      label: 'Last 30 days',
+      items: [
+        { label: 'Orders', value: 0, caption: 'All stores' },
+        { label: 'Refunds', value: null },
+        { label: 'Sales', value: '$1,200', delta: '-4%', deltaTone: 'err' },
+      ],
+    })
+  )
+  assert.match(html, /role="group" aria-label="Last 30 days"/)
+  assert.equal(html.match(/<dt /g)?.length, 3)
+  assert.match(html, />0<\/span>/)
+  assert.equal(html.match(/Unavailable/g)?.length, 1)
+  assert.match(html, /text-ds-danger[^>]*>-4%/)
+})
+
+test('@archwayai/ui FilterChips marks one choice without a filled button', async () => {
+  const ui = (await import('../dist/ui.js')) as Record<string, unknown>
+  const FilterChips = ui.FilterChips as React.ComponentType<Record<string, unknown>>
+  const html = renderToStaticMarkup(
+    h(FilterChips, {
+      label: 'Status',
+      value: 'paused',
+      onValueChange: () => {},
+      options: [
+        { value: 'all', label: 'All', count: 0 },
+        { value: 'paused', label: 'Paused' },
+      ],
+    })
+  )
+  assert.match(html, /role="group" aria-label="Status"/)
+  assert.equal(html.match(/aria-pressed="true"/g)?.length, 1)
+  assert.match(html, /aria-pressed="true"[^>]*>Paused/)
+  assert.match(html, />0<\/span>/)
+  assert.doesNotMatch(html, /bg-ds-accent|bg-ds-brand/)
+})
+
+test('@archwayai/ui Badge shows a state as a dot and a word, and a tag without a dot', async () => {
+  const ui = (await import('../dist/ui.js')) as Record<string, unknown>
+  const Badge = ui.Badge as React.ComponentType<Record<string, unknown>>
+  for (const tone of ['ok', 'warn', 'err', 'agent'])
+    assert.match(renderToStaticMarkup(h(Badge, { tone }, 'State')), /before:rounded-full/)
+  for (const tone of ['neutral', 'accent'])
+    assert.doesNotMatch(renderToStaticMarkup(h(Badge, { tone }, 'Tag')), /before:/)
+})
+
 test('@archwayai/ui NavItem renders Decision B active rail indicator, count pill, and safe links', async () => {
   const ui = (await import('../dist/ui.js')) as Record<string, unknown>
   const NavItem = ui.NavItem as React.ComponentType<Record<string, unknown>>
