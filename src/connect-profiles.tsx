@@ -178,7 +178,7 @@ export function ConnectProfilesList({
             onChange={(e) => onSearchQueryChange(e.target.value)}
             placeholder="Search profiles, accounts, or principals…"
             aria-label="Search connector profiles"
-            className="h-9 border-ds-line bg-ds-card pl-9 text-sm"
+            className="pl-9"
           />
         </div>
 
@@ -197,7 +197,7 @@ export function ConnectProfilesList({
                   aria-pressed={active}
                   onClick={() => onFilterChange(tab.id)}
                   className={cn(
-                    'aui-num inline-flex h-7 items-center gap-1.5 rounded-[5px] px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-foreground',
+                    'aui-num inline-flex h-7 items-center gap-1.5 rounded-[5px] px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
                     active
                       ? 'bg-ds-card text-ds-foreground shadow-xs'
                       : 'text-ds-muted hover:text-ds-foreground'
@@ -277,7 +277,7 @@ export function ConnectProfilesList({
                       <code className="aui-mono rounded bg-ds-subtle px-1.5 py-0.5 text-xs text-ds-muted">
                         {profile.slug}
                       </code>
-                      <Badge tone={profile.status === 'active' ? 'ok' : 'neutral'}>
+                      <Badge tone={profile.status === 'active' ? 'ok' : 'idle'}>
                         {profile.status === 'active' ? 'Active' : 'Disabled'}
                       </Badge>
                       {staleCount > 0 ? (
@@ -784,7 +784,7 @@ function ConnectProfileContent({
               disabled={busy}
               value={status}
               onChange={(e) => setStatus(e.target.value === 'disabled' ? 'disabled' : 'active')}
-              className="h-9 rounded-ds-sm border border-ds-line-strong bg-ds-card px-2.5 text-xs text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-foreground disabled:opacity-50"
+              className="h-9 rounded-ds-sm border border-ds-line-strong bg-ds-card px-2.5 text-xs text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:opacity-50"
             >
               <option value="active">Active</option>
               <option value="disabled">Disabled</option>
@@ -810,7 +810,7 @@ function ConnectProfileContent({
                       : (unboundConnections[0]?.connection.connectionId ?? '')
                   }
                   onChange={(e) => setAddConnectionId(e.target.value)}
-                  className="h-8 max-w-56 rounded-ds-sm border border-ds-line-strong bg-ds-card px-2 text-xs text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-foreground disabled:opacity-50"
+                  className="h-8 max-w-56 rounded-ds-sm border border-ds-line-strong bg-ds-card px-2 text-xs text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:opacity-50"
                 >
                   {unboundConnections.map((entry) => (
                     <option
@@ -945,7 +945,7 @@ function ConnectProfileContent({
                                   : prev.allowedTools,
                             }))
                           }}
-                          className="h-8 rounded-ds-sm border border-ds-line-strong bg-ds-card px-2 text-xs text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-foreground disabled:opacity-50"
+                          className="h-8 rounded-ds-sm border border-ds-line-strong bg-ds-card px-2 text-xs text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:opacity-50"
                         >
                           <option value="read_only_all">Read-only (all safe reads)</option>
                           <option value="explicit">Explicit tool allowlist</option>
@@ -1010,17 +1010,15 @@ function ConnectProfileContent({
                                     }))
                                   }
                                   className={cn(
-                                    'aui-mono inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[0.6875rem] transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-foreground disabled:opacity-50',
+                                    'aui-mono inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[0.6875rem] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:opacity-50',
                                     selected
-                                      ? 'border-ds-foreground bg-ds-foreground text-ds-card'
+                                      ? 'border-ds-foreground bg-ds-selected text-ds-foreground'
                                       : 'border-ds-line bg-ds-subtle text-ds-muted hover:border-ds-line-strong hover:text-ds-foreground'
                                   )}
                                 >
                                   <span>{tool}</span>
                                   {isWrite ? (
-                                    <span className="font-sans text-[0.625rem] opacity-80">
-                                      (write)
-                                    </span>
+                                    <span className="font-sans text-[0.625rem]">(write)</span>
                                   ) : null}
                                 </button>
                               )
@@ -1037,7 +1035,7 @@ function ConnectProfileContent({
                                     allowedTools: prev.allowedTools.filter((t) => t !== tool),
                                   }))
                                 }
-                                className="aui-mono inline-flex items-center gap-1 rounded-full border border-ds-warning/60 bg-ds-warning-soft px-2.5 py-0.5 text-[0.6875rem] text-ds-foreground transition-colors hover:border-ds-danger focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-foreground disabled:opacity-50"
+                                className="aui-mono inline-flex items-center gap-1 rounded-full border border-ds-warning/60 bg-ds-warning-soft px-2.5 py-0.5 text-[0.6875rem] text-ds-foreground transition-colors hover:border-ds-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:opacity-50"
                               >
                                 <span>{tool}</span>
                                 <span className="font-sans text-[0.625rem] text-ds-warning">
@@ -1126,10 +1124,9 @@ function ConnectProfileContent({
                     size="sm"
                     type="button"
                     disabled={busy}
-                    className="text-ds-danger hover:text-ds-danger"
                     onClick={() => setConfirmRevoke(true)}
                   >
-                    <Trash2 className="size-3.5" aria-hidden="true" />
+                    <Trash2 className="size-3.5 text-ds-danger" aria-hidden="true" />
                     Revoke profile
                   </Button>
                 </div>
@@ -1279,7 +1276,7 @@ function ConnectProfileContent({
                           setAssignError(null)
                         }
                       }}
-                      className="h-8 rounded-ds-sm border border-ds-line-strong bg-ds-card px-2 text-xs text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-foreground disabled:opacity-50"
+                      className="h-8 rounded-ds-sm border border-ds-line-strong bg-ds-card px-2 text-xs text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:opacity-50"
                     >
                       <option value="bot_instance">Bot instance</option>
                       <option value="org_user">Org user</option>
@@ -1334,7 +1331,7 @@ function ConnectProfileContent({
                       disabled={busy}
                       value={expiryDays}
                       onChange={(e) => setExpiryDays(e.target.value)}
-                      className="h-8 rounded-ds-sm border border-ds-line-strong bg-ds-card px-2 text-xs text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-foreground disabled:opacity-50"
+                      className="h-8 rounded-ds-sm border border-ds-line-strong bg-ds-card px-2 text-xs text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:opacity-50"
                     >
                       <option value="none">No expiry</option>
                       <option value="30">30 days</option>
@@ -1401,14 +1398,14 @@ function ConnectProfileContent({
 
           <TabsContent
             value="bindings"
-            className="min-h-0 flex-1 flex-col focus-visible:outline-none data-[state=active]:flex data-[state=inactive]:hidden"
+            className="min-h-0 flex-1 flex-col focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-ds-foreground data-[state=active]:flex data-[state=inactive]:hidden"
           >
             {bindingsForm}
           </TabsContent>
 
           <TabsContent
             value="assignments"
-            className="min-h-0 flex-1 flex-col focus-visible:outline-none data-[state=active]:flex data-[state=inactive]:hidden"
+            className="min-h-0 flex-1 flex-col focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-ds-foreground data-[state=active]:flex data-[state=inactive]:hidden"
           >
             {assignmentsPanel}
           </TabsContent>
@@ -1735,7 +1732,7 @@ function ConnectProfilesConfigContent({
           }}
           rows={14}
           spellCheck={false}
-          className="aui-mono w-full rounded-ds-sm border border-ds-line-strong bg-ds-subtle p-3 text-xs leading-relaxed text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-foreground disabled:opacity-60"
+          className="aui-mono w-full rounded-ds-sm border border-ds-line-strong bg-ds-subtle p-3 text-xs leading-relaxed text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:opacity-60"
         />
 
         <div className="flex flex-wrap items-center gap-4">
@@ -1798,12 +1795,9 @@ function ConnectProfilesConfigContent({
         ) : null}
 
         {statusMessage ? (
-          <p
-            role="status"
-            className="rounded-ds-sm border border-ds-line bg-ds-success-soft px-3.5 py-2 text-xs font-medium text-ds-success"
-          >
+          <Badge role="status" tone="ok">
             {statusMessage}
-          </p>
+          </Badge>
         ) : null}
 
         {diffResult ? (

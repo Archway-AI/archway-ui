@@ -46,9 +46,21 @@ the first npm release of that package. Check npm for it before you start.
   outer padding.
 - **Attention counts each open item once.** Use `summarizeAttention`. A suggestion is never counted.
   When an app could not be read, say so. Never show a lower number as if it were complete.
-- **App colors are for app icons.** Use `AppIcon` and its color tokens. Do not color pages by app.
-  Other companies keep their own logos.
-- **Color never carries meaning alone.** Pair it with a word or an icon.
+- **Keep the page white and the menu one step darker.** Use `--ds-ground` for the page, `--ds-rail`
+  for the menu, `--ds-hover` for a pointer and `--ds-selected` for the current row. Dark mode uses
+  warm charcoal for these surfaces.
+- **Give one action the filled button.** The default is ink with a white label. Dark mode reverses
+  the pair. Use `--ds-edge` for outline buttons and `--ds-line-strong` for fields. Leave a 2 px gap
+  around keyboard focus and draw a 2 px ring. At a scroll edge, keep the gap and ring inside the row.
+- **Use ink for controls.** The `ink` and legacy `teal` presets use the default colors. Reserve
+  `--ds-chart-teal` for charts. Give links in running text an underline.
+- **Use `AppIcon` for apps.** Each glyph uses ink on a soft grey tile. Other companies keep their
+  own logos and colors.
+- **Call the assistant “Assistant”.** The outline button shows a small blue circle with an A.
+  Keep its words, panel and suggestions neutral.
+- **Pair a 6 px dot with plain words for a state.** Use `Badge` with `idle`, `ok`, `warn` or `err`.
+  Only a late or failed state gets red words. A deadline still ahead gets an amber dot.
+  Use `neutral` or `accent` for tags. Color alone never explains a state.
 - **One name per thing.** On screen say "organization" and "store", not "workspace" or "tenant". App
   names come from Console's data, never from the slug.
 - **Buttons say what they do**, such as "Refund and send reply". Copy uses sentence case and plain

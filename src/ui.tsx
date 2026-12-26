@@ -20,6 +20,15 @@ import { cn } from './tokens.js'
 export type ButtonVariant = 'primary' | 'ink' | 'secondary' | 'ghost' | 'danger'
 export type ButtonSize = 'sm' | 'md'
 
+const buttonVariant: Record<ButtonVariant, string> = {
+  primary: 'bg-ds-brand text-ds-on-brand border-transparent hover:bg-ds-brand-hover',
+  ink: 'bg-ds-foreground text-ds-on-brand border-transparent hover:bg-ds-ink-hover',
+  secondary: 'bg-ds-card text-ds-foreground border-(--ds-edge) hover:bg-ds-hover',
+  ghost:
+    'bg-transparent text-ds-muted border-transparent hover:bg-ds-hover hover:text-ds-foreground',
+  danger: 'bg-ds-danger text-ds-on-brand border-transparent hover:opacity-95',
+}
+
 export function Button({
   variant = 'secondary',
   size = 'md',
@@ -27,14 +36,6 @@ export function Button({
   className,
   ...props
 }: ComponentProps<'button'> & { variant?: ButtonVariant; size?: ButtonSize }) {
-  const variantClass: Record<ButtonVariant, string> = {
-    primary: 'bg-ds-accent text-ds-on-brand border-transparent hover:opacity-95',
-    ink: 'bg-ds-foreground text-ds-card border-transparent hover:opacity-92',
-    secondary: 'bg-ds-card text-ds-foreground border-(--ds-edge) hover:bg-ds-hover',
-    ghost:
-      'bg-transparent text-ds-muted border-transparent hover:bg-ds-hover hover:text-ds-foreground',
-    danger: 'bg-ds-danger text-ds-on-brand border-transparent hover:opacity-95',
-  }
   const sizeClass: Record<ButtonSize, string> = {
     sm: 'h-[1.9375rem] px-3 text-[0.8125rem]',
     md: 'h-9 px-[0.9375rem] text-[0.84375rem]',
@@ -46,7 +47,7 @@ export function Button({
       type={type}
       className={cn(
         'inline-flex items-center justify-center gap-1.5 rounded-ds-sm border font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:pointer-events-none disabled:opacity-50',
-        variantClass[variant],
+        buttonVariant[variant],
         sizeClass[size],
         className
       )}
@@ -55,11 +56,11 @@ export function Button({
   )
 }
 
-export type BadgeTone = 'neutral' | 'accent' | 'ok' | 'warn' | 'err' | 'agent'
+export type BadgeTone = 'neutral' | 'accent' | 'idle' | 'ok' | 'warn' | 'err' | 'agent'
 
 /**
- * `neutral` and `accent` are tags: a soft fill. `ok`, `warn`, `err` and `agent` are a state: a small
- * dot and plain words, so a table of states stays calm. Only `err` colors its words.
+ * Use `neutral` and `accent` for tags. State tones pair a dot with plain words.
+ * Only `err` colors its words.
  */
 export function Badge({
   tone = 'neutral',
@@ -70,10 +71,11 @@ export function Badge({
   const toneClass: Record<BadgeTone, string> = {
     neutral: 'rounded-[0.3125rem] bg-ds-subtle px-1.5 text-ds-muted',
     accent: 'rounded-[0.3125rem] bg-ds-subtle px-1.5 text-ds-foreground',
+    idle: `${state} text-ds-muted before:bg-ds-dim`,
     ok: `${state} text-ds-muted before:bg-ds-success`,
-    warn: `${state} text-ds-foreground before:bg-(--ds-warning-dot)`,
-    err: `${state} text-ds-danger before:bg-(--ds-danger-dot)`,
-    agent: `${state} text-ds-muted before:bg-ds-info`,
+    warn: `${state} text-ds-muted before:bg-ds-warning-dot`,
+    err: `${state} text-ds-danger before:bg-ds-danger-dot`,
+    agent: `${state} text-ds-muted before:bg-ds-dim`,
   }
   return (
     <span
@@ -148,7 +150,7 @@ export function Input({ className, ...props }: ComponentProps<'input'>) {
     <input
       data-slot="input"
       className={cn(
-        'h-9 w-full rounded-ds-sm border border-ds-line-strong bg-ds-card px-3 text-sm text-ds-foreground placeholder:text-ds-dim focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-foreground disabled:opacity-50',
+        'h-9 w-full rounded-ds-sm border border-ds-line-strong bg-ds-card px-3 text-sm text-ds-foreground placeholder:text-ds-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:opacity-50',
         className
       )}
       {...props}
@@ -190,12 +192,12 @@ export function Switch({ className, ...props }: ComponentProps<typeof RadixSwitc
     <RadixSwitch.Root
       data-slot="switch"
       className={cn(
-        'inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-ds-line-strong bg-ds-subtle p-0.5 transition-colors data-[state=checked]:border-transparent data-[state=checked]:bg-ds-accent',
+        'inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-ds-line-strong bg-ds-subtle p-px transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground data-[state=checked]:border-transparent data-[state=checked]:bg-ds-accent',
         className
       )}
       {...props}
     >
-      <RadixSwitch.Thumb className="block size-4 rounded-full bg-ds-card shadow-sm transition-transform data-[state=checked]:translate-x-4" />
+      <RadixSwitch.Thumb className="block size-4 rounded-full bg-ds-muted transition-transform data-[state=checked]:translate-x-4 data-[state=checked]:bg-ds-on-brand" />
     </RadixSwitch.Root>
   )
 }
@@ -240,7 +242,7 @@ export function TabsTrigger({ className, ...props }: ComponentProps<typeof Radix
     <RadixTabs.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        'inline-flex h-7 items-center justify-center rounded-[5px] px-2.5 text-[0.78125rem] font-medium text-ds-muted data-[state=active]:bg-ds-card data-[state=active]:text-ds-foreground data-[state=active]:shadow-xs',
+        'inline-flex h-7 items-center justify-center rounded-[5px] px-2.5 text-[0.78125rem] font-medium text-ds-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground data-[state=active]:bg-ds-card data-[state=active]:text-ds-foreground data-[state=active]:shadow-xs',
         className
       )}
       {...props}
@@ -271,7 +273,7 @@ export function DialogContent({
         {children}
         <RadixDialog.Close
           aria-label="Close"
-          className="absolute top-4 right-4 rounded-ds-sm p-1 text-ds-muted hover:bg-ds-hover hover:text-ds-foreground"
+          className="absolute top-4 right-4 rounded-ds-sm p-1 text-ds-muted hover:bg-ds-hover hover:text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground"
         >
           <X className="size-4" />
         </RadixDialog.Close>
@@ -336,7 +338,7 @@ export function SelectTrigger({
     <RadixSelect.Trigger
       data-slot="select-trigger"
       className={cn(
-        'inline-flex h-9 items-center justify-between gap-2 rounded-ds-sm border border-ds-line-strong bg-ds-card px-3 text-sm text-ds-foreground',
+        'inline-flex h-9 items-center justify-between gap-2 rounded-ds-sm border border-ds-line-strong bg-ds-card px-3 text-sm text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
         className
       )}
       {...props}
@@ -358,12 +360,12 @@ export function SelectContent({
       <RadixSelect.Content
         data-slot="select-content"
         className={cn(
-          'z-50 overflow-hidden rounded-ds-md border border-ds-line bg-ds-card p-1 text-ds-foreground shadow-md',
+          'z-50 overflow-hidden rounded-ds-md border border-ds-line bg-ds-card text-ds-foreground shadow-md',
           className
         )}
         {...props}
       >
-        <RadixSelect.Viewport>{children}</RadixSelect.Viewport>
+        <RadixSelect.Viewport className="p-1">{children}</RadixSelect.Viewport>
       </RadixSelect.Content>
     </RadixSelect.Portal>
   )
@@ -377,7 +379,7 @@ export function SelectItem({
     <RadixSelect.Item
       data-slot="select-item"
       className={cn(
-        'relative flex cursor-pointer items-center rounded-ds-sm py-1.5 pr-8 pl-2.5 text-sm outline-none data-[highlighted]:bg-ds-hover',
+        'relative flex cursor-pointer items-center rounded-ds-sm py-1.5 pr-8 pl-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground data-[highlighted]:bg-ds-hover',
         className
       )}
       {...props}
@@ -492,7 +494,7 @@ export function SelectField({
           id={id}
           aria-label={ariaLabel}
           className={cn(
-            'w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:pointer-events-none disabled:opacity-50',
+            'w-full disabled:pointer-events-none disabled:opacity-50',
             triggerClassName
           )}
         >
@@ -537,7 +539,7 @@ export function Toast({
   > = {
     ink: {
       container: 'border-ds-foreground bg-ds-foreground text-ds-card',
-      dot: 'bg-ds-accent',
+      dot: 'bg-ds-card',
       sub: 'text-ds-card/75',
       action: 'bg-ds-card/12 text-ds-card hover:bg-ds-card/20',
       focus: 'focus-visible:outline-ds-card',
@@ -580,7 +582,7 @@ export function Toast({
       )}
       {...props}
     >
-      <span aria-hidden="true" className={cn('size-2 shrink-0 rounded-full', palette.dot)} />
+      <span aria-hidden="true" className={cn('size-1.5 shrink-0 rounded-full', palette.dot)} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="text-[0.84375rem] font-semibold leading-snug">{title}</div>
         {description ? (
@@ -638,16 +640,12 @@ function renderAction(
   onClick: (() => void) | undefined
 ) {
   if (href && isSafeNavigationHref(href)) {
-    const linkClass =
-      variant === 'primary'
-        ? 'bg-ds-accent text-ds-on-brand border-transparent hover:opacity-95'
-        : 'bg-ds-card text-ds-foreground border-(--ds-edge) hover:bg-ds-hover'
     return (
       <a
         href={href}
         className={cn(
           'inline-flex h-[1.9375rem] items-center justify-center rounded-ds-sm border px-3 text-[0.8125rem] font-medium whitespace-nowrap no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
-          linkClass
+          buttonVariant[variant]
         )}
       >
         {label}

@@ -1957,7 +1957,6 @@ export interface AttentionListProps {
   readonly LinkComponent?: ArchwayShellLink
 }
 
-const HOUR_MS = 3_600_000
 const APP_NAMES = new Intl.ListFormat('en-GB')
 
 function duration(ms: number): string {
@@ -1979,7 +1978,7 @@ function dueNote(item: AttentionItem, now: string) {
   if (!Number.isFinite(ms)) return undefined
   return {
     text: ms < 0 ? `Overdue ${duration(-ms)}` : `Due in ${duration(ms)}`,
-    tone: ms < HOUR_MS ? 'danger' : 'warning',
+    tone: ms < 0 ? 'danger' : 'warning',
   }
 }
 

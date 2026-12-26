@@ -10,14 +10,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - `MetricStrip` shows key numbers in one frame with thin lines between them. Use it in place of a row of cards.
 - `FilterChips` picks one filter for a list. The chosen one is grey, so the page keeps one filled button.
-- `--ds-selected` for the current row or choice, and `--ds-edge` for the edge of an outline button. Tailwind apps can write `bg-ds-selected` and `border-ds-edge`.
+- `--ds-selected` for the current row or choice, and `--ds-edge` for the edge of an outline button. The theme bridge exposes `bg-ds-selected` and `border-ds-edge`.
 
 ### Changed
 
-- The page and the side menu share one light color, `#fafaf9`.
-- The current page in a menu is a grey row. It has no teal bar, white card or shadow.
-- `Badge` with `ok`, `warn`, `err` or `agent` is a dot and a word, with no fill or border. Take out a dot that your app adds. `neutral` and `accent` are tags with a soft grey fill. Do not use a state tone for a count.
-- Outline buttons have a thinner edge. Fields keep a darker one, at least 3:1 on white.
+- The page is white and the menu is `#fafaf9`. Dark mode uses warm charcoal. The current row has a grey fill.
+- The default action uses ink with a white label, reversed in dark mode. The `ink` and `teal` presets both use these colors. Use `--ds-chart-teal` for chart data. The exported tokens follow the new defaults.
+- App icons use ink on soft grey. The Assistant button has an outline. Only the round mark is blue.
+- `Badge` shows `idle`, `ok`, `warn`, `err` and `agent` as a 6 px dot and plain words. Remove any extra dot you supply. Keep `neutral` and `accent` for tags. The new `idle` tone covers states such as Disabled.
+- Outline buttons have a thinner edge. Fields keep a darker one. Keyboard focus has a 2 px gap and a 2 px ring.
 - `TabsList` has no border.
 - Headings in the Connect components, `ExecutiveAwarenessList` and `ReceiptAuditSection`, and the `EmptyState` eyebrow, are no longer drawn in capitals. The eyebrow is no longer monospace. Connect category labels and the default `ReceiptAuditSection` title are in sentence case.
 - `eyebrow` of `DecisionCard` is optional. Without it, no label is drawn above the headline.
@@ -35,6 +36,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `AttentionList` reserves red deadline text for overdue items. An item due within the hour still has time left.
 - `AppFrame` no longer draws a ring around the whole page after a click on the page and then a key press.
 
 ## [0.14.0] - 2026-12-24

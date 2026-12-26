@@ -19,13 +19,18 @@
   --color-ds-accent: var(--ds-accent);
   --color-ds-accent-soft: var(--ds-accent-soft);
   --color-ds-brand: var(--ds-brand);
+  --color-ds-brand-hover: var(--ds-brand-hover);
+  --color-ds-ink-hover: var(--ds-ink-hover);
   --color-ds-on-brand: var(--ds-on-brand);
   --color-ds-success: var(--ds-success);
   --color-ds-success-soft: var(--ds-success-soft);
   --color-ds-warning: var(--ds-warning);
+  --color-ds-warning-dot: var(--ds-warning-dot);
   --color-ds-warning-soft: var(--ds-warning-soft);
   --color-ds-danger: var(--ds-danger);
+  --color-ds-danger-dot: var(--ds-danger-dot);
   --color-ds-danger-soft: var(--ds-danger-soft);
+  --color-ds-chart-teal: var(--ds-chart-teal);
   --color-ds-info: var(--ds-info);
   --color-ds-info-soft: var(--ds-info-soft);
 

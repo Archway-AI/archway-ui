@@ -676,7 +676,7 @@ test('the panel says once that nothing was counted', async () => {
   assert.equal(name(named(clear, /^Attention/)), 'Attention All clear')
 })
 
-test('the Attention row has the warning color only while something waits', async () => {
+test('the Attention icon signals a warning only while something waits', async () => {
   const waiting = async (total: number, incomplete: readonly string[]) => {
     const attention = { total, byApp: total ? { helpdesk: total } : {}, incomplete }
     const page = await render({ defaultOpen: 'apps', ...answered({ attention }) })
@@ -1259,27 +1259,31 @@ test('AttentionList says how long, how soon, which store and from whom', async (
   assert.match(rows[1]!, /Overdue 2 days.*Waiting 2 h/)
   assert.match(rows[2]!, /From Assistant.*Waiting 9 min/)
   assert.doesNotMatch(rows[2]!, /Store/)
+  assert.equal(named(tags(page, 'span'), 'Due in 14 min').attrs['data-tone'], 'warning')
+  assert.equal(named(tags(page, 'span'), 'Overdue 2 days').attrs['data-tone'], 'danger')
 })
 
-test('every app icon has its own color, and its white glyph is readable on it', async () => {
+test('the default and named ink presets keep actions and app icons neutral in both modes', async () => {
   const css = await readFile(new URL('../dist/styles.css', import.meta.url), 'utf8')
+  for (const mode of ['light', 'dark']) {
+    for (const preset of ['', 'ink', 'teal']) {
+      const root: Node = {
+        tag: 'html',
+        attrs: { 'data-ds-mode': mode, 'data-ds-preset': preset },
+        children: [],
+      }
+      for (const token of ['accent', 'brand', 'app-glyph']) {
+        assert.equal(tokenAt(css, [root], '--ds-' + token), 'var(--ds-foreground)')
+      }
+      assert.equal(tokenAt(css, [root], '--ds-on-ink'), mode === 'dark' ? '#09090b' : '#ffffff')
+    }
+  }
   const source = await readFile(new URL('../src/frame.tsx', import.meta.url), 'utf8')
   const [, list] = /APP_GLYPHS[^{]*\{([^}]*)\}/.exec(source)!
   const slugs = [...list!.matchAll(/^\s*'?([\w-]+)'?:/gm)].map((match) => match[1]!)
-  const channel = (value: string) => {
-    const part = parseInt(value, 16) / 255
-    return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4
+  for (const slug of [...slugs, 'other']) {
+    assert.ok(css.includes(`--ds-app-${slug}: var(--ds-subtle);`), slug)
   }
-
-  assert.equal(slugs.length, 14)
-  const colors = slugs.map((slug) => {
-    const hex = new RegExp(`--ds-app-${slug}: #(\\w{2})(\\w{2})(\\w{2});`).exec(css)
-    assert.ok(hex, `${slug} has no color`)
-    const [r, g, b] = [hex[1]!, hex[2]!, hex[3]!].map(channel) as [number, number, number]
-    assert.ok(1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05) >= 4.5, slug)
-    return hex.slice(1).join('')
-  })
-  assert.equal(new Set(colors).size, slugs.length)
 })
 
 test('AppIcon and StoreIcon are decorative beside a name and labelled on their own', async () => {

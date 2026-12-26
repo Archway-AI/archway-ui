@@ -230,9 +230,9 @@ const STATE_BADGE: Readonly<
 > = {
   connected: { label: 'Connected', tone: 'ok' },
   reauth_required: { label: 'Reconnect needed', tone: 'warn' },
-  needs_auth: { label: 'Not connected', tone: 'neutral' },
-  disabled: { label: 'Disabled', tone: 'neutral' },
-  available: { label: 'Available', tone: 'neutral' },
+  needs_auth: { label: 'Not connected', tone: 'idle' },
+  disabled: { label: 'Disabled', tone: 'idle' },
+  available: { label: 'Available', tone: 'idle' },
 }
 
 function isInternalServiceTemplate(item: ConnectCatalogItem): boolean {
@@ -380,6 +380,7 @@ export function ConnectCatalogCard({
   onOpenDrawer,
   className,
 }: ConnectCatalogCardProps) {
+  const badge = STATE_BADGE[item.state]
   const isInternalTemplate = isInternalServiceTemplate(item) && Boolean(onConfigureInternal)
   const verifiedConnections = item.connections.filter((c) => c.status === 'verified')
   const reauthCount = item.connections.filter((c) => c.status === 'reauth_required').length
@@ -417,30 +418,17 @@ export function ConnectCatalogCard({
             <h3 className="truncate text-sm font-semibold tracking-tight text-ds-foreground">
               {item.displayName}
             </h3>
-            {item.state === 'connected' ? (
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ds-success">
-                <span className="size-1.5 rounded-full bg-ds-success" aria-hidden="true" />
-                {verifiedConnections.length > 1
+            {item.state !== 'available' ? (
+              <Badge tone={badge.tone}>
+                {item.state === 'connected' && verifiedConnections.length > 1
                   ? `Connected, ${verifiedConnections.length} accounts`
-                  : 'Connected'}
-              </span>
-            ) : item.state === 'reauth_required' ? (
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ds-warning">
-                <span
-                  className="size-1.5 rounded-full bg-[var(--ds-warning-dot)]"
-                  aria-hidden="true"
-                />
-                Reconnect needed
-              </span>
-            ) : item.state === 'needs_auth' ? (
-              <Badge tone="neutral">Not connected</Badge>
-            ) : item.state === 'disabled' ? (
-              <Badge tone="neutral">Disabled</Badge>
+                  : badge.label}
+              </Badge>
             ) : null}
             {item.authMode === 'oauth21_static' &&
             item.staticOAuthConfigured === false &&
             item.state !== 'connected' ? (
-              <Badge tone="neutral">App setup required</Badge>
+              <Badge tone="idle">App setup required</Badge>
             ) : null}
             {item.state === 'connected' && reauthCount > 0 ? (
               <Badge tone="warn">
@@ -682,7 +670,7 @@ export function ConnectCatalogGrid({
               placeholder={searchPlaceholder}
               aria-label="Search connectors"
               className={cn(
-                'h-9 border-ds-line bg-ds-card pl-9 text-sm [&::-webkit-search-cancel-button]:appearance-none',
+                'pl-9 [&::-webkit-search-cancel-button]:appearance-none',
                 hasSearch && 'pr-8'
               )}
             />
@@ -691,7 +679,7 @@ export function ConnectCatalogGrid({
                 type="button"
                 aria-label="Clear search"
                 onClick={() => onSearchQueryChange('')}
-                className="absolute top-1/2 right-2 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded text-ds-dim transition-colors hover:bg-ds-subtle hover:text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-foreground"
+                className="absolute top-1/2 right-2 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded text-ds-dim transition-colors hover:bg-ds-subtle hover:text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground"
               >
                 <X className="size-3.5" aria-hidden="true" />
               </button>
@@ -712,7 +700,7 @@ export function ConnectCatalogGrid({
                   aria-pressed={active}
                   onClick={() => onFilterChange(tab.id)}
                   className={cn(
-                    'aui-num inline-flex h-7 items-center gap-1.5 rounded-[5px] px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-foreground',
+                    'aui-num inline-flex h-7 items-center gap-1.5 rounded-[5px] px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
                     active
                       ? 'bg-ds-card text-ds-foreground shadow-xs'
                       : 'text-ds-muted hover:text-ds-foreground'
@@ -738,16 +726,14 @@ export function ConnectCatalogGrid({
               aria-pressed={activeCategory === 'all'}
               onClick={() => handleCategoryChange('all')}
               className={cn(
-                'aui-num inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-foreground',
+                'aui-num inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
                 activeCategory === 'all'
-                  ? 'border-ds-foreground bg-ds-foreground text-ds-card'
+                  ? 'border-ds-foreground bg-ds-selected text-ds-foreground'
                   : 'border-ds-line bg-ds-card text-ds-muted hover:border-ds-line-strong hover:text-ds-foreground'
               )}
             >
               <span>All categories</span>
-              <span className={activeCategory === 'all' ? 'opacity-75' : 'text-ds-dim'}>
-                {statusFiltered.length}
-              </span>
+              <span className="text-ds-muted">{statusFiltered.length}</span>
             </button>
             {categoryCounts.map((entry) => {
               const active = activeCategory === entry.category
@@ -759,14 +745,14 @@ export function ConnectCatalogGrid({
                   aria-pressed={active}
                   onClick={() => handleCategoryChange(active ? 'all' : entry.category)}
                   className={cn(
-                    'aui-num inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-foreground',
+                    'aui-num inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
                     active
-                      ? 'border-ds-foreground bg-ds-foreground text-ds-card'
+                      ? 'border-ds-foreground bg-ds-selected text-ds-foreground'
                       : 'border-ds-line bg-ds-card text-ds-muted hover:border-ds-line-strong hover:text-ds-foreground'
                   )}
                 >
                   <span>{entry.label}</span>
-                  <span className={active ? 'opacity-75' : 'text-ds-dim'}>{entry.count}</span>
+                  <span className="text-ds-muted">{entry.count}</span>
                 </button>
               )
             })}
@@ -1272,7 +1258,7 @@ function PermissionsPanel({
                     updateDraft((prev) => ({ ...prev, syncConnectionId: nextConnId }))
                   }}
                   disabled={busy || syncing}
-                  className="h-8 rounded-ds-sm border border-ds-line-strong bg-ds-card px-2 text-xs text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-foreground"
+                  className="h-8 rounded-ds-sm border border-ds-line-strong bg-ds-card px-2 text-xs text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground"
                 >
                   {verifiedConnections.map((conn) => (
                     <option key={conn.connectionId} value={conn.connectionId}>
@@ -1299,17 +1285,9 @@ function PermissionsPanel({
         ) : null}
 
         {syncNotice ? (
-          <p
-            role="status"
-            className={cn(
-              'rounded-ds-sm border border-ds-line px-3.5 py-2 text-xs font-medium',
-              syncNotice.tone === 'success'
-                ? 'bg-ds-success-soft text-ds-success'
-                : 'bg-ds-subtle text-ds-muted'
-            )}
-          >
+          <Badge role="status" tone={syncNotice.tone === 'success' ? 'ok' : 'idle'}>
             {syncNotice.message}
-          </p>
+          </Badge>
         ) : null}
 
         {syncError ? (
@@ -1338,7 +1316,7 @@ function PermissionsPanel({
                         }
                       })
                     }}
-                    className="font-medium text-ds-muted underline-offset-2 hover:text-ds-foreground hover:underline disabled:opacity-50"
+                    className="font-medium text-ds-muted underline-offset-2 hover:text-ds-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:opacity-50"
                   >
                     Select all
                   </button>
@@ -1349,7 +1327,7 @@ function PermissionsPanel({
                       onClearSavedNotice()
                       updateDraft((prev) => ({ ...prev, selectedReads: [] }))
                     }}
-                    className="font-medium text-ds-muted underline-offset-2 hover:text-ds-foreground hover:underline disabled:opacity-50"
+                    className="font-medium text-ds-muted underline-offset-2 hover:text-ds-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:opacity-50"
                   >
                     Clear
                   </button>
@@ -1529,7 +1507,7 @@ function PermissionsPanel({
         <Separator />
 
         <details className="group rounded-ds-sm border border-ds-line bg-ds-subtle">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-medium text-ds-foreground">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-medium text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground">
             <span className="flex items-center gap-1.5">
               <ChevronRight
                 className="size-3.5 text-ds-muted transition-transform group-open:rotate-90"
@@ -1816,7 +1794,7 @@ function BotAccessPanel({
                         </span>
                       ) : null}
                       {isExpired ? (
-                        <Badge tone="neutral">Expired</Badge>
+                        <Badge tone="idle">Expired</Badge>
                       ) : isStale ? (
                         <Badge tone="warn">Superseded</Badge>
                       ) : (
@@ -1905,7 +1883,7 @@ function BotAccessPanel({
                 id={`${idPrefix}-grant-account`}
                 value={targetConnection.connectionId}
                 onChange={(e) => setSelectedConnectionId(e.target.value)}
-                className="h-9 rounded-ds-sm border border-ds-line-strong bg-ds-card px-2.5 text-sm text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-foreground"
+                className="h-9 rounded-ds-sm border border-ds-line-strong bg-ds-card px-2.5 text-sm text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground"
               >
                 {verifiedConnections.map((conn) => (
                   <option key={conn.connectionId} value={conn.connectionId}>
@@ -1946,7 +1924,7 @@ function BotAccessPanel({
                 id={`${idPrefix}-grant-expiry`}
                 value={expiryDays}
                 onChange={(e) => setExpiryDays(e.target.value)}
-                className="h-9 rounded-ds-sm border border-ds-line-strong bg-ds-card px-2.5 text-sm text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-foreground"
+                className="h-9 rounded-ds-sm border border-ds-line-strong bg-ds-card px-2.5 text-sm text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground"
               >
                 <option value="30">30 days</option>
                 <option value="90">90 days</option>
@@ -1971,7 +1949,7 @@ function BotAccessPanel({
                       setGrantError(null)
                       setSelectedTools(uniqueStrings(connector.allowedReadTools))
                     }}
-                    className="text-ds-muted underline-offset-2 hover:text-ds-foreground hover:underline"
+                    className="text-ds-muted underline-offset-2 hover:text-ds-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground"
                   >
                     Read-only
                   </button>{' '}
@@ -1981,7 +1959,7 @@ function BotAccessPanel({
                       setGrantError(null)
                       setSelectedTools(availableTools)
                     }}
-                    className="text-ds-muted underline-offset-2 hover:text-ds-foreground hover:underline"
+                    className="text-ds-muted underline-offset-2 hover:text-ds-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground"
                   >
                     All
                   </button>
@@ -2002,9 +1980,9 @@ function BotAccessPanel({
                       aria-pressed={active}
                       onClick={() => toggleGrantTool(tool)}
                       className={cn(
-                        'aui-mono max-w-full break-all rounded-full border px-2.5 py-1 text-left text-xs transition-colors',
+                        'aui-mono max-w-full break-all rounded-full border px-2.5 py-1 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
                         active
-                          ? 'border-ds-foreground bg-ds-foreground text-ds-card'
+                          ? 'border-ds-foreground bg-ds-selected text-ds-foreground'
                           : 'border-ds-line bg-ds-subtle text-ds-muted hover:border-ds-line-strong hover:text-ds-foreground'
                       )}
                     >
@@ -2681,7 +2659,7 @@ function SettingsPanel({
                               {slug}
                             </code>
                             {connector.state === 'disabled' ? (
-                              <Badge tone="neutral">
+                              <Badge tone={isConnVerified ? 'idle' : 'warn'}>
                                 {isConnVerified ? 'Paused' : 'Reconnect needed'}
                               </Badge>
                             ) : (
@@ -2860,9 +2838,8 @@ function SettingsPanel({
                   size="sm"
                   disabled={busy}
                   onClick={() => setConfirmRemove(true)}
-                  className="text-ds-danger hover:text-ds-danger"
                 >
-                  <Trash2 className="size-3.5" aria-hidden="true" />
+                  <Trash2 className="size-3.5 text-ds-danger" aria-hidden="true" />
                   Remove connector
                 </Button>
               </div>
@@ -3024,7 +3001,7 @@ function ConnectManageContent({
 
         <TabsContent
           value="permissions"
-          className="min-h-0 flex-1 flex-col focus-visible:outline-none data-[state=active]:flex data-[state=inactive]:hidden"
+          className="min-h-0 flex-1 flex-col focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-ds-foreground data-[state=active]:flex data-[state=inactive]:hidden"
         >
           <PermissionsPanel
             key={panelScopeKey}
@@ -3053,7 +3030,7 @@ function ConnectManageContent({
 
         <TabsContent
           value="bot_access"
-          className="min-h-0 flex-1 flex-col focus-visible:outline-none data-[state=active]:flex data-[state=inactive]:hidden"
+          className="min-h-0 flex-1 flex-col focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-ds-foreground data-[state=active]:flex data-[state=inactive]:hidden"
         >
           <BotAccessPanel
             key={panelScopeKey}
@@ -3078,7 +3055,7 @@ function ConnectManageContent({
 
         <TabsContent
           value="settings"
-          className="min-h-0 flex-1 flex-col focus-visible:outline-none data-[state=active]:flex data-[state=inactive]:hidden"
+          className="min-h-0 flex-1 flex-col focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-ds-foreground data-[state=active]:flex data-[state=inactive]:hidden"
         >
           <SettingsPanel
             key={panelScopeKey}

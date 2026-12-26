@@ -98,7 +98,7 @@ export function QuantityStepper({
     <div
       data-slot="quantity-stepper"
       className={cn(
-        'inline-flex shrink-0 items-center overflow-hidden rounded-ds-sm border border-ds-line-strong bg-ds-card text-ds-foreground',
+        'inline-flex shrink-0 items-center rounded-ds-sm border border-ds-line-strong bg-ds-card text-ds-foreground',
         disabled && 'opacity-50',
         className
       )}
@@ -110,7 +110,7 @@ export function QuantityStepper({
         aria-label={`Decrease quantity${suffix}`}
         onClick={() => onChange?.(prevValue)}
         className={cn(
-          'inline-flex items-center justify-center text-ds-muted transition-colors hover:bg-ds-hover hover:text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ds-foreground disabled:pointer-events-none disabled:opacity-40',
+          'inline-flex items-center justify-center rounded-l-ds-sm text-ds-muted transition-colors hover:bg-ds-hover hover:text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:pointer-events-none disabled:opacity-40',
           cellClass
         )}
       >
@@ -131,7 +131,7 @@ export function QuantityStepper({
         aria-label={`Increase quantity${suffix}`}
         onClick={() => onChange?.(nextValue)}
         className={cn(
-          'inline-flex items-center justify-center text-ds-foreground transition-colors hover:bg-ds-hover focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ds-foreground disabled:pointer-events-none disabled:opacity-40',
+          'inline-flex items-center justify-center rounded-r-ds-sm text-ds-foreground transition-colors hover:bg-ds-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:pointer-events-none disabled:opacity-40',
           cellClass
         )}
       >

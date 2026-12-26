@@ -94,6 +94,21 @@ test('@archwayai/ui Checkbox supports indeterminate state and SelectField render
   assert.match(selectHtml, /Paired order confirmation/)
 })
 
+test('Primary buttons and switches keep their label, hover and focus colors', async () => {
+  const { Button, Switch } = await import('../dist/ui.js')
+  const button = renderToStaticMarkup(h(Button, { variant: 'primary' }, 'Save'))
+  const toggle = renderToStaticMarkup(h(Switch, { checked: true, 'aria-label': 'Enabled' }))
+  assert.match(button, /bg-ds-brand text-ds-on-brand/)
+  assert.match(button, /hover:bg-ds-brand-hover/)
+  assert.match(toggle, /data-\[state=checked\]:bg-ds-on-brand/)
+  for (const control of [button, toggle]) {
+    assert.match(
+      control,
+      /focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground/
+    )
+  }
+})
+
 test('@archwayai/ui Toast renders ink/ok/warn/err tones with accessible live region semantics', async () => {
   const ui = (await import('../dist/ui.js')) as Record<string, unknown>
   const Toast = ui.Toast as React.ComponentType<Record<string, unknown>>
@@ -117,6 +132,7 @@ test('@archwayai/ui Toast renders ink/ok/warn/err tones with accessible live reg
   assert.match(inkHtml, /Undo/)
   assert.match(inkHtml, /aria-label="Dismiss notification"/)
   assert.match(inkHtml, /focus-visible:outline-ds-card/)
+  assert.match(inkHtml, /size-1\.5 shrink-0 rounded-full bg-ds-card/)
 
   const errHtml = renderToStaticMarkup(
     h(Toast, {
@@ -151,6 +167,7 @@ test('@archwayai/ui EmptyState renders actions and blocks unsafe hrefs fail-clos
   assert.match(safeHtml, /Everything is within policy\./)
   assert.match(safeHtml, /href="\/settings\/policies"/)
   assert.match(safeHtml, /View audit ledger/)
+  assert.match(safeHtml, /<a[^>]*hover:bg-ds-brand-hover/)
 
   const unsafeHtml = renderToStaticMarkup(
     h(EmptyState, {
@@ -243,13 +260,18 @@ test('@archwayai/ui FilterChips marks one choice without a filled button', async
 test('@archwayai/ui Badge shows a state as a dot and a word, and a tag without a dot', async () => {
   const ui = (await import('../dist/ui.js')) as Record<string, unknown>
   const Badge = ui.Badge as React.ComponentType<Record<string, unknown>>
-  for (const tone of ['ok', 'warn', 'err', 'agent'])
-    assert.match(renderToStaticMarkup(h(Badge, { tone }, 'State')), /before:rounded-full/)
+  for (const tone of ['idle', 'ok', 'warn', 'err', 'agent']) {
+    const state = renderToStaticMarkup(h(Badge, { tone }, 'State'))
+    assert.match(state, /before:size-1\.5/)
+    assert.match(state, /before:rounded-full/)
+    assert.match(state, tone === 'err' ? /text-ds-danger/ : /text-ds-muted/)
+    assert.doesNotMatch(state, /ds-info|\sbg-ds-|\sborder/)
+  }
   for (const tone of ['neutral', 'accent'])
     assert.doesNotMatch(renderToStaticMarkup(h(Badge, { tone }, 'Tag')), /before:/)
 })
 
-test('@archwayai/ui NavItem renders Decision B active rail indicator, count pill, and safe links', async () => {
+test('@archwayai/ui NavItem marks the active page and renders counts and safe links', async () => {
   const ui = (await import('../dist/ui.js')) as Record<string, unknown>
   const NavItem = ui.NavItem as React.ComponentType<Record<string, unknown>>
   assert.equal(typeof NavItem, 'function')

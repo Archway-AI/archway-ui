@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import { AlertTriangle, Check, EyeOff, Lock } from 'lucide-react'
 import { cn } from './tokens.js'
-import { Button } from './ui.js'
+import { Badge, Button, type BadgeTone } from './ui.js'
 
 export type EvidenceRenderMode = 'inline' | 'blur_with_details_link' | 'omit_link_only'
 
@@ -36,7 +36,7 @@ export function EvidenceThumb({
         href={detailsHref}
         data-evidence-mode="omit_link_only"
         className={cn(
-          'flex items-center justify-center gap-2 rounded-[10px] border border-ds-line bg-ds-subtle p-4 text-xs font-medium text-ds-muted',
+          'flex items-center justify-center gap-2 rounded-[10px] border border-ds-line bg-ds-subtle p-4 text-xs font-medium text-ds-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
           className
         )}
       >
@@ -51,7 +51,7 @@ export function EvidenceThumb({
     <div
       data-evidence-mode={mode}
       className={cn(
-        'relative overflow-hidden rounded-[10px] border border-ds-line bg-ds-subtle',
+        'relative overflow-hidden rounded-[10px] border border-ds-line bg-ds-subtle has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ds-foreground',
         blurred && 'aui-evidence-blur',
         className
       )}
@@ -60,7 +60,7 @@ export function EvidenceThumb({
       {blurred ? (
         <a
           href={detailsHref}
-          className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-ds-foreground/40 p-2 text-center text-xs font-medium text-ds-card"
+          className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-ds-foreground/75 p-2 text-center text-xs font-medium text-ds-card focus-visible:outline-none"
         >
           <EyeOff className="size-4" aria-hidden="true" />
           <span>Sensitive detail blurred. View details →</span>
@@ -125,13 +125,14 @@ export function DecisionCard({
             {eyebrow ? <span>{eyebrow}</span> : null}
             <span className="flex-1" />
             {urgencyLabel ? (
-              <span
-                className={cn(
-                  'inline-flex items-center gap-1.5 font-medium',
-                  highRisk ? 'text-ds-danger' : 'text-ds-warning'
-                )}
-              >
-                <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className={cn(
+                    'size-1.5 shrink-0 rounded-full',
+                    highRisk ? 'bg-ds-danger-dot' : 'bg-ds-warning-dot'
+                  )}
+                  aria-hidden="true"
+                />
                 {urgencyLabel}
               </span>
             ) : null}
@@ -166,7 +167,7 @@ export function DecisionCard({
         <span className="flex-1" />
         <a
           href={detailsHref}
-          className="text-[0.8125rem] font-medium whitespace-nowrap text-ds-muted hover:text-ds-foreground"
+          className="text-[0.8125rem] font-medium whitespace-nowrap text-ds-muted hover:text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground"
         >
           View details →
         </a>
@@ -231,7 +232,7 @@ export function DomainBatchGrid({
             <a
               href={batch.href}
               className={cn(
-                'inline-flex items-center gap-1.5 font-medium whitespace-nowrap',
+                'inline-flex items-center gap-1.5 font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
                 batch.featured ? 'font-semibold text-ds-accent' : 'text-ds-foreground'
               )}
             >
@@ -282,8 +283,8 @@ export function MicroBatchStrip({
           aria-pressed={tile.included}
           onClick={() => onToggleTile?.(tile.id)}
           className={cn(
-            'flex flex-col gap-2 rounded-ds-md border p-2.5 text-left transition-opacity',
-            tile.included ? 'border-ds-line bg-ds-subtle' : 'border-ds-line bg-ds-card opacity-50'
+            'flex flex-col gap-2 rounded-ds-md border p-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
+            tile.included ? 'border-ds-foreground bg-ds-selected' : 'border-ds-line bg-ds-card'
           )}
         >
           <EvidenceThumb
@@ -347,7 +348,7 @@ export function ExecutiveAwarenessList({
             </div>
             <a
               href={row.inspectHref}
-              className="text-[0.8125rem] font-medium whitespace-nowrap text-ds-muted hover:text-ds-foreground"
+              className="text-[0.8125rem] font-medium whitespace-nowrap text-ds-muted hover:text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground"
             >
               Inspect →
             </a>
@@ -486,7 +487,7 @@ export function DeclineReasonPicker({
           Why decline? <span className="font-normal text-ds-muted">(teaches the agent)</span>
         </span>
         {activeMeta ? (
-          <span className="text-[0.71875rem] font-medium text-ds-info">
+          <span className="text-[0.71875rem] font-medium text-ds-muted">
             {activeMeta.learningHint}
           </span>
         ) : null}
@@ -502,9 +503,9 @@ export function DeclineReasonPicker({
               aria-checked={isSelected}
               onClick={() => onSelect?.(opt.code)}
               className={cn(
-                'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                'rounded-full border px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
                 isSelected
-                  ? 'border-ds-accent bg-ds-accent-soft text-ds-accent'
+                  ? 'border-ds-accent bg-ds-selected text-ds-accent'
                   : 'border-ds-line bg-ds-subtle text-ds-muted hover:text-ds-foreground'
               )}
             >
@@ -519,7 +520,7 @@ export function DeclineReasonPicker({
         onChange={(e) => onNoteChange?.(e.target.value)}
         placeholder="Optional: what would have been the better action or rule?"
         aria-label="Preferred outcome or missing rule"
-        className="h-9 w-full rounded-ds-sm border border-ds-line-strong bg-ds-card px-3 text-[0.8125rem] text-ds-foreground placeholder:text-ds-dim"
+        className="h-9 w-full rounded-ds-sm border border-ds-line-strong bg-ds-card px-3 text-[0.8125rem] text-ds-foreground placeholder:text-ds-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground"
       />
       <div className="flex items-center justify-end gap-2">
         {onCancel ? (
@@ -546,35 +547,26 @@ export function AutonomyLadderBadge({
   readonly acceptanceRatePct?: number
   readonly className?: string
 }) {
-  const labels: Record<AutonomyRung, { text: string; tone: string }> = {
-    shadow: { text: 'Shadow mode', tone: 'bg-ds-subtle text-ds-muted border-ds-line' },
-    human_approved: { text: 'Human-approved', tone: 'bg-ds-info-soft text-ds-info border-ds-line' },
-    policy_autonomous_capped: {
-      text: 'Autonomous (capped)',
-      tone: 'bg-ds-success-soft text-ds-success border-ds-line',
-    },
-    auto_demoted: {
-      text: 'Auto-demoted (review)',
-      tone: 'bg-ds-warning-soft text-ds-warning border-ds-line',
-    },
+  const labels: Record<AutonomyRung, { text: string; tone: BadgeTone }> = {
+    shadow: { text: 'Shadow mode', tone: 'idle' },
+    human_approved: { text: 'Human-approved', tone: 'ok' },
+    policy_autonomous_capped: { text: 'Autonomous (capped)', tone: 'ok' },
+    auto_demoted: { text: 'Auto-demoted (review)', tone: 'warn' },
   }
   const meta = labels[rung]
   return (
-    <span
+    <Badge
       data-slot="autonomy-ladder-badge"
       data-rung={rung}
-      className={cn(
-        'aui-num inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium',
-        meta.tone,
-        className
-      )}
+      tone={meta.tone}
+      className={cn('aui-num', className)}
     >
       <span>
         {meta.text}
         {typeof acceptanceRatePct === 'number' ? ',' : null}
       </span>{' '}
       {typeof acceptanceRatePct === 'number' ? <span>{acceptanceRatePct}% clean</span> : null}
-    </span>
+    </Badge>
   )
 }
 

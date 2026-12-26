@@ -81,7 +81,7 @@ export function ArchwayAppShell({
   topBar,
   mainId = 'main-content',
   surface = 'app',
-  preset = 'teal',
+  preset = 'ink',
   mode = 'light',
   className,
   children,
@@ -214,7 +214,7 @@ export function RolePerspectiveSwitch({
               }
             }}
             className={cn(
-              'aui-num inline-flex h-7 items-center gap-1.5 rounded-[6px] px-3 text-xs font-medium whitespace-nowrap',
+              'aui-num inline-flex h-7 items-center gap-1.5 rounded-[6px] px-3 text-xs font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
               active
                 ? 'bg-ds-card text-ds-foreground shadow-xs'
                 : 'text-ds-muted hover:text-ds-foreground'

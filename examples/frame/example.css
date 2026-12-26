@@ -33,9 +33,12 @@ body {
   text-decoration: none;
 }
 
+.ex-tickets a:hover {
+  background: var(--ds-hover);
+}
+
 .ex-tickets a[aria-current] {
-  background: var(--ds-card);
-  box-shadow: inset 2.5px 0 0 var(--ds-accent);
+  background: var(--ds-selected);
 }
 
 .ex-who {
@@ -63,6 +66,22 @@ body {
   cursor: pointer;
 }
 
+.ex-primary:hover {
+  background: var(--ds-brand-hover);
+}
+
+.ex-primary:focus-visible,
+.ex-note:focus-visible,
+.ex-search input:focus-visible,
+.ex-tickets a:focus-visible {
+  outline: 2px solid var(--ds-foreground);
+  outline-offset: 2px;
+}
+
+.ex-tickets a:focus-visible {
+  outline-offset: -4px;
+}
+
 .ex-chat p {
   margin: 0 0 0.75rem;
 }
@@ -74,7 +93,8 @@ body {
   background: var(--ds-subtle);
 }
 
-.ex-note {
+.ex-note,
+.ex-search input {
   box-sizing: border-box;
   width: 100%;
   min-height: 2.25rem;
@@ -84,6 +104,16 @@ body {
   background: var(--ds-card);
   color: var(--ds-foreground);
   font: inherit;
+}
+
+.ex-note::placeholder,
+.ex-search input::placeholder {
+  color: var(--ds-dim);
+}
+
+.ex-search input {
+  flex: 1;
+  min-width: 0;
 }
 
 .ex-search {
