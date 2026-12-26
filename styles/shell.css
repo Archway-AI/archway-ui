@@ -982,8 +982,13 @@ button.aui-frame__change[aria-expanded='true'] {
   width: 1.125rem;
   height: 1.125rem;
 }
-.aui-frame__page {
+/* Match the page's bottom inset below its title. A full-height editor can clear
+   both insets with its existing padding: 0 on main. */
+.aui-frame__heading {
   flex: none;
+  padding-bottom: inherit;
+}
+.aui-frame__page {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -1337,16 +1342,13 @@ button.aui-frame__assistant-button[aria-expanded='true'] {
   min-height: 0;
   padding: 0 1rem 1rem;
 }
-.aui-frame__page + .aui-frame__notice {
-  margin-top: 1rem;
-}
 
 .aui-frame__page-tabs {
   position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: 0 1.5rem;
-  margin: 0.5rem 0 1rem;
+  margin: -0.5rem 0 1rem;
   box-shadow: inset 0 -1px 0 var(--ds-line);
 }
 
@@ -1991,7 +1993,7 @@ button.aui-frame__ask-send {
     padding: 0 1.75rem 1.5rem;
   }
   .aui-frame__page-tabs {
-    margin: 1.5rem 0 1.25rem;
+    margin: 0 0 1.25rem;
     gap: 1.25rem;
   }
   .aui-frame__page-tab {

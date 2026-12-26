@@ -244,7 +244,6 @@ body {
   padding: 0.25rem 0.5rem;
 }
 .ex-directory {
-  margin-top: 1.5rem;
   max-width: 40rem;
 }
 .ex-directory h2 {
@@ -389,7 +388,7 @@ body {
     flex-direction: column;
     gap: 0;
   }
-  .aui-frame__main:has(.ex-compact) .aui-frame__page,
+  .aui-frame__main:has(.ex-compact) .aui-frame__heading,
   .aui-frame__main:has(.ex-compact) .aui-frame__page-tabs {
     order: 1;
   }

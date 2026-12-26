@@ -1987,33 +1987,35 @@ export function AppFrame(props: AppFrameProps) {
         </div>
       ) : null}
       <main id={mainId} tabIndex={-1} className="aui-frame__main">
-        <div className="aui-frame__page">
-          {backLink ? (
-            <Link href={safeShellHref(backLink.href)} className="aui-frame__back">
-              <Glyph name="chevron-left" />
-              <span className="aui-frame__back-label">{backLink.label}</span>
-            </Link>
-          ) : null}
-          <h1 className="aui-frame__title">{title}</h1>
-          {actions?.primary || actions?.secondary?.length ? (
-            <div className="aui-frame__actions">
-              {actions.secondary?.map((action) => (
-                <ActionControl
-                  key={action.label}
-                  action={action}
-                  Link={Link}
-                  className="aui-frame-button"
-                />
-              ))}
-              {actions.primary ? (
-                <ActionControl
-                  action={actions.primary}
-                  Link={Link}
-                  className="aui-frame-button aui-frame-button--primary"
-                />
-              ) : null}
-            </div>
-          ) : null}
+        <div className="aui-frame__heading">
+          <div className="aui-frame__page">
+            {backLink ? (
+              <Link href={safeShellHref(backLink.href)} className="aui-frame__back">
+                <Glyph name="chevron-left" />
+                <span className="aui-frame__back-label">{backLink.label}</span>
+              </Link>
+            ) : null}
+            <h1 className="aui-frame__title">{title}</h1>
+            {actions?.primary || actions?.secondary?.length ? (
+              <div className="aui-frame__actions">
+                {actions.secondary?.map((action) => (
+                  <ActionControl
+                    key={action.label}
+                    action={action}
+                    Link={Link}
+                    className="aui-frame-button"
+                  />
+                ))}
+                {actions.primary ? (
+                  <ActionControl
+                    action={actions.primary}
+                    Link={Link}
+                    className="aui-frame-button aui-frame-button--primary"
+                  />
+                ) : null}
+              </div>
+            ) : null}
+          </div>
         </div>
         {source === 'unavailable' ? (
           <div className="aui-frame__notice" role="status">

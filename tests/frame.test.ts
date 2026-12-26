@@ -299,7 +299,7 @@ test('tabs are a row of links in the page, before its content, named after the t
   const tabs = named(tags(main!, 'nav'), 'Reviews pages')
   const links = tags(tabs, 'a')
 
-  assert.equal(main!.children[0], classed(page, 'aui-frame__page')[0])
+  assert.equal(main!.children[0], classed(page, 'aui-frame__heading')[0])
   assert.equal(main!.children[1], tabs)
   assert.deepEqual(links.map(name), ['Overview', 'Requests 3', 'Widgets'])
   assert.deepEqual(
