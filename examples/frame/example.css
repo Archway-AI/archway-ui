@@ -244,6 +244,7 @@ body {
   padding: 0.25rem 0.5rem;
 }
 .ex-directory {
+  margin-top: 1.5rem;
   max-width: 40rem;
 }
 .ex-directory h2 {
@@ -383,20 +384,19 @@ body {
   }
   /* In the compact list, the phone's store summary already names the work.
      The actions and filters follow the list and remain keyboard accessible. */
-  .aui-frame__work:has(.ex-compact),
   .aui-frame__main:has(.ex-compact) {
     display: flex;
     flex-direction: column;
     gap: 0;
   }
-  .aui-frame__work:has(.ex-compact) .aui-frame__page,
+  .aui-frame__main:has(.ex-compact) .aui-frame__page,
   .aui-frame__main:has(.ex-compact) .aui-frame__page-tabs {
     order: 1;
   }
   .aui-frame__main:has(.ex-compact) {
     padding-block: 0;
   }
-  .aui-frame__work:has(.ex-compact) .aui-frame__title {
+  .aui-frame__main:has(.ex-compact) .aui-frame__title {
     position: absolute;
     clip-path: inset(50%);
     width: 1px;

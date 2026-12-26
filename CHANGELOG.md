@@ -6,6 +6,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Breaking changes planned for 0.15.0
+
+- The old combined organization menu under the app name is gone. Use the organization arrow for
+  Stores, Attention and authorized settings, and the app arrow to change apps. Pass `onSwitchOrg`
+  only when switching is available. The standalone `ArchwayMenu` export still works.
+- The phone tab bar and `--aui-frame-tabs-h` are gone. Supply menu groups and remove bottom offsets
+  for those tabs. The bar now spans the window. Read `--aui-frame-bar-now` inside `main` for sticky
+  offsets. The initial draft removed that property. It now covers the extra phone store row.
+- The title and page actions moved inside `main`, before page content. The draft wrapper
+  `.aui-frame__work` was removed. Target `.aui-frame > .aui-frame__main` as in 0.14, and avoid
+  relying on the first child being the app's content.
+- Replace selectors for `.aui-frame__where-org`, `.aui-frame__store-label` and
+  `.aui-frame__title-menu` with `[data-part="org"]`, `[data-part="store"]` and the phone menu
+  button named “Open menu”. Use the separate “Change app” button for the app switcher.
+- The frame listens for Command K and Control K when search is present. Remove duplicate shortcuts,
+  or prevent the default action from your own handler before the frame handles it. Open modal
+  dialogs own the keyboard.
+
 ### Added
 
 - `AppFrame` now has separate organization, app and store switchers, a shared phone menu and settings navigation with a back link.

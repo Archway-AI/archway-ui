@@ -30,7 +30,8 @@ the first npm release of that package. Check npm for it before you start.
   Omit unavailable parts. Keep the remaining controls in order.
 - **Names go home.** The organization name opens Console home. The app name opens its first page.
   A separate 24 px arrow changes each one when a choice exists. Supply `onSwitchOrg` only if
-  switching is available. The app menu groups Sell, Engage, Data and Run. Pass management links
+  switching is available. Keep Stores, Attention and other authorized links in the organization
+  menu even with only one organization. The app menu groups Sell, Engage, Data and Run. Pass management links
   only for actions the signed-in person can perform.
 - **Choose the store on a list.** A detail page shows a label. In `onChoose`, keep the equivalent
   page when it exists and otherwise open the first page. When there is unsaved text, supply
@@ -40,10 +41,13 @@ the first npm release of that package. Check npm for it before you start.
   settings at the bottom. Within settings supply the settings groups and `nav.back` to return.
   For a list beside a detail, keep the list in the same column.
 - **Give the page a 56 px title row.** Put the parent link first, then the title and page actions.
+  Keep title and actions inside the main landmark. The main element is a direct child of the frame
+  so that full-height canvases and single-column editors can control their layout.
   Let long text wrap. Assistant opens alongside the page when there is room.
 - **Search starts in the current app.** Use Command or Control plus K. The app supplies results
   for its own scope and Everywhere. The last row asks Assistant when available. Leave the slash
-  key to the list on the page.
+  key to the list on the page. Open dialogs keep keyboard focus. Refresh a search on a changed
+  query, scope, app, organization, store or an explicit retry.
 - **On phones**, put the menu, app, search, Assistant and account in the first row. Keep the store
   below. The menu reaches the organization, app and store controls with one more tap.
 - **An entry with its own pages lists them below it** while that part of the app is open.

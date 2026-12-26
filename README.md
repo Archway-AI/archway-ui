@@ -95,7 +95,9 @@ export function Inbox(props: {
 **Bar and navigation.** The organization name goes to `links.home`. Pass `appHome` for the app's
 first page or let the frame use the app URL or first menu entry. Separate arrows switch the
 organization (`onSwitchOrg`), app and store. The organization finder appears above seven
-organizations. The app finder groups results by `group` and shows attention counts. Supply
+organizations. A single organization or an app without a switch callback still has an organization
+menu for the supplied links, including Attention and Stores. An empty store list does not indicate
+whether an app is installed. The app finder groups results by `group` and shows attention counts. Supply
 `links.turnOnApp`, `links.addStore`, `links.invite` and `links.newOrg` only for authorized actions.
 Join optional paths to the Console address just as you join `home`.
 
@@ -123,7 +125,9 @@ type keeps this callback required. For the built-in dialog, use `FrameSearchProv
 provide `onSearch(query, scope, signal)`. Return results synchronously or as a promise. An empty
 query can return recent records and actions. Each result supplies `id`, `label` and `onSelect`.
 The optional `group`, `detail`, `hint` and `icon` describe it. Use the abort signal to stop obsolete
-requests. The frame displays loading, empty and retry states. Pass `search.onAsk` or use the
+requests. Inline callbacks are safe. The frame repeats a search only for a changed query, scope,
+app, organization, store or an explicit retry. An open modal keeps its keyboard shortcuts.
+The frame displays loading, empty and retry states. Pass `search.onAsk` or use the
 frame's `assistant` for the last row.
 
 ```tsx

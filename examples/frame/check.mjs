@@ -112,7 +112,7 @@ async function arrival(path, size, text, kind, query = '') {
   note.focus()
   const before = places(page)
   const content = () =>
-    [...page.querySelector('main').children].slice(0, 2).map((child) => {
+    [...page.querySelector('main').children].slice(1, 3).map((child) => {
       const { x, y, width } = child.getBoundingClientRect()
       return [x, y, width].map(Math.round).join(' ')
     })

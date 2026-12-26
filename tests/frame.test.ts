@@ -299,7 +299,8 @@ test('tabs are a row of links in the page, before its content, named after the t
   const tabs = named(tags(main!, 'nav'), 'Reviews pages')
   const links = tags(tabs, 'a')
 
-  assert.equal(main!.children[0], tabs)
+  assert.equal(main!.children[0], classed(page, 'aui-frame__page')[0])
+  assert.equal(main!.children[1], tabs)
   assert.deepEqual(links.map(name), ['Overview', 'Requests 3', 'Widgets'])
   assert.deepEqual(
     links.map((link) => link.attrs['aria-current']),
@@ -437,7 +438,7 @@ test('the bar keeps each home link separate from its change button, before the a
   assert.equal(others.length, 0)
   assert.deepEqual(
     all(page, (node) => ['header', 'nav', 'h1', 'main'].includes(node.tag)).map((node) => node.tag),
-    ['header', 'nav', 'h1', 'main']
+    ['header', 'nav', 'main', 'h1']
   )
   assert.deepEqual(
     tags(bar!, 'a').map((node) => [name(node), node.attrs.href]),
@@ -465,8 +466,7 @@ test('a change requires another destination and a way to choose it', async () =>
   const only = answered({ apps: [APPS[1]] })
   for (const props of [
     { ...only, defaultOpen: 'apps' },
-    { ...only, defaultOpen: 'org', onSwitchOrg: () => {} },
-    { ...answered({ apps: [], otherOrgs: [OTHER_ORG] }), defaultOpen: 'org' },
+
     {
       defaultOpen: 'store',
       store: { kind: 'menu', chosen: GOODS, onChoose: () => {} },
@@ -475,7 +475,23 @@ test('a change requires another destination and a way to choose it', async () =>
   ]) {
     const page = await render(props)
     assert.equal(role(page, 'dialog').length, 0)
-    assert.deepEqual(tags(page, 'button').map(name), ['Open menu'])
+    assert.deepEqual(tags(page, 'button').map(name), ['Open menu', 'Organization menu'])
+  }
+})
+
+test('the organization menu keeps granted links when switching is unavailable', async () => {
+  for (const props of [
+    { ...answered({}), onSwitchOrg: () => {} },
+    answered({ otherOrgs: [OTHER_ORG] }),
+  ]) {
+    const page = await render({ ...props, defaultOpen: 'org' })
+    const panel = role(page, 'dialog')[0]!
+    named(tags(panel, 'h2'), 'Organization menu')
+    assert.deepEqual(
+      tags(panel, 'a').map((link) => link.attrs.href),
+      ['/home', '/attention', '/stores', '/org', '/people', '/me']
+    )
+    assert.equal(tags(panel, 'input').length, 0)
   }
 })
 
@@ -1123,7 +1139,7 @@ test('the panel links to People only for a person who may see it', async () => {
   assert.ok(!role(hidden, 'menuitem').some((item) => name(item) === 'People'))
 })
 
-test('the app picker groups apps, marks the active one and distinguishes partial counts from off', async () => {
+test('the app picker groups apps, marks the active one and never infers activation from visible stores', async () => {
   const attention = { ...ANSWER.attention, incomplete: ['helpdesk', 'flows'] }
   const page = await render({ ...answered({ attention }), defaultOpen: 'apps' })
   const panel = role(page, 'dialog')[0]!
@@ -1135,7 +1151,7 @@ test('the app picker groups apps, marks the active one and distinguishes partial
   assert.deepEqual(links.map(name), [
     'Commerce 5 need attention',
     'Help Desk at least 2 need attention',
-    'Connections Off',
+    'Connections',
     'Automations Not read',
     'Console home',
   ])
@@ -1170,7 +1186,7 @@ test('the organization picker shows roles and adds a finder above seven organiza
     assert.equal(named(buttons, 'Atelier 0 member').attrs['aria-current'], undefined)
     assert.deepEqual(
       tags(panel, 'a').map((node) => node.attrs.href),
-      ['/home', '/org', '/people']
+      ['/home', '/attention', '/stores', '/org', '/people', '/me']
     )
   }
 })
@@ -1195,12 +1211,15 @@ test('each picker exposes only the management links provided for this person', a
   }
   assert.deepEqual(await destinations('org', allowed), [
     '/home',
+    '/attention',
+    '/stores',
     '/org',
     '/people',
     '/invite',
     '/create',
+    '/me',
   ])
-  assert.deepEqual(await destinations('org', restricted), ['/home'])
+  assert.deepEqual(await destinations('org', restricted), ['/home', '/attention', '/stores', '/me'])
   assert.equal((await destinations('apps', allowed)).at(-1), '/apps')
   assert.equal((await destinations('apps', restricted)).at(-1), '/home')
   assert.deepEqual(await destinations('store', allowed), ['/add'])

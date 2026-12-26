@@ -66,14 +66,24 @@ function SearchIcon() {
   )
 }
 
+// The desktop assistant is a non-modal dialog. Its phone sheet sets aria-modal.
+const SHORTCUT_BLOCKERS = [
+  'dialog[open]',
+  '[role="menu"][data-state="open"]',
+  ':is([role="dialog"], [role="alertdialog"])[aria-modal="true"]',
+  ':is([role="dialog"], [role="alertdialog"])[data-state="open"]:not(.aui-frame__sheet)',
+].join(', ')
+
 export function FrameSearchControl({
   appName,
+  contextKey,
   search,
   defaultOpen,
   onAsk,
   disabled,
 }: {
   readonly appName: string
+  readonly contextKey: string
   readonly search: FrameSearch | FrameSearchProvider
   readonly defaultOpen: boolean
   readonly onAsk?: ((query: string) => void) | undefined
@@ -94,9 +104,7 @@ export function FrameSearchControl({
         event.shiftKey ||
         !(event.metaKey || event.ctrlKey) ||
         event.key.toLowerCase() !== 'k' ||
-        document.querySelector(
-          'dialog[open], [role="dialog"][aria-modal="true"], [role="menu"][data-state="open"]'
-        )
+        document.querySelector(SHORTCUT_BLOCKERS)
       )
         return
       event.preventDefault()
@@ -132,7 +140,7 @@ export function FrameSearchControl({
       </button>
       {open && !disabled && onSearch ? (
         <SearchPanel
-          key={appName}
+          contextKey={contextKey}
           label={label}
           appName={appName}
           initialQuery={search.initialQuery ?? ''}
@@ -149,16 +157,16 @@ export function FrameSearchControl({
   )
 }
 
-type Request = { query: string; scope: Scope }
+type Request = { query: string; scope: Scope; contextKey: string }
 type Reply = {
   request: Request
-  provider: FrameSearchProvider['onSearch']
   rows: readonly FrameSearchResult[] | null
 }
 
 function SearchPanel({
   label,
   appName,
+  contextKey,
   initialQuery,
   onSearch,
   onAsk,
@@ -166,6 +174,7 @@ function SearchPanel({
 }: {
   readonly label: string
   readonly appName: string
+  readonly contextKey: string
   readonly initialQuery: string
   readonly onSearch: NonNullable<FrameSearch['onSearch']>
   readonly onAsk: FrameSearch['onAsk']
@@ -174,16 +183,16 @@ function SearchPanel({
   const id = useId()
   const dialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
-  const [request, setRequest] = useState<Request>({ query: initialQuery, scope: 'app' })
+  const [request, setRequest] = useState<Request>({ query: initialQuery, scope: 'app', contextKey })
   const { query, scope } = request
   const [reply, setReply] = useState<Reply>()
   const [cursor, setCursor] = useState<number | 'ask' | null>(null)
-  // A different store or organization may replace the provider without changing the query.
-  if (reply && reply.provider !== onSearch) {
-    setReply(undefined)
+  // Drop stale choices before paint, keeping the same query, scope and focused input.
+  if (request.contextKey !== contextKey) {
+    setRequest({ ...request, contextKey })
     setCursor(null)
   }
-  const pending = reply?.request !== request || reply.provider !== onSearch
+  const pending = reply?.request !== request
   const failed = !pending && reply.rows === null
   const rows = pending ? [] : (reply.rows ?? [])
   const status = pending ? 'Searching…' : failed ? 'Search failed.' : 'No results found.'
@@ -196,29 +205,36 @@ function SearchPanel({
     input.current?.focus()
   }, [])
 
+  // The app can update state during a search and pass a fresh function on every render.
+  const provider = useRef(onSearch)
+  useEffect(() => {
+    provider.current = onSearch
+  }, [onSearch])
+
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
     async function load() {
       try {
-        const results = await onSearch(request.query, request.scope, signal)
-        if (!signal.aborted) setReply({ request, provider: onSearch, rows: results })
+        const results = await provider.current(request.query, request.scope, signal)
+        if (!signal.aborted) setReply({ request, rows: results })
       } catch {
-        if (!signal.aborted) setReply({ request, provider: onSearch, rows: null })
+        if (!signal.aborted) setReply({ request, rows: null })
       }
     }
     void load()
     return () => controller.abort()
-  }, [request, onSearch])
+  }, [request])
 
   useEffect(() => {
     if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: 'nearest' })
   }, [activeId, reply])
 
-  function run(next: Request) {
-    setCursor(null)
-    setRequest(next)
-    input.current?.focus()
+  function run(nextQuery: string, nextScope: Scope, retry = false) {
+    if (retry || nextQuery !== query || nextScope !== scope) {
+      setCursor(null)
+      setRequest({ query: nextQuery, scope: nextScope, contextKey })
+    }
   }
 
   function close() {
@@ -292,7 +308,7 @@ function SearchPanel({
           autoComplete="off"
           placeholder={scope === 'app' ? label : 'Search everywhere'}
           value={query}
-          onChange={(event) => run({ query: event.currentTarget.value, scope })}
+          onChange={(event) => run(event.currentTarget.value, scope)}
         />
         <button
           className="aui-frame-search__close"
@@ -316,7 +332,10 @@ function SearchPanel({
             aria-selected={scope === tab}
             tabIndex={scope === tab ? 0 : -1}
             className="aui-frame-search__scope"
-            onClick={() => run({ query, scope: tab })}
+            onClick={() => {
+              run(query, tab)
+              input.current?.focus()
+            }}
             onKeyDown={(event) => {
               if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
               event.preventDefault()
@@ -324,8 +343,7 @@ function SearchPanel({
                 event.key === 'Home' || (event.key !== 'End' && tab === 'everywhere')
                   ? 'app'
                   : 'everywhere'
-              setCursor(null)
-              setRequest({ query, scope: next })
+              run(query, next)
               document.getElementById(`${id}-${next}`)?.focus()
             }}
           >
@@ -348,7 +366,10 @@ function SearchPanel({
             <button
               className="aui-frame-search__retry"
               type="button"
-              onClick={() => run({ ...request })}
+              onClick={() => {
+                run(query, scope, true)
+                input.current?.focus()
+              }}
             >
               Try again
             </button>
