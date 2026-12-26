@@ -50,6 +50,17 @@ export interface FrameSearchProvider extends SearchOptions {
   readonly onOpen?: (() => void) | undefined
 }
 
+// The existing onSearch callback accepts both scopes. A host with only local
+// results can supply this narrower provider without advertising other apps.
+export interface AppSearch extends SearchOptions {
+  readonly onSearch?: never
+  readonly onOpen?: never
+  readonly onSearchApp: (
+    query: string,
+    signal: AbortSignal
+  ) => ReturnType<FrameSearchProvider['onSearch']>
+}
+
 function SearchIcon() {
   return (
     <svg
@@ -77,23 +88,29 @@ const SHORTCUT_BLOCKERS = [
 
 export function FrameSearchControl({
   appName,
-  contextKey,
+  contextKey = appName,
   search,
-  defaultOpen,
+  defaultOpen = false,
   onAsk,
   disabled,
 }: {
   readonly appName: string
-  readonly contextKey: string
-  readonly search: FrameSearch | FrameSearchProvider
-  readonly defaultOpen: boolean
+  readonly contextKey?: string
+  readonly search: FrameSearch | FrameSearchProvider | AppSearch
+  readonly defaultOpen?: boolean
   readonly onAsk?: ((query: string) => void) | undefined
   readonly disabled?: boolean | undefined
 }) {
   const trigger = useRef<HTMLButtonElement>(null)
-  const [open, setOpen] = useState(defaultOpen && Boolean(search.onSearch))
-  const { label, onOpen, onSearch, shortcut = onSearch ? '⌘K' : undefined } = search
-  const show = useMemo(() => (onSearch ? () => setOpen(true) : onOpen), [onSearch, onOpen])
+  const appOnly = 'onSearchApp' in search
+  const onSearch: FrameSearch['onSearch'] = appOnly
+    ? (query, _scope, signal) => search.onSearchApp(query, signal)
+    : search.onSearch
+  const onOpen = appOnly ? undefined : search.onOpen
+  const [open, setOpen] = useState(defaultOpen && Boolean(onSearch))
+  const { label, shortcut = onSearch ? '⌘K' : undefined } = search
+  const canSearch = Boolean(onSearch)
+  const show = useMemo(() => (canSearch ? () => setOpen(true) : onOpen), [canSearch, onOpen])
 
   useEffect(() => {
     if (disabled || !show || open) return
@@ -142,6 +159,7 @@ export function FrameSearchControl({
       {open && !disabled && onSearch ? (
         <SearchPanel
           contextKey={contextKey}
+          appOnly={appOnly}
           label={label}
           appName={appName}
           initialQuery={search.initialQuery ?? ''}
@@ -165,6 +183,7 @@ type Reply = {
 }
 
 function SearchPanel({
+  appOnly,
   label,
   appName,
   contextKey,
@@ -173,6 +192,7 @@ function SearchPanel({
   onAsk,
   onClose,
 }: {
+  readonly appOnly: boolean
   readonly label: string
   readonly appName: string
   readonly contextKey: string
@@ -189,8 +209,8 @@ function SearchPanel({
   const [reply, setReply] = useState<Reply>()
   const [cursor, setCursor] = useState<number | 'ask' | null>(null)
   // Drop stale choices before paint, keeping the same query, scope and focused input.
-  if (request.contextKey !== contextKey) {
-    setRequest({ ...request, contextKey })
+  if (request.contextKey !== contextKey || (appOnly && scope === 'everywhere')) {
+    setRequest({ ...request, contextKey, scope: appOnly ? 'app' : scope })
     setCursor(null)
   }
   const pending = reply?.request !== request
@@ -321,44 +341,46 @@ function SearchPanel({
           <span aria-hidden="true">×</span>
         </button>
       </div>
-      <div role="tablist" aria-label="Search scope" className="aui-frame-search__scopes">
-        {(['app', 'everywhere'] as const).map((tab) => (
-          <button
-            key={tab}
-            id={`${id}-${tab}`}
-            type="button"
-            role="tab"
-            data-scope={tab}
-            aria-controls={`${id}-panel`}
-            aria-selected={scope === tab}
-            tabIndex={scope === tab ? 0 : -1}
-            className="aui-frame-search__scope"
-            onClick={() => {
-              run(query, tab)
-              input.current?.focus()
-            }}
-            onKeyDown={(event) => {
-              if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
-              event.preventDefault()
-              const next =
-                event.key === 'Home' || (event.key !== 'End' && tab === 'everywhere')
-                  ? 'app'
-                  : 'everywhere'
-              run(query, next)
-              document.getElementById(`${id}-${next}`)?.focus()
-            }}
-          >
-            {tab === 'app' ? appName : 'Everywhere'}
-            {tab === scope && query.trim() && !pending && !failed ? (
-              <span aria-hidden="true"> {rows.length}</span>
-            ) : null}
-          </button>
-        ))}
-      </div>
+      {!appOnly && (
+        <div role="tablist" aria-label="Search scope" className="aui-frame-search__scopes">
+          {(['app', 'everywhere'] as const).map((tab) => (
+            <button
+              key={tab}
+              id={`${id}-${tab}`}
+              type="button"
+              role="tab"
+              data-scope={tab}
+              aria-controls={`${id}-panel`}
+              aria-selected={scope === tab}
+              tabIndex={scope === tab ? 0 : -1}
+              className="aui-frame-search__scope"
+              onClick={() => {
+                run(query, tab)
+                input.current?.focus()
+              }}
+              onKeyDown={(event) => {
+                if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+                event.preventDefault()
+                const next =
+                  event.key === 'Home' || (event.key !== 'End' && tab === 'everywhere')
+                    ? 'app'
+                    : 'everywhere'
+                run(query, next)
+                document.getElementById(`${id}-${next}`)?.focus()
+              }}
+            >
+              {tab === 'app' ? appName : 'Everywhere'}
+              {tab === scope && query.trim() && !pending && !failed ? (
+                <span aria-hidden="true"> {rows.length}</span>
+              ) : null}
+            </button>
+          ))}
+        </div>
+      )}
       <div
-        role="tabpanel"
+        role={appOnly ? undefined : 'tabpanel'}
         id={`${id}-panel`}
-        aria-labelledby={`${id}-${scope}`}
+        aria-labelledby={appOnly ? undefined : `${id}-${scope}`}
         className="aui-frame-search__panel"
       >
         <div className={rows.length ? 'aui-frame-sr' : 'aui-frame-search__status'} role="status">

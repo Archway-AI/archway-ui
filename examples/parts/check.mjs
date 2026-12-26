@@ -106,6 +106,60 @@ async function orders() {
   await click('Try again')
   expect(rows().length === 10, 'Retry')
 }
+async function routeControls(host) {
+  await load(host ? '/host' : '/route')
+  const heading = () => find('main h1').textContent
+  const width = find('main').offsetWidth
+  const trigger = find('.aui-frame__search')
+  await click(trigger)
+  expect(!find('[role="tablist"]') && find('[role="combobox"]'), 'App-only search')
+  await click(find('[aria-label="Close search"]'))
+  expect(doc.activeElement === trigger, 'Return to the search trigger')
+  await click('Details')
+  expect(heading() === (host ? 'Orders' : 'Order 12'), 'Host or route heading')
+  if (!host) {
+    expect(
+      find('.aui-frame__back').textContent === 'Orders' && !find('.aui-frame-button--primary'),
+      'Replace parent and actions'
+    )
+  }
+  const filter = button('Filter')
+  await click(filter)
+  expect(find('dialog[open]').matches(':modal') === host, 'Filter modality')
+  if (!host) {
+    expect(find('main').offsetWidth < width, 'Nested panel resizes its frame')
+    const style = stage.contentWindow.getComputedStyle(button('Return'))
+    expect(
+      style.borderColor !== 'rgba(0, 0, 0, 0)' && style.backgroundColor !== style.borderColor,
+      'Outline the page action'
+    )
+  }
+  await click('Done')
+  expect(
+    doc.activeElement === filter && find('main').offsetWidth === width,
+    'Return to the filter and restore width'
+  )
+  await click(find('[aria-label="Remove Archived"]'))
+  expect(!find('[aria-label="Applied filters"]'), 'Remove a filter')
+  await click('Next')
+  expect(
+    button('Next').disabled &&
+      find('nav[aria-label="Pagination"]').textContent.includes('11–12 of 12'),
+    'Last server page'
+  )
+  await click('Previous')
+  expect(button('Previous').disabled, 'First server page')
+  await click(find('summary'))
+  expect(find('details').open, 'Open details')
+  await click('Return')
+  expect(
+    heading() === 'Orders' && !find('.aui-frame__back') && !button('Return'),
+    'Restore original heading and parent'
+  )
+  if (!host)
+    expect(find('.aui-frame-button--primary')?.textContent === 'Create', 'Restore original action')
+}
+
 async function panel(width) {
   await load('/receipts', width)
   const trigger = (id) => find('[data-row-id="' + id + '"] [data-slot="table-open"]')
@@ -290,6 +344,8 @@ async function layout() {
 }
 try {
   if (!location.search.includes('layout')) {
+    await routeControls(false)
+    await routeControls(true)
     await orders()
     await panel(1440)
     await panel(390)

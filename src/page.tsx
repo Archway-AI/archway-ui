@@ -1,7 +1,9 @@
 'use client'
 
-import { useEffect, useId, useRef, type ReactNode } from 'react'
-import { ArrowLeft, X } from 'lucide-react'
+import { useContext, useEffect, useId, useRef, type ComponentProps, type ReactNode } from 'react'
+import { ArrowLeft, ChevronDown, X } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { FrameContext } from './frame-page.js'
 import { ArchwayMark } from './brand.js'
 
 export interface SidePanelProps {
@@ -11,8 +13,14 @@ export interface SidePanelProps {
   readonly footer?: ReactNode
 }
 
-/** Mount beside the current page. Only the full-screen phone layout is modal. */
-export function SidePanel({ title, onClose, children, footer }: SidePanelProps) {
+/** A route may mount this at any depth. Outside a frame it opens as a modal. */
+export function SidePanel(props: SidePanelProps) {
+  const slots = useContext(FrameContext)
+  if (slots === undefined) return <PanelDialog {...props} />
+  return slots && createPortal(<PanelDialog {...props} />, slots.frame)
+}
+
+function PanelDialog({ title, onClose, children, footer }: SidePanelProps) {
   const id = useId()
   const panel = useRef<HTMLDialogElement>(null)
   const opener = useRef<HTMLElement | null>(null)
@@ -29,6 +37,7 @@ export function SidePanel({ title, onClose, children, footer }: SidePanelProps) 
     const parent = node.parentElement!
     const fit = () => {
       const narrow =
+        !parent.classList.contains('aui-frame') ||
         parent.clientWidth < 48 * parseFloat(getComputedStyle(document.documentElement).fontSize)
       if (node.open && node.matches(':modal') === narrow) return
       const active = document.activeElement
@@ -102,5 +111,21 @@ export function LonePage({ email, children }: LonePageProps) {
       </header>
       <main>{children}</main>
     </div>
+  )
+}
+
+export interface DisclosureProps extends ComponentProps<'details'> {
+  readonly summary: ReactNode
+}
+
+export function Disclosure({ summary, children, ...props }: DisclosureProps) {
+  return (
+    <details {...props} data-slot="disclosure">
+      <summary>
+        <span>{summary}</span>
+        <ChevronDown aria-hidden="true" />
+      </summary>
+      {children}
+    </details>
   )
 }

@@ -47,9 +47,20 @@ the first npm release of that package. Check npm for it before you start.
   so that full-height canvases and single-column editors can control their layout.
   Let long text wrap. Assistant opens alongside the page when there is room.
 - **Search starts in the current app.** Use Command or Control plus K. The app supplies results
-  for its own scope and Everywhere. The last row asks Assistant when available. Leave the slash
+  with `onSearchApp(query, signal)` for an app alone. Only the existing
+  `onSearch(query, scope, signal)` provider offers both the app and Everywhere. The last row asks Assistant when available. Leave the slash
   key to the list on the page. Open dialogs keep keyboard focus. Refresh a search on a changed
   query, scope, app, organization, store or an explicit retry.
+- **Let a route supply its own heading.** Import `PageActions` from `@archwayai/ui/frame`.
+  Mount it once inside the route. Pass `title`, `back={{label, href}}` and the controls as children.
+  Omitted values inherit the layout defaults. Use `back={null}` to hide the parent.
+  Removing the component restores the layout. Keep the default title on `AppFrame` for server
+  rendering. Without a frame, actions render in place and the host owns the title.
+  Use a primary Button in the heading. It becomes outlined behind a panel or dialog.
+- **For an embedded host**, mount `FrameSearchControl` from `@archwayai/ui/frame` in the host's bar.
+  Supply `appName` and the same `search` object. Set `contextKey` to a stable value that changes
+  when the store or organization changes. The control owns the shortcut. Load both the base and
+  shell styles. Menu counts use thousands separators.
 - **On phones**, put the menu, app, search, Assistant and account in the first row. Keep the store
   below. The menu reaches the organization, app and store controls with one more tap.
 - **An entry with its own pages lists them below it** while that part of the app is open.
@@ -96,6 +107,14 @@ app's Tailwind scan. See [the running examples](examples/parts/README.md).
   Keep the segmented default for a compact choice. Use `AppFrame.tabs` for links between pages.
 - Above the list, use `FilterChips` for one choice and `MetricStrip` for related numbers.
   Tell people whether the numbers cover this page or all matching records.
+- Wrap the chips in `ListControls`. Supply the search field's `label`, `query` and `onSearch`.
+  Pass existing filter controls in `filters` to open them in a panel. Each entry in
+  `appliedFilters` has an `id`, a `label` and an `onRemove` callback.
+- For server pages, render `TablePagination` below the table. Pass `offset` (zero based),
+  `rowCount` (visible rows), `total` (all matches), `pageSize`, `loading` and `onOffsetChange`.
+  Supply `pageSizes` and `onPageSizeChange` together to offer a choice. The app resets the offset
+  on size or filter changes and handles requests. Use `listState` from `@archwayai/ui/helpers`
+  for the initial loading, empty, filtered, failed and ready cases.
 - Give `DataTable` a label, stable row IDs and columns. Add a second line with `detail`.
   Single lines start at 52 px and two lines at 60 px. Longer text can grow. A `Card` supplies
   the outside border when the table sits inside one.
@@ -109,9 +128,16 @@ app's Tailwind scan. See [the running examples](examples/parts/README.md).
   or filter to clear local checks. Keep the key for Show more. To carry IDs between pages,
   own `selection.ids` and `selection.onChange` and put the full count and actions outside the table.
   The header checkbox only changes the visible page.
-- Mount `SidePanel` in `AppFrame.panel` while a record is open. Give it a record title, body,
+- Mount `SidePanel` anywhere in the page while a record is open. The frame makes space beside
+  the page. The original `AppFrame.panel` slot also works. Without a frame, such as inside Shopify,
+  the panel opens as a full-screen modal at every width. Give it a record title, body,
   optional footer and an `onClose` that removes it. Keep the opener mounted for focus return.
   The list remains interactive beside the panel. On a phone, Back returns to the list.
+- Use `Disclosure` for extra details. Pass a short `summary` and the content as children.
+  Native details properties, including `open` and `onToggle`, work as usual.
+- Place `Facts` and `History` directly inside `CardContent` with the same horizontal padding as
+  `CardHeader`. `ExecutiveAwarenessList` supplies its own card title and accepts a `linkLabel` for
+  read-only links such as Open.
 - Use `Facts` for label and value pairs. Send `History` events newest first with a person
   and a readable time. Add an ISO date or timestamp when available.
 

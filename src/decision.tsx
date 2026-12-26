@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import { AlertTriangle, Check, EyeOff, Lock } from 'lucide-react'
 import { cn } from './tokens.js'
-import { Badge, Button, type BadgeTone } from './ui.js'
+import { Badge, Button, CardHeader, CardTitle, CardContent, type BadgeTone } from './ui.js'
 
 export type EvidenceRenderMode = 'inline' | 'blur_with_details_link' | 'omit_link_only'
 
@@ -316,14 +316,16 @@ export interface ExecutiveAwarenessRow {
 }
 
 /**
- * Read-only Executive Awareness list: strictly `Inspect →` links, never approval buttons.
+ * Read-only Executive Awareness list: inspection links only, never approval buttons.
  */
 export function ExecutiveAwarenessList({
   title = 'Notable manager decisions',
+  linkLabel = 'Inspect →',
   rows,
   className,
 }: {
   readonly title?: string
+  readonly linkLabel?: string
   readonly rows: readonly ExecutiveAwarenessRow[]
   readonly className?: string
 }) {
@@ -331,10 +333,12 @@ export function ExecutiveAwarenessList({
     <section
       data-slot="executive-awareness-list"
       data-read-only="true"
-      className={cn('rounded-ds-md border border-ds-line bg-ds-card p-6', className)}
+      className={cn('rounded-ds-md border border-ds-line bg-ds-card', className)}
     >
-      <div className="pb-3 text-[0.71875rem] font-semibold text-ds-muted">{title}</div>
-      <div className="flex flex-col divide-y divide-ds-line">
+      <CardHeader className="border-b border-ds-line px-4 py-3">
+        <CardTitle>{title}</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col divide-y divide-ds-line px-4 py-2">
         {rows.map((row) => (
           <div key={row.id} className="flex items-start gap-3.5 py-3 first:pt-1 last:pb-1">
             <span className="aui-num w-16 shrink-0 pt-0.5 text-xs text-ds-dim">
@@ -350,11 +354,11 @@ export function ExecutiveAwarenessList({
               href={row.inspectHref}
               className="text-[0.8125rem] font-medium whitespace-nowrap text-ds-muted hover:text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground"
             >
-              Inspect →
+              {linkLabel}
             </a>
           </div>
         ))}
-      </div>
+      </CardContent>
     </section>
   )
 }

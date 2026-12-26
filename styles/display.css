@@ -214,3 +214,8 @@
   border-radius: inherit;
   background: var(--ds-chart-teal);
 }
+
+/* The card body already supplies the same inset as its title. */
+[data-slot='card-content'] > :is([data-slot='facts'], [data-slot='history']) > * {
+  padding-inline: 0;
+}

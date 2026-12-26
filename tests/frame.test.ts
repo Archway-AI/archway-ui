@@ -1644,3 +1644,25 @@ test('shell.css suppresses visual focus outline on programmatically focused head
     /:is\(h1,\s*h2,\s*h3,\s*\.aui-frame__title,\s*\.aui-frame__main\)\[tabindex='-1'\]:is\(:focus,\s*:focus-visible\)\s*\{[^}]*outline:\s*none;/
   )
 })
+
+test('local search omits the scope switcher and leaves the results labelled', async () => {
+  const page = await render({
+    defaultOpen: 'search',
+    search: { label: 'Find', onSearchApp: () => assert.fail() },
+  })
+  const panel = named(role(page, 'dialog'), 'Find')
+  assert.equal(role(panel, 'tab').length, 0)
+  assert.equal(role(panel, 'tabpanel').length, 0)
+  named(role(panel, 'listbox'), 'Search results')
+})
+
+test('menu counts include thousands separators without an app link adapter', async () => {
+  const page = await render({
+    nav: {
+      kind: 'menu',
+      currentId: 'orders',
+      groups: [{ items: [{ id: 'orders', label: 'Orders', href: '/orders', count: 1312 }] }],
+    },
+  })
+  named(tags(page, 'a'), 'Orders 1,312')
+})

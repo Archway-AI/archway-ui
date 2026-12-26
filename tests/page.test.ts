@@ -5,6 +5,9 @@ import { renderToStaticMarkup as render } from 'react-dom/server'
 import {
   Chart,
   DataTable,
+  ListControls,
+  TablePagination,
+  Disclosure,
   Facts,
   History,
   SecretOnce,
@@ -113,4 +116,39 @@ test('An initially open one-time key never calls reveal on the server', () => {
     h(SecretOnce, { defaultOpen: true, reveal: () => assert.fail('Server requested a key') })
   )
   assert.match(html, /Show key/)
+})
+
+test('list controls name the filter removal and report the server page', () => {
+  const html = render(
+    h(ListControls, {
+      label: 'Find purchases',
+      query: '',
+      onSearch: () => assert.fail(),
+      filters: 'Region',
+      appliedFilters: [{ id: 'region', label: 'North', onRemove: () => assert.fail() }],
+    })
+  )
+  assert.match(html, /aria-label="Find purchases"/)
+  assert.match(html, /aria-label="Remove North"/)
+  assert.match(html, /aria-haspopup="dialog"/)
+  const last = render(
+    h(TablePagination, {
+      offset: 1300,
+      pageSize: 50,
+      rowCount: 12,
+      total: 1312,
+      onOffsetChange: () => assert.fail(),
+    })
+  )
+  assert.match(last, /Showing 1,301–1,312 of 1,312/)
+  assert.match(last, /<button[^>]*disabled=""[^>]*>Next</)
+  assert.doesNotMatch(last, /<button[^>]*disabled=""[^>]*>Previous</)
+})
+
+test('a disclosure keeps native details semantics and its expanded content', () => {
+  const html = render(h(Disclosure, { summary: 'For developers', open: true }, 'Record number'))
+  assert.match(
+    html,
+    /<details[^>]*open=""[^>]*><summary>.*For developers.*<svg.*<\/summary>Record number<\/details>/
+  )
 })

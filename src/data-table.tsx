@@ -197,6 +197,9 @@ export function DataTable<T>({
                   checked={marked}
                   onCheckedChange={(checked) => toggle(pageIds, checked === true)}
                 />
+                <span className="aui-table__select-all" aria-hidden="true">
+                  Select all
+                </span>
               </th>
             ) : null}
             {columns.map(({ id, label, sort: sortable, align }) => {

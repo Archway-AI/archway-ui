@@ -967,6 +967,33 @@ button.aui-frame__change[aria-expanded='true'] {
   flex: none;
   padding-bottom: inherit;
 }
+/* Anchor the rule to main so it includes both gutters, including custom insets. */
+.aui-frame__heading::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  height: 1px;
+  background: var(--ds-line);
+}
+
+.aui-frame__actions:empty {
+  display: none;
+}
+
+body:has(
+  dialog[open],
+  :is([role='dialog'], [role='alertdialog']):is([data-state='open'], [aria-modal='true'])
+),
+.aui-frame[data-assistant='open'] {
+  &
+    .aui-frame__heading
+    :is([data-variant='primary'], [data-variant='ink'], .aui-frame-button--primary) {
+    background: var(--ds-card);
+    border-color: var(--ds-edge);
+    color: var(--ds-foreground);
+  }
+}
+
 .aui-frame__page {
   display: flex;
   align-items: center;
@@ -974,7 +1001,6 @@ button.aui-frame__change[aria-expanded='true'] {
   flex-wrap: wrap;
   min-height: 3.5rem;
   padding-block: 0.5rem;
-  border-bottom: 1px solid var(--ds-line);
   overflow-wrap: anywhere;
 }
 .aui-frame__title,
@@ -1295,6 +1321,7 @@ button.aui-frame__assistant-button[aria-expanded='true'] {
 }
 
 .aui-frame__main {
+  position: relative;
   flex: 1;
   min-width: 0;
   min-height: 0;
@@ -2312,6 +2339,17 @@ button.aui-frame__search {
   color: inherit;
   font: inherit;
   font-size: 1rem;
+}
+
+.aui-frame-search__input:focus-visible {
+  outline: none;
+}
+
+@media (forced-colors: active), (prefers-contrast: more) {
+  .aui-frame-search__input:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }
 
 .aui-frame-search__input::placeholder {

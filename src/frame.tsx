@@ -4,6 +4,7 @@ import { Dialog, DropdownMenu } from 'radix-ui'
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -14,7 +15,15 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react'
-import { FrameSearchControl, type FrameSearch, type FrameSearchProvider } from './frame-search.js'
+import {
+  FrameSearchControl,
+  type FrameSearch,
+  type FrameSearchProvider,
+  type AppSearch,
+} from './frame-search.js'
+import { FrameContext, type FrameSlots, type PageOverrides } from './frame-page.js'
+export { PageActions, type PageActionsProps } from './frame-page.js'
+export { FrameSearchControl, type AppSearch } from './frame-search.js'
 export type { FrameSearch, FrameSearchProvider, FrameSearchResult } from './frame-search.js'
 import { ArchwayMark, AssistantBadge } from './brand.js'
 export { AssistantBadge, type AssistantBadgeProps } from './brand.js'
@@ -419,7 +428,7 @@ export interface AppFrameProps {
   /** An open SidePanel shares the page with the list. */
   readonly panel?: ReactNode
   /** The app's search, in the header of every page: a field on a desktop, an icon on a phone. */
-  readonly search?: FrameSearch | FrameSearchProvider
+  readonly search?: FrameSearch | FrameSearchProvider | AppSearch
   readonly assistant?: FrameAssistant
   /** An entry in the phone menu. The frame shows the count it is given. */
   readonly approvals?: { readonly href: string; readonly count?: number }
@@ -459,11 +468,12 @@ const LOADING = 'Loading organization'
 const UNAVAILABLE = 'Organization unavailable'
 
 /* For a number that may be too low. */
+const menuNumber = new Intl.NumberFormat('en-US')
 function AtLeast({ value }: { readonly value: number }) {
   return (
     <>
-      <span aria-hidden="true">{value}+</span>
-      <span className="aui-frame-sr">at least {value}</span>
+      <span aria-hidden="true">{menuNumber.format(value)}+</span>
+      <span className="aui-frame-sr">at least {menuNumber.format(value)}</span>
     </>
   )
 }
@@ -476,7 +486,9 @@ function Count({
   readonly atLeast?: boolean
 }) {
   return value ? (
-    <span className="aui-frame-count">{atLeast ? <AtLeast value={value} /> : value}</span>
+    <span className="aui-frame-count">
+      {atLeast ? <AtLeast value={value} /> : menuNumber.format(value)}
+    </span>
   ) : null
 }
 
@@ -784,7 +796,7 @@ export function ArchwayMenu({
                     ) : null}
                     {waiting ? (
                       <span className="aui-frame-count">
-                        {unread ? <AtLeast value={waiting} /> : waiting}
+                        {unread ? <AtLeast value={waiting} /> : menuNumber.format(waiting)}
                         <span className="aui-frame-sr"> need attention</span>
                       </span>
                     ) : unread && !uncounted ? (
@@ -1666,11 +1678,8 @@ export function AppFrame(props: AppFrameProps) {
     appName,
     console: source,
     nav,
-    title,
-    back,
     store,
     tabs,
-    actions,
     search,
     assistant,
     approvals,
@@ -1682,7 +1691,15 @@ export function AppFrame(props: AppFrameProps) {
   } = props
   const answer = typeof source === 'string' ? null : source
   const Link = props.LinkComponent ?? DefaultAnchor
-  const backLink = back ?? (nav.kind === 'list' ? nav.back : undefined)
+  const [page, setPage] = useState<PageOverrides | null>(null)
+  const [slots, setSlots] = useState<FrameSlots | null>(null)
+  const actionHost = useRef<HTMLDivElement>(null)
+  const title = page?.title ?? props.title
+  const actions = page?.hasActions ? undefined : props.actions
+  const backLink =
+    page?.back === null
+      ? undefined
+      : (page?.back ?? props.back ?? (nav.kind === 'list' ? nav.back : undefined))
   const detail = Boolean(backLink)
   const hasNav = nav.kind === 'list' || Boolean(nav.groups.length || nav.settings || nav.back)
   const control = store?.kind === 'menu' ? store : undefined
@@ -1777,6 +1794,11 @@ export function AppFrame(props: AppFrameProps) {
   const [query, setQuery] = useState('')
   const opener = useRef<HTMLButtonElement | null>(null)
   const container = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (container.current && actionHost.current) {
+      setSlots({ frame: container.current, actions: actionHost.current, setPage })
+    }
+  }, [])
   const show = (next: PickerName, button: HTMLButtonElement) => {
     if (!picker) opener.current = button
     setQuery('')
@@ -1989,6 +2011,7 @@ export function AppFrame(props: AppFrameProps) {
                 ) : null}
               </div>
             ) : null}
+            <div className="aui-frame__actions" ref={actionHost} />
           </div>
         </div>
         {source === 'unavailable' ? (
@@ -2005,7 +2028,7 @@ export function AppFrame(props: AppFrameProps) {
           </div>
         ) : null}
         {tabs?.pages.length ? <PageTabs tabs={tabs} label={`${title} pages`} Link={Link} /> : null}
-        {children}
+        <FrameContext.Provider value={slots}>{children}</FrameContext.Provider>
       </main>
       {props.panel}
       {assistant ? (
@@ -2444,7 +2467,7 @@ export function AttentionList({
         {total > 0 ? (
           <span className="aui-attention__total">
             {' '}
-            {unread.length > 0 ? <AtLeast value={total} /> : total}
+            {unread.length > 0 ? <AtLeast value={total} /> : menuNumber.format(total)}
           </span>
         ) : null}
       </h2>

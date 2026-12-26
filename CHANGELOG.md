@@ -6,6 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Shared controls for app pages
+
+- Added `PageActions` for route titles, parent links and actions. A nested `SidePanel` uses
+  the frame's side column and falls back to a modal when a host supplies its own bar.
+- Added `onSearchApp` for a single scope and exported `FrameSearchControl` for standalone use.
+  Existing search callbacks and frame-level controls still work.
+- Added `ListControls`, removable filters, `TablePagination` and `Disclosure`. Small screens
+  show Select all beside the table checkbox. Menu counts include thousands separators.
+- Extended the title divider to the edges. The page action uses an outline behind a panel
+  or dialog. Search keeps its focus indicator in high contrast without an extra box in normal use.
+- Aligned facts, history and activity with card headings. Activity links accept a custom label.
+  The UI entry point uses named exports for server component imports.
+
 ### Breaking changes planned for 0.15.0
 
 - The old combined organization menu under the app name is gone. Use the organization arrow for

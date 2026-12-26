@@ -26,6 +26,9 @@
   font: inherit;
 }
 
+.aui-table__select-all {
+  display: none;
+}
 .aui-table__check {
   width: 2.5rem;
 }
@@ -225,6 +228,11 @@
   .aui-table colgroup,
   .aui-table td:not([data-phone]) {
     display: none;
+  }
+
+  .aui-table__select-all {
+    display: inline;
+    margin-left: 0.5rem;
   }
 
   .aui-table thead tr {

@@ -2,6 +2,8 @@ import { useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   AppFrame,
+  PageActions,
+  FrameSearchControl,
   type FrameActions,
   type FrameConsole,
   type FrameNav,
@@ -12,6 +14,9 @@ import {
   Button,
   Card,
   DataTable,
+  Disclosure,
+  ListControls,
+  TablePagination,
   Facts,
   Input,
   Label,
@@ -116,7 +121,7 @@ function Frame({
       panel={panel}
       search={{
         label: 'Search ' + name,
-        onSearch: (query) =>
+        onSearchApp: (query) =>
           links
             .filter(([, label]) => label.toLowerCase().includes(query.toLowerCase()))
             .map(([id, label]) => ({ id, label, onSelect: () => location.assign(id) })),
@@ -307,8 +312,66 @@ function SignIn({ question }: { question: boolean }) {
   )
 }
 
+function RouteExample({ host = false }: { host?: boolean }) {
+  const [detail, setDetail] = useState(false)
+  const [query, setQuery] = useState('')
+  const [offset, setOffset] = useState(0)
+  const [filtered, setFiltered] = useState(true)
+  const content = (
+    <div>
+      {detail && (
+        <PageActions title="Order 12" back={{ label: 'Orders', href: '/orders' }}>
+          <Button variant="primary" onClick={() => setDetail(false)}>
+            Return
+          </Button>
+        </PageActions>
+      )}
+      <Button onClick={() => setDetail(true)}>Details</Button>
+      <ListControls
+        label="Find orders"
+        query={query}
+        onSearch={setQuery}
+        filters={<Button onClick={() => setFiltered(true)}>Archived</Button>}
+        appliedFilters={
+          filtered
+            ? [{ id: 'archived', label: 'Archived', onRemove: () => setFiltered(false) }]
+            : []
+        }
+      />
+      <TablePagination
+        offset={offset}
+        pageSize={10}
+        rowCount={offset ? 2 : 10}
+        total={12}
+        onOffsetChange={setOffset}
+      />
+      <Disclosure summary="More details">Order history</Disclosure>
+    </div>
+  )
+  if (host)
+    return (
+      <main>
+        <h1>Orders</h1>
+        <FrameSearchControl
+          appName="Orders"
+          search={{ label: 'Search orders', onSearchApp: () => [] }}
+        />
+        {content}
+      </main>
+    )
+  return (
+    <Frame title="Orders" actions={{ primary: { label: 'Create', href: '/orders' } }}>
+      {content}
+    </Frame>
+  )
+}
+
 function Examples() {
   switch (route) {
+    case '/route':
+      return <RouteExample />
+    case '/host':
+      return <RouteExample host />
     case '/orders':
       return (
         <TableExample
