@@ -48,7 +48,7 @@ the first npm release of that package. Check npm for it before you start.
   When an app could not be read, say so. Never show a lower number as if it were complete.
 - **Keep the page white and the menu one step darker.** Use `--ds-ground` for the page, `--ds-rail`
   for the menu, `--ds-hover` for a pointer and `--ds-selected` for the current row. Dark mode uses
-  warm charcoal for these surfaces.
+  neutral greys for surfaces, lines and text. Keep brown out of dark mode.
 - **Give one action the filled button.** The default is ink with a white label. Dark mode reverses
   the pair. Use `--ds-edge` for outline buttons and `--ds-line-strong` for fields. Leave a 2 px gap
   around keyboard focus and draw a 2 px ring. At a scroll edge, keep the gap and ring inside the row.

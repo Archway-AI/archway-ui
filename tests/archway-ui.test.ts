@@ -150,8 +150,10 @@ test('@archwayai/ui builds cleanly with Apache-2.0 metadata, export integrity, a
   assert.equal(light.tokens['--color-rail'], '#FAFAF9')
   assert.equal(light.tokens['--color-ink'], '#1C1917')
   assert.equal(light.tokens['--color-chart-teal'], '#0F766E')
-  assert.equal(dark.tokens['--color-ground'], '#0D0C0B')
-  assert.equal(dark.tokens['--color-rail'], '#131210')
+  assert.equal(dark.tokens['--color-ground'], '#09090B')
+  assert.equal(dark.tokens['--color-rail'], '#111114')
+  assert.equal(dark.tokens['--color-selected'], '#26262B')
+  assert.equal(dark.tokens['--color-rule-2'], '#70707A')
   assert.equal(dark.tokens['--color-ink'], '#FAFAF9')
   assert.equal(dark.tokens['--color-chart-teal'], '#5EEAD4')
 

@@ -14,7 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
-- The page is white and the menu is `#fafaf9`. Dark mode uses warm charcoal. The current row has a grey fill.
+- The page is white and the menu is `#fafaf9`. Dark mode uses neutral greys. The current row has a grey fill.
 - The default action uses ink with a white label, reversed in dark mode. The `ink` and `teal` presets both use these colors. Use `--ds-chart-teal` for chart data. The exported tokens follow the new defaults.
 - App icons use ink on soft grey. The Assistant button has an outline. Only the round mark is blue.
 - `Badge` shows `idle`, `ok`, `warn`, `err` and `agent` as a 6 px dot and plain words. Remove any extra dot you supply. Keep `neutral` and `accent` for tags. The new `idle` tone covers states such as Disabled.

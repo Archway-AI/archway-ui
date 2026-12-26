@@ -1,5 +1,5 @@
 /* Archway New v3 · Open-Source Agent-First UI Stylesheet (@archwayai/ui)
-   - White page and stone rail in light mode, warm charcoal in dark mode.
+   - White page and stone rail in light mode, neutral greys in dark mode.
    - Ink actions in both modes. Teal is reserved for charts.
    - Instrument Sans (tabular-nums) on data-ds-surface="app"; Instrument Serif on marketing/docs heroes.
    - Geist Mono reserved strictly for receipts, fingerprints, hashes, code, and legal clauses. */
@@ -71,25 +71,25 @@
 [data-ds-mode='dark'] {
   color-scheme: dark;
   --ds-color-scheme: dark;
-  --ds-ground: #0d0c0b;
-  --ds-background: #0d0c0b;
-  --ds-rail: #131210;
-  --ds-surface: #171614;
-  --ds-surface-strong: #1f1e1c;
-  --ds-fill: #131210;
-  --ds-overlay: #201f1d;
-  --ds-card: #171614;
-  --ds-subtle: #1f1e1c;
-  --ds-hover: #2b2927;
-  --ds-selected: #343230;
+  --ds-ground: #09090b;
+  --ds-background: #09090b;
+  --ds-rail: #111114;
+  --ds-surface: #16161a;
+  --ds-surface-strong: #1c1c21;
+  --ds-fill: #111114;
+  --ds-overlay: #1a1a1f;
+  --ds-card: #16161a;
+  --ds-subtle: #1c1c21;
+  --ds-hover: #24242b;
+  --ds-selected: #26262b;
   --ds-foreground: #fafaf9;
   --ds-ink-2: rgb(250 250 249 / 0.84);
-  --ds-muted: #d6d3d1;
-  --ds-dim: #aaa6a1;
+  --ds-muted: #d4d4d8;
+  --ds-dim: #a1a1aa;
   --ds-line: rgb(250 250 249 / 0.1);
   --ds-line-soft: rgb(250 250 249 / 0.06);
   --ds-edge: rgb(250 250 249 / 0.18);
-  --ds-line-strong: #8c8782;
+  --ds-line-strong: #70707a;
 
   --ds-ink-hover: #e4e4e7;
   --ds-on-ink: #09090b;
