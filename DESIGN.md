@@ -25,20 +25,27 @@ the first npm release of that package. Check npm for it before you start.
 
 ## Rules for every app
 
-- **One frame.** The Archway button, store menu, app menu, title bar, search, assistant button and
-  account menu come from `AppFrame`. An app does not draw its own copy of any of them. Console has a bar
-  of its own and puts `ArchwayMenu` on its organization button, so the menu is the same everywhere.
-- **Keep one menu through every state.** Do not draw another while something loads, fails or changes.
-  Pass `ArchwayMenu` a `notice` for what it does not have, with an action when trying again can help,
-  and `busy` while a change is under way. `currentHref` names the page being shown, and a place with
-  `newTab` opens in a new tab.
-- **Trying again shows.** While it runs, say so in the notice and pass the same action as `disabled`:
-  its row stays, keeps the keyboard and cannot be chosen twice. A second failure then changes the words
-  and is announced again. When the row goes away the keyboard stays on the menu, never on an entry
-  that a second Enter would choose.
-- **The Archway button changes the organization or the app.** It never picks a store. The store menu
-  beside the title does that, on list pages.
-- **A menu or a list, plus one main column.** Side panels open when they are needed.
+- **Use one frame in Console and in each app.** `AppFrame` draws a full-width 56 px bar. From
+  left to right it shows organization, app, store, space, search (280 px), Assistant and the person.
+  Omit unavailable parts. Keep the remaining controls in order.
+- **Names go home.** The organization name opens Console home. The app name opens its first page.
+  A separate 24 px arrow changes each one when a choice exists. Supply `onSwitchOrg` only if
+  switching is available. The app menu groups Sell, Engage, Data and Run. Pass management links
+  only for actions the signed-in person can perform.
+- **Choose the store on a list.** A detail page shows a label. In `onChoose`, keep the equivalent
+  page when it exists and otherwise open the first page. When there is unsaved text, supply
+  `store.draft`. The frame asks before the change. Save the text under the original store and
+  restore it on return. If saving fails, the frame keeps the current store.
+- **Keep navigation in the 232 px menu.** Start with the main entries, add named groups, then put
+  settings at the bottom. Within settings supply the settings groups and `nav.back` to return.
+  For a list beside a detail, keep the list in the same column.
+- **Give the page a 56 px title row.** Put the parent link first, then the title and page actions.
+  Let long text wrap. Assistant opens alongside the page when there is room.
+- **Search starts in the current app.** Use Command or Control plus K. The app supplies results
+  for its own scope and Everywhere. The last row asks Assistant when available. Leave the slash
+  key to the list on the page.
+- **On phones**, put the menu, app, search, Assistant and account in the first row. Keep the store
+  below. The menu reaches the organization, app and store controls with one more tap.
 - **An entry with its own pages lists them below it** while that part of the app is open.
 - **Tabs below the title split one page into views.** An app shown inside another app's menu also uses
   them for its own pages. Tabs never repeat the menu.
@@ -85,16 +92,18 @@ the first npm release of that package. Check npm for it before you start.
 6. **Report attention items** in the `archway.console-attention.v1` format, if work in the app can wait
    for a person.
 
-An app that also runs without Console passes `console="none"` and keeps its own sign-in.
+An app that runs independently passes `console="none"`, its own sign-in, `appHome` and its local
+store. The frame makes no Console request. If an expected Console connection fails, pass
+`'unavailable'` and optionally `onRetryConsole`. Keep the page mounted under the notice.
 
 The options and one full example are in the README, under "App frame". `examples/frame` in this
 repository runs every case.
 
 ## What the frame cannot do yet
 
-An app cannot change the organization or the store through Console's sign-in yet. The token follows what
-the person chose in Console. Leave `onSwitchOrg` out, so the menu does not offer a switch that does
-nothing.
+The frame cannot change the sign-in token. Apps must authorize organization and store changes.
+Leave `onSwitchOrg` out when the app cannot switch. Keep using the standalone `ArchwayMenu` where
+a previous integration owns the trigger. Its `notice` and `busy` props keep retries in place.
 
 An app that opens inside another platform's admin, such as Shopify's, draws no frame there. That admin
 already has a menu.
@@ -102,8 +111,8 @@ already has a menu.
 ## Check before you call it done
 
 - 1440, 768, 390 and 320 px wide, light and dark, and text at 200%.
-- Console answering late, failing, and answering with no stores. Nothing on the page moves, loses focus
-  or mounts twice.
+- Console answering late, failing, and answering with no stores. Keep the bar stable and preserve
+  the page, focus and typed input. A failure notice may move content down.
 - An owner, a member, a person with no organization, and a person who is signed out.
 - Keyboard only: open and close each menu, and focus returns to its button.
 - The first paint is no slower than before, measured on a production build.

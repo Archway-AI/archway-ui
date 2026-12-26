@@ -8,11 +8,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `AppFrame` now has separate organization, app and store switchers, a shared phone menu and settings navigation with a back link.
+- `search.onSearch` supplies results for the app and Everywhere. The frame handles keyboard navigation, loading, no results, retry and the Assistant handoff. Existing `search.onOpen` callbacks still work.
+- Store menus accept local stores and an optional draft save callback. Account menus can show email and theme controls.
+
 - `MetricStrip` shows key numbers in one frame with thin lines between them. Use it in place of a row of cards.
 - `FilterChips` picks one filter for a list. The chosen one is grey, so the page keeps one filled button.
 - `--ds-selected` for the current row or choice, and `--ds-edge` for the edge of an outline button. The theme bridge exposes `bg-ds-selected` and `border-ds-edge`.
 
 ### Changed
+
+- The bar spans the page above the menu. Names open home pages and arrows change context. Page actions share a separate title row. Detail pages show the store without an arrow.
 
 - The page is white and the menu is `#fafaf9`. Dark mode uses neutral greys. The current row has a grey fill.
 - The default action uses ink with a white label, reversed in dark mode. The `ink` and `teal` presets both use these colors. Use `--ds-chart-teal` for chart data. The exported tokens follow the new defaults.

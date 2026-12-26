@@ -1,0 +1,410 @@
+'use client'
+
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react'
+
+type Scope = 'app' | 'everywhere'
+
+export interface FrameSearchResult {
+  readonly id: string
+  readonly label: string
+  readonly detail?: string | undefined
+  readonly group?: string | undefined
+  readonly hint?: string | undefined
+  /** A decorative icon or initials beside the result. */
+  readonly icon?: ReactNode
+  readonly onSelect: () => void
+}
+
+export interface FrameSearch {
+  readonly label: string
+  readonly shortcut?: string | undefined
+  /** Open the app's own search when it does not supply results to the frame. */
+  readonly onOpen?: (() => void) | undefined
+  /** An empty query can return recent items or actions. */
+  readonly onSearch?:
+    | ((
+        query: string,
+        scope: Scope,
+        signal: AbortSignal
+      ) => readonly FrameSearchResult[] | Promise<readonly FrameSearchResult[]>)
+    | undefined
+  readonly initialQuery?: string | undefined
+  readonly onAsk?: ((query: string) => void) | undefined
+}
+
+function SearchIcon() {
+  return (
+    <svg
+      className="aui-frame-glyph"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <circle cx="7" cy="7" r="4.5" />
+      <path d="m10.5 10.5 3 3" />
+    </svg>
+  )
+}
+
+export function FrameSearchControl({
+  appName,
+  search,
+  defaultOpen,
+  onAsk,
+  disabled,
+}: {
+  readonly appName: string
+  readonly search: FrameSearch
+  readonly defaultOpen: boolean
+  readonly onAsk?: ((query: string) => void) | undefined
+  readonly disabled?: boolean | undefined
+}) {
+  const trigger = useRef<HTMLButtonElement>(null)
+  const [open, setOpen] = useState(defaultOpen && Boolean(search.onSearch))
+  const { label, onOpen, onSearch, shortcut = onSearch ? '⌘K' : undefined } = search
+  const show = useMemo(() => (onSearch ? () => setOpen(true) : onOpen), [onSearch, onOpen])
+
+  useEffect(() => {
+    if (disabled || !show || open) return
+    function onKeyDown(event: globalThis.KeyboardEvent) {
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.altKey ||
+        event.shiftKey ||
+        !(event.metaKey || event.ctrlKey) ||
+        event.key.toLowerCase() !== 'k' ||
+        document.querySelector(
+          'dialog[open], [role="dialog"][aria-modal="true"], [role="menu"][data-state="open"]'
+        )
+      )
+        return
+      event.preventDefault()
+      if (!event.repeat) show?.()
+    }
+    // Let an existing app shortcut claim the key before the frame's fallback.
+    const listener = new AbortController()
+    queueMicrotask(() => window.addEventListener('keydown', onKeyDown, { signal: listener.signal }))
+    return () => listener.abort()
+  }, [show, disabled, open])
+
+  if (!show) return null
+  return (
+    <>
+      <button
+        type="button"
+        className="aui-frame__search"
+        ref={trigger}
+        disabled={disabled}
+        aria-label={label}
+        aria-keyshortcuts="Meta+K Control+K"
+        aria-haspopup={onSearch ? 'dialog' : undefined}
+        aria-expanded={onSearch ? open && !disabled : undefined}
+        onClick={show}
+      >
+        <SearchIcon />
+        <span className="aui-frame__search-label">{label}</span>
+        {shortcut ? (
+          <kbd className="aui-frame__search-keys" aria-hidden="true">
+            {shortcut}
+          </kbd>
+        ) : null}
+      </button>
+      {open && !disabled && onSearch ? (
+        <SearchPanel
+          key={appName}
+          label={label}
+          appName={appName}
+          initialQuery={search.initialQuery ?? ''}
+          onSearch={onSearch}
+          onAsk={search.onAsk ?? onAsk}
+          onClose={() => {
+            setOpen(false)
+            if (document.activeElement === document.body)
+              trigger.current?.focus({ preventScroll: true })
+          }}
+        />
+      ) : null}
+    </>
+  )
+}
+
+type Request = { query: string; scope: Scope }
+type Reply = { request: Request; rows: readonly FrameSearchResult[] | null }
+
+function SearchPanel({
+  label,
+  appName,
+  initialQuery,
+  onSearch,
+  onAsk,
+  onClose,
+}: {
+  readonly label: string
+  readonly appName: string
+  readonly initialQuery: string
+  readonly onSearch: NonNullable<FrameSearch['onSearch']>
+  readonly onAsk: FrameSearch['onAsk']
+  readonly onClose: () => void
+}) {
+  const id = useId()
+  const dialog = useRef<HTMLDialogElement>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const [request, setRequest] = useState<Request>({ query: initialQuery, scope: 'app' })
+  const { query, scope } = request
+  const [reply, setReply] = useState<Reply>()
+  const [cursor, setCursor] = useState<number | 'ask' | null>(null)
+  const pending = reply?.request !== request
+  const failed = !pending && reply.rows === null
+  const rows = pending ? [] : (reply.rows ?? [])
+  const status = pending ? 'Searching…' : failed ? 'Search failed.' : 'No results found.'
+  const count = rows.length + (onAsk ? 1 : 0)
+  const active = cursor === 'ask' ? rows.length : (cursor ?? (rows.length ? 0 : -1))
+  const activeId = active >= 0 && active < count ? `${id}-row-${active}` : undefined
+
+  useEffect(() => {
+    dialog.current?.showModal()
+    input.current?.focus()
+  }, [])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+    async function load() {
+      try {
+        const results = await onSearch(request.query, request.scope, signal)
+        if (!signal.aborted) setReply({ request, rows: results })
+      } catch {
+        if (!signal.aborted) setReply({ request, rows: null })
+      }
+    }
+    void load()
+    return () => controller.abort()
+  }, [request, onSearch])
+
+  useEffect(() => {
+    if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: 'nearest' })
+  }, [activeId, reply])
+
+  function run(next: Request) {
+    setCursor(null)
+    setRequest(next)
+    input.current?.focus()
+  }
+
+  function close() {
+    dialog.current?.close()
+    onClose()
+  }
+
+  function choose(index: number) {
+    const result = rows[index]
+    if (result) {
+      close()
+      result.onSelect()
+    } else if (index === rows.length && onAsk) {
+      close()
+      onAsk(query.trim())
+    }
+  }
+
+  function keys(event: KeyboardEvent<HTMLDialogElement>) {
+    if (event.nativeEvent.isComposing || event.altKey) return
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      event.stopPropagation()
+      close()
+    } else if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault()
+      input.current?.focus()
+    } else if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+      event.preventDefault()
+      if (onAsk) choose(rows.length)
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      input.current?.focus()
+      if (!count) return
+      const next =
+        event.key === 'ArrowDown' ? (active + 1) % count : (active > 0 ? active : count) - 1
+      setCursor(next === rows.length ? 'ask' : next)
+    } else if (event.target === input.current && event.key === 'Enter') {
+      event.preventDefault()
+      choose(active)
+    }
+  }
+
+  return (
+    <dialog
+      ref={dialog}
+      role="dialog"
+      className="aui-frame-search"
+      aria-label={label}
+      aria-modal="true"
+      onKeyDown={keys}
+      onCancel={(event) => {
+        event.preventDefault()
+        close()
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) close()
+      }}
+    >
+      <div className="aui-frame-search__field">
+        <SearchIcon />
+        <input
+          ref={input}
+          className="aui-frame-search__input"
+          role="combobox"
+          aria-label={label}
+          aria-expanded="true"
+          aria-autocomplete="list"
+          aria-controls={id}
+          aria-activedescendant={activeId}
+          autoComplete="off"
+          placeholder={scope === 'app' ? label : 'Search everywhere'}
+          value={query}
+          onChange={(event) => run({ query: event.currentTarget.value, scope })}
+        />
+        <button
+          className="aui-frame-search__close"
+          type="button"
+          aria-label="Close search"
+          onClick={close}
+        >
+          <kbd>esc</kbd>
+          <span aria-hidden="true">×</span>
+        </button>
+      </div>
+      <div role="tablist" aria-label="Search scope" className="aui-frame-search__scopes">
+        {(['app', 'everywhere'] as const).map((tab) => (
+          <button
+            key={tab}
+            id={`${id}-${tab}`}
+            type="button"
+            role="tab"
+            data-scope={tab}
+            aria-controls={`${id}-panel`}
+            aria-selected={scope === tab}
+            tabIndex={scope === tab ? 0 : -1}
+            className="aui-frame-search__scope"
+            onClick={() => run({ query, scope: tab })}
+            onKeyDown={(event) => {
+              if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+              event.preventDefault()
+              const next =
+                event.key === 'Home' || (event.key !== 'End' && tab === 'everywhere')
+                  ? 'app'
+                  : 'everywhere'
+              setCursor(null)
+              setRequest({ query, scope: next })
+              document.getElementById(`${id}-${next}`)?.focus()
+            }}
+          >
+            {tab === 'app' ? appName : 'Everywhere'}
+            {tab === scope && query.trim() && !pending && !failed ? (
+              <span aria-hidden="true"> {rows.length}</span>
+            ) : null}
+          </button>
+        ))}
+      </div>
+      <div
+        role="tabpanel"
+        id={`${id}-panel`}
+        aria-labelledby={`${id}-${scope}`}
+        className="aui-frame-search__panel"
+      >
+        <div className={rows.length ? 'aui-frame-sr' : 'aui-frame-search__status'} role="status">
+          {rows.length ? `${rows.length} ${rows.length === 1 ? 'result' : 'results'}` : status}
+          {failed ? (
+            <button
+              className="aui-frame-search__retry"
+              type="button"
+              onClick={() => run({ ...request })}
+            >
+              Try again
+            </button>
+          ) : null}
+        </div>
+        <div
+          role="listbox"
+          className="aui-frame-search__results"
+          id={id}
+          aria-label="Search results"
+          aria-busy={pending}
+        >
+          <div role="presentation" className="aui-frame-search__scroll">
+            {rows.map((row, index) => (
+              <Fragment key={row.id}>
+                {row.group && row.group !== rows[index - 1]?.group ? (
+                  <div className="aui-frame-search__group" role="presentation">
+                    {row.group}
+                  </div>
+                ) : null}
+                <button
+                  type="button"
+                  role="option"
+                  tabIndex={-1}
+                  id={`${id}-row-${index}`}
+                  aria-selected={active === index}
+                  className="aui-frame-search__row"
+                  onClick={() => choose(index)}
+                >
+                  {row.icon ? (
+                    <span className="aui-frame-search__icon" aria-hidden="true">
+                      {row.icon}
+                    </span>
+                  ) : null}
+                  <span className="aui-frame-search__words">
+                    {row.label}
+                    {row.detail ? (
+                      <span className="aui-frame-search__detail">{row.detail}</span>
+                    ) : null}
+                  </span>
+                  {row.hint ? <span className="aui-frame-search__hint">{row.hint}</span> : null}
+                </button>
+              </Fragment>
+            ))}
+          </div>
+          {onAsk ? (
+            <div role="presentation" className="aui-frame-search__last">
+              <button
+                type="button"
+                role="option"
+                tabIndex={-1}
+                id={`${id}-row-${rows.length}`}
+                aria-selected={active === rows.length}
+                className="aui-frame-search__row aui-frame-search__ask"
+                onClick={() => choose(rows.length)}
+              >
+                <span className="aui-frame-agent" aria-hidden="true">
+                  A
+                </span>
+                <span className="aui-frame-search__words">
+                  Ask the assistant about {query.trim() ? `“${query.trim()}”` : appName}
+                </span>
+                <kbd aria-hidden="true">⌘↵</kbd>
+              </button>
+            </div>
+          ) : null}
+        </div>
+      </div>
+      <div aria-hidden="true" className="aui-frame-search__keys">
+        <kbd>↑</kbd>
+        <kbd>↓</kbd> Move <kbd>↵</kbd> Open
+        <kbd>/</kbd> Find in this list
+      </div>
+    </dialog>
+  )
+}
