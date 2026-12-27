@@ -1680,3 +1680,30 @@ test('menu counts include thousands separators without an app link adapter', asy
   })
   named(tags(page, 'a'), 'Orders 1,312')
 })
+
+test('Frame notice, disabled store and descriptive menu counts', async () => {
+  const page = await render({
+    ...answered({ stores: [{ ...STORES[0], disabledReason: 'Paused' }] }),
+    store: STORE_MENU,
+    defaultOpen: 'store',
+    nav: {
+      ...BASE.nav,
+      groups: [{ items: [{ ...BASE.nav.groups[0].items[0], countLabel: '14 open items' }] }],
+    },
+    notice: { text: 'Some apps could not be loaded', action: { label: 'Retry', onSelect() {} } },
+  })
+  assert.match(text(page), /Some apps could not be loaded/)
+  named(tags(page, 'button'), 'Retry')
+  assert.ok(tags(page, 'button').some((b) => 'disabled' in b.attrs && name(b).includes('Paused')))
+  assert.ok(
+    tags(page, 'span').some(
+      (n) => n.attrs.title === '14 open items' && text(n).includes('14 open items')
+    )
+  )
+  const apps = await render({
+    ...answered({ attention: { total: 0, byApp: {}, incomplete: ['helpdesk'] } }),
+    defaultOpen: 'apps',
+    hideUnreadText: true,
+  })
+  assert.doesNotMatch(text(apps), /Not read/)
+})

@@ -273,3 +273,11 @@ Enter saves and Escape cancels. Both return focus to the edit button.
 For several app sources pass `search={{label:'Find', groups:[{heading:'Orders', onSearchApp:findOrders}, {heading:'People', onSearchApp:findPeople}]}}`.
 Each provider gets the query and abort signal. Return an empty list for no matches and reject
 on failure. Keyboard selection stays on the chosen result as other groups arrive.
+
+### Frame feedback
+
+Use `AppFrame.notice={{text:'Some apps could not be loaded', action:{label:'Retry', onSelect:reload}}}`.
+The unavailable message takes priority. Give a store `disabledReason:'Paused'` to explain why
+it cannot be chosen. Set `hideUnreadText` on AppFrame or ArchwayMenu to omit missing count
+messages. Keep lower bounds on partial counts. Use `countLabel:'14 open items'` alongside
+`count:14` on navigation items, pages, back links or phone approvals for hover and speech.

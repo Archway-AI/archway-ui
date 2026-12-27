@@ -240,6 +240,7 @@ export interface FrameApp {
 }
 
 export interface FrameStore {
+  readonly disabledReason?: string
   readonly id: string
   readonly name: string
   readonly host: 'archway' | 'shopify'
@@ -294,6 +295,7 @@ export interface FrameNavPage {
   readonly label: string
   readonly href: string
   readonly count?: number
+  readonly countLabel?: string
 }
 
 export interface FrameNavItem extends FrameNavPage {
@@ -311,6 +313,7 @@ export interface FrameBackLink {
   readonly label: string
   readonly href: string
   readonly count?: number
+  readonly countLabel?: string
 }
 
 export type FrameAction =
@@ -434,6 +437,8 @@ export interface AppFrameProps {
    * Without an answer the frame leaves out the organization, the other apps, the store list and
    * the attention count. Keep the last answer while you read a new one.
    */
+  readonly notice?: ArchwayMenuNotice
+  readonly hideUnreadText?: boolean
   readonly console: FrameConsole | 'loading' | 'unavailable' | 'none'
   readonly onSwitchOrg?: (orgId: string) => void
   readonly nav: FrameNav
@@ -452,7 +457,11 @@ export interface AppFrameProps {
   readonly search?: FrameSearch | FrameSearchProvider | AppSearch | GroupedSearch
   readonly assistant?: FrameAssistant
   /** An entry in the phone menu. The frame shows the count it is given. */
-  readonly approvals?: { readonly href: string; readonly count?: number }
+  readonly approvals?: {
+    readonly href: string
+    readonly count?: number
+    readonly countLabel?: string
+  }
   /** The last control in the header. */
   readonly account?: FrameAccount
   /** What is open on the first render. */
@@ -500,15 +509,26 @@ function AtLeast({ value }: { readonly value: number }) {
 }
 
 function Count({
+  label,
   value,
   atLeast,
 }: {
   readonly value: number | undefined
+  readonly label?: string
   readonly atLeast?: boolean
 }) {
   return value ? (
-    <span className="aui-frame-count">
-      {atLeast ? <AtLeast value={value} /> : menuNumber.format(value)}
+    <span className="aui-frame-count" title={label}>
+      {label ? (
+        <>
+          <span aria-hidden="true">{menuNumber.format(value)}</span>
+          <span className="aui-frame-sr">{label}</span>
+        </>
+      ) : atLeast ? (
+        <AtLeast value={value} />
+      ) : (
+        menuNumber.format(value)
+      )}
     </span>
   ) : null
 }
@@ -560,6 +580,7 @@ export interface ArchwayMenuNotice {
 }
 
 export interface ArchwayMenuProps {
+  readonly hideUnreadText?: boolean
   /** Console's answer. Until it is there, draw the button without this menu. */
   readonly console: FrameConsole
   /** The app being shown. null is a page of Console itself. */
@@ -703,6 +724,7 @@ export function ArchwayMenu({
   places = [],
   currentHref,
   notice,
+  hideUnreadText,
   busy,
   defaultOpen,
   onOpenChange,
@@ -786,7 +808,7 @@ export function ArchwayMenu({
             className="aui-frame-menu__row aui-frame-panel__attention"
             data-waiting={attention.total > 0 ? 'true' : undefined}
           >
-            <AttentionRow attention={attention} uncounted={uncounted} />
+            <AttentionRow attention={attention} uncounted={uncounted && !hideUnreadText} />
           </Link>
         </DropdownMenu.Item>
       ) : null}
@@ -820,7 +842,7 @@ export function ArchwayMenu({
                         {unread ? <AtLeast value={waiting} /> : menuNumber.format(waiting)}
                         <span className="aui-frame-sr"> need attention</span>
                       </span>
-                    ) : unread && !uncounted ? (
+                    ) : unread && !uncounted && !hideUnreadText ? (
                       <span className="aui-frame-panel__unread">Not read</span>
                     ) : null}
                   </>
@@ -946,7 +968,6 @@ export function ArchwayMenu({
 }
 
 type StoreMenu = Extract<FrameStoreControl, { kind: 'menu' }>
-type Chosen = Extract<StoreChoice, { kind: 'store' }>
 
 interface StoreOption {
   readonly key: string
@@ -955,6 +976,7 @@ interface StoreOption {
   readonly detail?: string
   readonly icon: StoreIconProps
   readonly off: boolean
+  readonly disabledReason?: string
 }
 
 /* What the switch shows. */
@@ -999,13 +1021,14 @@ function storeOptions(
       off: false,
     })
   }
-  const row = ({ id, name, host }: Omit<Chosen, 'kind'>, off: boolean): StoreOption => ({
+  const row = ({ id, name, host, disabledReason }: FrameStore, off: boolean): StoreOption => ({
     key: `store:${id}`,
     choice: { kind: 'store', id, name, host },
     label: name,
     detail: host === 'shopify' ? 'Shopify' : 'Commerce',
     icon: { kind: host, name },
-    off,
+    off: off || !!disabledReason,
+    disabledReason,
   })
   for (const store of stores) options.push(row(store, !isOn(store.id)))
   /* The app's own store stays in the list, chosen, when Console does not list it. */
@@ -1050,7 +1073,7 @@ function NavLink({
       <span className="aui-frame-menu__label" title={item.label}>
         {item.label}
       </span>
-      <Count value={item.count} />
+      <Count label={item.countLabel} value={item.count} />
     </Link>
   )
 }
@@ -1122,7 +1145,7 @@ function ColumnMenu({
         <Link href={safeShellHref(approvals.href)} className="aui-frame__item">
           <Glyph name="check" />
           <span className="aui-frame-menu__label">Approvals</span>
-          <Count value={approvals.count} />
+          <Count label={approvals.countLabel} value={approvals.count} />
         </Link>
       ) : null}
       {!nav.back && nav.settings
@@ -1478,11 +1501,13 @@ function Place({
 }
 
 function AppChoices({
+  hideUnreadText,
   answer,
   appSlug,
   Link,
   match,
 }: {
+  hideUnreadText?: boolean
   answer: FrameConsole
   appSlug: string | null
   Link: ArchwayShellLink
@@ -1516,7 +1541,7 @@ function AppChoices({
                         <Count value={count} atLeast={incomplete} />
                         <span className="aui-frame-sr">need attention</span>
                       </>
-                    ) : incomplete ? (
+                    ) : incomplete && !hideUnreadText ? (
                       <span className="aui-frame-menu__detail">Not read</span>
                     ) : null}
                   </Link>
@@ -1548,12 +1573,14 @@ type OrganizationLink = readonly [
 ]
 
 function OrganizationChoices({
+  hideUnreadText,
   answer,
   destinations,
   Link,
   match,
   choose,
 }: {
+  hideUnreadText?: boolean
   answer: FrameConsole
   destinations: readonly OrganizationLink[]
   Link: ArchwayShellLink
@@ -1598,7 +1625,10 @@ function OrganizationChoices({
             className="aui-frame-menu__row aui-frame-panel__attention"
             data-waiting={attention.total > 0 ? 'true' : undefined}
           >
-            <AttentionRow attention={attention} uncounted={noCountsYet(answer)} />
+            <AttentionRow
+              attention={attention}
+              uncounted={!hideUnreadText && noCountsYet(answer)}
+            />
           </Link>
         ) : null}
         {destinations.map(([href, label, icon]) =>
@@ -1745,7 +1775,9 @@ export function AppFrame(props: AppFrameProps) {
       : store?.kind === 'fixed'
         ? { label: store.name, icon: <StoreIcon kind={store.host} name={store.name} /> }
         : undefined
-  const canStore = !detail && options.some((option) => !option.off && option.key !== chosen)
+  const canStore =
+    !detail &&
+    options.some((option) => (!option.off || option.disabledReason) && option.key !== chosen)
   const orgName = answer?.org.name ?? props.organizationName
   const canSwitchOrg = Boolean(props.onSwitchOrg && answer?.otherOrgs.length)
   const links = answer?.links
@@ -1999,7 +2031,7 @@ export function AppFrame(props: AppFrameProps) {
                 <Link href={safeShellHref(nav.back.href)} className="aui-frame__list-back">
                   <Glyph name="chevron-left" />
                   <span>{nav.back.label}</span>
-                  <Count value={nav.back.count} />
+                  <Count label={nav.back.countLabel} value={nav.back.count} />
                 </Link>
                 {nav.search ? (
                   <ActionControl
@@ -2064,6 +2096,20 @@ export function AppFrame(props: AppFrameProps) {
                 Try again
               </button>
             ) : null}
+          </div>
+        ) : props.notice ? (
+          <div className="aui-frame__notice" role="status">
+            <span>{props.notice.text}</span>
+            {props.notice.action && (
+              <button
+                className="aui-frame-button"
+                type="button"
+                disabled={props.notice.action.disabled}
+                onClick={props.notice.action.onSelect}
+              >
+                {props.notice.action.label}
+              </button>
+            )}
           </div>
         ) : null}
         {tabs?.pages.length ? <PageTabs tabs={tabs} label={`${title} pages`} Link={Link} /> : null}
@@ -2164,6 +2210,7 @@ export function AppFrame(props: AppFrameProps) {
               ) : null}
               {picker === 'org' && answer ? (
                 <OrganizationChoices
+                  hideUnreadText={props.hideUnreadText}
                   answer={answer}
                   destinations={destinations}
                   Link={Link}
@@ -2179,7 +2226,13 @@ export function AppFrame(props: AppFrameProps) {
                 />
               ) : null}
               {picker === 'apps' && answer ? (
-                <AppChoices answer={answer} Link={Link} appSlug={appSlug} match={match} />
+                <AppChoices
+                  hideUnreadText={props.hideUnreadText}
+                  answer={answer}
+                  Link={Link}
+                  appSlug={appSlug}
+                  match={match}
+                />
               ) : null}
               {picker === 'store' ? (
                 <>
@@ -2200,7 +2253,11 @@ export function AppFrame(props: AppFrameProps) {
                           <span className="aui-frame-menu__detail">{option.detail}</span>
                         </span>
                         {option.key === chosen ? <Glyph name="check" /> : null}
-                        {option.off ? <span className="aui-frame-menu__off">Off</span> : null}
+                        {option.off ? (
+                          <span className="aui-frame-menu__off">
+                            {option.disabledReason ?? 'Off'}
+                          </span>
+                        ) : null}
                       </button>
                     ))}
                   </div>
