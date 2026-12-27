@@ -169,6 +169,20 @@ export async function tableChecks(check) {
       )
       assert.ok(a.lines === 1 && b.lines === 1 && a.x >= 0 && b.right <= width)
       if (width === 1440) assert.ok(a.y === b.y && a.right < b.x)
+      else {
+        await page.evaluate(() => {
+          globalThis.document.documentElement.style.zoom = '125%'
+        })
+        const name = page.getByText('Online', { exact: true })
+        const lines = await name.evaluate((node) => {
+          const range = node.ownerDocument.createRange()
+          range.selectNodeContents(node)
+          return range.getClientRects().length
+        })
+        assert.equal(lines, 1)
+        const first = await name.boundingBox()
+        assert.ok(first.y + first.height <= (await actions.boundingBox()).y)
+      }
       await actions.getByText('Edit item').click()
       await actions.getByText('Save copy').press('Enter')
       assert.ok(await page.getByRole('button', { name: 'Edit Note, Saved' }).isVisible())
