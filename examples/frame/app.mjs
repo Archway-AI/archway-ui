@@ -997,7 +997,7 @@ function Frame({ options, searchOverride, children }) {
       onSelect: () => setStatus('Opened ' + label),
     }))
   }
-  if (options.twins) {
+  if (options.twins && (!options.swap || state !== 'loading')) {
     const pages = state === 'loading' ? ['first', 'second'] : ['second', 'first']
     account.items = [
       ...pages.map((name) => ({ label: 'Open', onSelect: () => setStatus('Opened ' + name) })),

@@ -1370,7 +1370,8 @@ function AccountMenu({
     const renamed =
       shown.length === account.items.length &&
       !same &&
-      !shown.some((original) => original.label === candidate.label)
+      !shown.some((original) => original.label === candidate.label) &&
+      account.items.filter((item) => item.label === candidate.label).length === 1
     return { place, personal: entry.personal, entry: same ?? (renamed ? candidate : entry) }
   })
   const own = rows.filter((row) => row.personal)

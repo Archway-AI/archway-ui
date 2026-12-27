@@ -1,9 +1,9 @@
 /* global window, document */
 import assert from 'node:assert/strict'
 
-export async function accountSwap(page, width, input) {
+export async function accountSwap(page, width, input, repeated = false) {
   await page.setViewportSize({ width, height: 844 })
-  await page.goto('/inbox?console=late&hold=1&swap=1')
+  await page.goto('/inbox?console=late&hold=1&swap=1' + (repeated ? '&twins=1' : ''))
   const trigger = page.getByRole('button', { name: /^Account,/ })
   if (input === 'keyboard') await trigger.press('Enter')
   else await trigger.click()
@@ -29,7 +29,11 @@ export async function accountSwap(page, width, input) {
   )
   assert.deepEqual(labels, ['Notifications', 'Help', 'Sign out'])
   await trigger.click()
-  await menu.getByRole('menuitem', { name: 'Billing' }).waitFor()
+  if (repeated) {
+    const renamed = menu.getByRole('menuitem', { name: 'Open', exact: true })
+    await renamed.first().waitFor()
+    assert.equal(await renamed.count(), 2)
+  } else await menu.getByRole('menuitem', { name: 'Billing' }).waitFor()
   assert.equal(await menu.getByRole('menuitem', { name: 'Help' }).count(), 0)
   await page.keyboard.press('Escape')
 }

@@ -58,7 +58,10 @@ async function check(browser, suite) {
     const report = await page.locator('pre').innerText()
     if (suite === 'frame' && /^passed/i.test(report)) {
       for (const width of [1440, 390]) {
-        for (const input of ['keyboard', 'mouse']) await accountSwap(page, width, input)
+        for (const input of ['keyboard', 'mouse']) {
+          await accountSwap(page, width, input)
+          await accountSwap(page, width, input, true)
+        }
         await accountTwins(page, width)
       }
     }
