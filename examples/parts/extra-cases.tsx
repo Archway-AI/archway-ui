@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Disclosure, Input, Button, ToastProvider, useToast } from '@archwayai/ui/ui'
+import { DevicePreview, Disclosure, Input, Button, ToastProvider, useToast } from '@archwayai/ui/ui'
 
 function UndoExample() {
   const show = useToast()
@@ -44,6 +44,16 @@ export function ExtraCases() {
     <ToastProvider>
       <main className="grid min-w-0 gap-5 p-4 pb-24">
         <AddressExample />
+        <DevicePreview
+          title="Shop preview"
+          srcDoc={`<!doctype html><html lang="en">
+          <style>
+            body { color-scheme: light dark; font: menu; margin: 2rem }
+            main { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem }
+            @media (max-width: 600px) { main { grid-template-columns: 1fr } }
+          </style>
+          <h1>New arrivals</h1><main><article>Notebook</article><article>Sketchbook</article><article>Pen</article></main></html>`}
+        />
         <div className="fixed bottom-4 right-4">
           <UndoExample />
         </div>

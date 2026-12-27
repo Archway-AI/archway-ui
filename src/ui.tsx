@@ -52,6 +52,8 @@ export {
   SecretOnce,
 } from './forms.js'
 export {
+  type DevicePreviewProps,
+  DevicePreview,
   type Fact,
   type FactsProps,
   Facts,

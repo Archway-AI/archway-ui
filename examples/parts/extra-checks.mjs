@@ -1,3 +1,4 @@
+/* global document */
 import assert from 'node:assert/strict'
 
 const button = (page, name) => page.getByRole('button', { name, exact: true })
@@ -50,5 +51,27 @@ export async function extraChecks(check) {
     await button(page, 'Check street').click()
     await street.waitFor()
     assert.equal(await street.getAttribute('aria-invalid'), 'true')
+  })
+
+  await check('Preview keeps true widths and media queries when it scales', async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/extra-cases')
+    const frame = page.getByTitle('Shop preview')
+    const items = page.frameLocator('iframe').locator('article')
+    await items.first().waitFor()
+    const width = () => items.first().evaluate((node) => node.ownerDocument.defaultView.innerWidth)
+    assert.equal(await frame.getAttribute('sandbox'), '')
+    assert.equal(await width(), 1440)
+    assert.equal((await items.nth(1).boundingBox()).y, (await items.first().boundingBox()).y)
+    assert.ok((await frame.boundingBox()).width <= 358)
+    await button(page, 'Phone').press('Enter')
+    assert.equal(await width(), 390)
+    assert.ok((await items.nth(1).boundingBox()).y > (await items.first().boundingBox()).y)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.waitForFunction(
+      () => document.querySelector('iframe').getBoundingClientRect().width === 390
+    )
+    await button(page, 'Desktop').click()
+    assert.equal(await width(), 1440)
   })
 }

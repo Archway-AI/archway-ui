@@ -1,9 +1,16 @@
 'use client'
 
-import { useState, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react'
+import {
+  useRef,
+  useLayoutEffect,
+  useState,
+  type ComponentProps,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react'
 import { Check } from 'lucide-react'
 import { cn } from './tokens.js'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui.js'
+import { FilterChips, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui.js'
 
 export interface Fact {
   readonly label: string
@@ -327,6 +334,64 @@ export function Chart({
             ))}
           </tbody>
         </table>
+      </div>
+    </div>
+  )
+}
+
+export interface DevicePreviewProps {
+  readonly title: string
+  /** Caller-rendered HTML. Scripts and forms stay disabled. */
+  readonly srcDoc: string
+  readonly desktopWidth?: number
+  readonly phoneWidth?: number
+  readonly height?: number
+}
+
+export function DevicePreview({
+  title,
+  srcDoc,
+  desktopWidth = 1440,
+  phoneWidth = 390,
+  height = 720,
+}: DevicePreviewProps) {
+  const [device, setDevice] = useState<'desktop' | 'phone'>('desktop')
+  const pane = useRef<HTMLDivElement>(null)
+  const [available, setAvailable] = useState(0)
+  useLayoutEffect(() => {
+    const node = pane.current!
+    const resize = new ResizeObserver(([entry]) => {
+      if (entry) setAvailable(entry.contentRect.width)
+    })
+    resize.observe(node)
+    return () => resize.disconnect()
+  }, [])
+  const width = device === 'desktop' ? desktopWidth : phoneWidth
+  const scale = Math.min(1, available / width)
+  return (
+    <div data-slot="device-preview" className="min-w-0">
+      <FilterChips
+        label="Preview device"
+        value={device}
+        onValueChange={setDevice}
+        options={[
+          { value: 'desktop', label: 'Desktop' },
+          { value: 'phone', label: 'Phone' },
+        ]}
+      />
+      <div ref={pane} className="mt-2 min-w-0">
+        <div
+          className="mx-auto overflow-hidden rounded-ds-sm ring-1 ring-ds-line"
+          style={{ width: width * scale, height: height * scale }}
+        >
+          <iframe
+            title={title}
+            sandbox=""
+            srcDoc={srcDoc}
+            className="block max-w-none origin-top-left border-0 bg-ds-card"
+            style={{ width, height, transform: 'scale(' + scale + ')' }}
+          />
+        </div>
       </div>
     </div>
   )

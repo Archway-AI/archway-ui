@@ -372,3 +372,11 @@ Use `<Disclosure summary="Delivery address" openOnError>` around the fields.
 It opens on a native validation failure or a field marked `aria-invalid="true"`,
 including errors added after a save. Clearing the error leaves the section open.
 Omit `openOnError` to keep manual control.
+
+### Shop preview
+
+`<DevicePreview title="Shop preview" srcDoc={html} />` displays the HTML the app renders.
+Desktop and Phone switch the sandboxed frame between 1440 and 390 CSS pixels.
+The preview scales down to fit its container while media queries still see the device
+width. Supply `desktopWidth`, `phoneWidth` or `height` for different dimensions.
+Use positive pixel values. Scripts and form submissions are disabled.
