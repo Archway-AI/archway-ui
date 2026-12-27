@@ -37,4 +37,18 @@ export async function extraChecks(check) {
       }
     }
   )
+
+  await check('Hidden fields are revealed on native and supplied errors', async (page) => {
+    await page.goto('/extra-cases')
+    const street = page.getByLabel('Street')
+    assert.ok(await street.isHidden())
+    await button(page, 'Save address').press('Enter')
+    await street.waitFor()
+    await street.fill('West')
+    await page.getByText('Delivery address').click()
+    await street.waitFor({ state: 'hidden' })
+    await button(page, 'Check street').click()
+    await street.waitFor()
+    assert.equal(await street.getAttribute('aria-invalid'), 'true')
+  })
 }

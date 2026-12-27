@@ -4,6 +4,7 @@ import {
   useCallback,
   useContext,
   useId,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
@@ -226,11 +227,42 @@ export function LonePage({ email, children }: LonePageProps) {
 
 export interface DisclosureProps extends ComponentProps<'details'> {
   readonly summary: ReactNode
+  /** Reveal fields marked aria-invalid or rejected by native validation. */
+  readonly openOnError?: boolean
 }
 
-export function Disclosure({ summary, children, ...props }: DisclosureProps) {
+export function Disclosure({
+  summary,
+  children,
+  openOnError,
+  onInvalidCapture,
+  ref,
+  ...props
+}: DisclosureProps) {
+  const details = useRef<HTMLDetailsElement>(null)
+  useImperativeHandle(ref, () => details.current!, [])
+  useLayoutEffect(() => {
+    if (!openOnError) return
+    const node = details.current!
+    const reveal = () => {
+      if (!node.open && node.querySelector('[aria-invalid="true"]')) node.open = true
+    }
+    reveal()
+    const observer = new MutationObserver(reveal)
+    observer.observe(node, { subtree: true, childList: true, attributeFilter: ['aria-invalid'] })
+    return () => observer.disconnect()
+  }, [openOnError])
+
   return (
-    <details {...props} data-slot="disclosure">
+    <details
+      {...props}
+      ref={details}
+      data-slot="disclosure"
+      onInvalidCapture={(event) => {
+        if (openOnError) event.currentTarget.open = true
+        onInvalidCapture?.(event)
+      }}
+    >
       <summary>
         <span>{summary}</span>
         <ChevronDown aria-hidden="true" />

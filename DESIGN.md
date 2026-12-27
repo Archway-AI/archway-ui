@@ -365,3 +365,10 @@ In the panel example, open an order on a phone. While `<SidePanel title="Order" 
 covers the list, the app behind it is inert. Tab stays inside, including menus opened
 from the panel. Escape closes the panel and returns to the opener. A wide split view
 keeps both areas available.
+
+### Reveal a field error
+
+Use `<Disclosure summary="Delivery address" openOnError>` around the fields.
+It opens on a native validation failure or a field marked `aria-invalid="true"`,
+including errors added after a save. Clearing the error leaves the section open.
+Omit `openOnError` to keep manual control.
