@@ -62,6 +62,7 @@ export function readOptions(url) {
     hold: query.get('hold') === '1',
     /* The answer adds the number of new notifications to their entry. */
     news: query.get('news') === '1',
+    swap: query.get('swap') === '1',
     /* The app's chosen store is one Console does not list. */
     unlisted: query.get('unlisted') === '1',
     /* Exercise the bar without approvals and the assistant. */
@@ -986,6 +987,13 @@ function Frame({ options, searchOverride, children }) {
       { label: 'Sign out', onSelect: () => setStatus('Signed out of the example.') },
     ],
     theme,
+  }
+  if (options.swap) {
+    const labels = state === 'loading' ? ['Notifications', 'Help'] : ['Billing', 'Notifications']
+    account.items = [...labels, 'Sign out'].map((label) => ({
+      label,
+      onSelect: () => setStatus('Opened ' + label),
+    }))
   }
   const showInbox = inbox && !issue
   const assistant = options.bare
