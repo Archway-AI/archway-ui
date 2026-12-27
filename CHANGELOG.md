@@ -82,9 +82,8 @@ These changes apply even if you leave your app code as it is.
   reason and omit `setup`. Use `setup: true` to keep the dot with a translated reason.
 - The notice lead drops from 600 to 500 at 14 px on a 20 px line. The body uses muted
   13 px text on an 18 px line. Keyboard hints are 12 px.
-- Search counts a repeated result ID once. When a group is pending or fails, the spoken
-  count says “At least” to match the plus sign. Pass `scopeCounts` for a known total
-  when showing a limited list.
+- When a search group is pending or fails, the spoken count says “At least” to match the
+  plus sign. Pass `scopeCounts` for a known total when showing a limited list.
 
 #### Page parts
 

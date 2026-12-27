@@ -71,8 +71,8 @@ the first npm release of that package. Check npm for it before you start.
   `showScope` to label local search with the app name. Only `onSearch(query, scope, signal)`
   offers both the app and Everywhere. Pass `scopeCounts: { query, app, everywhere }` for known
   totals. If you return only the first matches, pass the full total in `scopeCounts` for that
-  query. Omit unknown totals. Counts for a different query stay hidden. Use the same result
-  `id` for a match repeated in Recent and its own group, and distinct IDs for different matches.
+  query. Omit unknown totals. Counts for a different query stay hidden. Result IDs are local
+  to each group. Use the same `id` in Recent and the original group for a repeated match.
   For an empty query, return real history under `group: 'Recent'` or a source headed Recent.
   Give slower searches separate sources so earlier results can be opened right away. The local
   count shows a plus while more results may arrive. The last row asks Assistant when available. Leave the slash

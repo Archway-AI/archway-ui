@@ -420,7 +420,11 @@ function SearchExamples() {
                 if (++attempts.current === 1) return Promise.reject()
                 if (empty) return []
                 return [
-                  { id: 'people', label: 'Customer', onSelect: () => setSelected('Customer') },
+                  {
+                    id: params.has('sharedIds') ? 'one' : 'people',
+                    label: 'Customer',
+                    onSelect: () => setSelected('Customer'),
+                  },
                 ]
               },
             },

@@ -213,6 +213,23 @@ type Reply = {
   results: (readonly FrameSearchResult[] | null | undefined)[]
 }
 
+function matchCount(sources: readonly Source[], results: Reply['results']) {
+  const groupsById = new Map<string, Set<string>>()
+  results.forEach((items, source) => {
+    for (const { id, group } of items ?? []) {
+      const groups = groupsById.get(id) ?? new Set<string>()
+      groupsById.set(id, groups)
+      if (sources[source].heading !== 'Recent' && group !== 'Recent') {
+        groups.add(JSON.stringify([source, group]))
+      }
+    }
+  })
+  // A match found only in Recent counts once. A repeat there adds nothing.
+  let count = 0
+  for (const groups of groupsById.values()) count += Math.max(1, groups.size)
+  return count
+}
+
 function SearchPanel({
   appOnly,
   showScope,
@@ -258,9 +275,8 @@ function SearchPanel({
   const rows = results.flatMap(
     (items, source) => items?.map((result, index) => ({ key: source + '-' + index, result })) ?? []
   )
-  // Recent can repeat a match. Keep both choices for navigation but count its ID once.
   const totals = query.trim() && scopeCounts?.query === query ? scopeCounts : undefined
-  const matches = totals?.[scope] ?? new Set(rows.map(({ result }) => result.id)).size
+  const matches = totals?.[scope] ?? matchCount(sources, results)
   const hasFailure = results.includes(null)
   const partial = totals?.[scope] === undefined && (pending || hasFailure)
   function emptyStatus() {
@@ -536,7 +552,7 @@ function SearchPanel({
               const choices = items.map((row, i) => {
                 const index = offset + i
                 return (
-                  <Fragment key={row.id}>
+                  <Fragment key={JSON.stringify([row.group, row.id])}>
                     {row.group && row.group !== rows[index - 1]?.result.group ? (
                       <div className="aui-frame-search__group" aria-hidden="true">
                         {row.group}
