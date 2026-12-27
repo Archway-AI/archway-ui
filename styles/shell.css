@@ -847,13 +847,13 @@ a.aui-frame__item[aria-current='page'] {
   background: var(--ds-hover);
 }
 
-/* The bar stays above the rail, page and assistant. Its fixed slots keep names of different
-   lengths from moving the next control. An omitted slot collapses with its divider. */
+/* Size the left group to its contents. The tools stay anchored at the far edge. */
 .aui-frame__bar {
   position: sticky;
   top: 0;
   z-index: 46;
-  display: flex;
+  display: grid;
+  grid-template-columns: auto auto auto minmax(0, 1fr) auto;
   align-items: center;
   min-width: 0;
   height: var(--aui-frame-bar-h);
@@ -880,18 +880,10 @@ a.aui-frame__item[aria-current='page'] {
   padding-inline: 0.375rem;
 }
 .aui-frame__bar > .aui-frame__org {
-  flex: 0 1 11.8125rem;
-  padding-right: 0.25rem;
   font-weight: 600;
 }
 .aui-frame__bar > .aui-frame__apps {
-  flex: 0 1 10.5rem;
-  justify-content: space-between;
-  padding-right: 0.25rem;
   font-weight: 500;
-}
-.aui-frame__bar > .aui-frame__store {
-  flex: 0 1 14rem;
 }
 .aui-frame__bar > .aui-frame__place + .aui-frame__place {
   position: relative;
@@ -957,6 +949,7 @@ button.aui-frame__change[aria-expanded='true'] {
   color: var(--ds-foreground);
 }
 .aui-frame__tools {
+  grid-column: 5;
   margin-left: auto;
   padding-left: 0.75rem;
   display: flex;
@@ -1001,6 +994,17 @@ body:has(:is([role='dialog'], [role='alertdialog'])[data-state='open'])
   min-height: 3.5rem;
   padding: 0.5rem var(--aui-frame-inset);
   overflow-wrap: anywhere;
+}
+.aui-frame__title-group {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  gap: 0.5rem;
+}
+.aui-frame__title-group > :not(h1) {
+  flex: none;
+  max-width: min(12rem, 45vw);
 }
 .aui-frame__title,
 .aui-frame__back {
@@ -1294,6 +1298,7 @@ button.aui-frame__assistant-button[aria-expanded='true'] {
 }
 
 .aui-frame__person {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1307,6 +1312,25 @@ button.aui-frame__assistant-button[aria-expanded='true'] {
   font-weight: 600;
 }
 
+.aui-frame__status {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--ds-dim);
+  box-shadow: 0 0 0 0.125rem var(--ds-ground);
+}
+.aui-frame__status[data-tone='ok'] {
+  background: var(--ds-success);
+}
+.aui-frame__status[data-tone='warn'] {
+  background: var(--ds-warning-dot);
+}
+.aui-frame__status[data-tone='bad'] {
+  background: var(--ds-danger-dot);
+}
 .aui-frame-account {
   width: min(18rem, calc(100vw - 1rem));
 }

@@ -39,7 +39,8 @@ const SIZES = [WIDE, [768, 900], PHONE, [320, 640]]
 
 const PLACES = {
   'header height': ['.aui-frame__bar', 3],
-  'app name': ['.aui-frame__bar .aui-frame__apps'],
+  organization: ['.aui-frame__bar .aui-frame__org'],
+  'app name vertical position': ['.aui-frame__bar .aui-frame__apps', 1],
   'first rail entry': ['.aui-frame__column a'],
   title: ['.aui-frame__title'],
   search: ['.aui-frame__search'],
@@ -379,13 +380,18 @@ async function geometry(size) {
     })
     const label = page.querySelector(bar + ' .aui-frame__apps .aui-frame-menu__label')
     expect(app, 'full app name', label.scrollWidth <= label.clientWidth)
-    if (size !== PHONE) slots.push([left(page.querySelector(trigger('apps')))])
-    baseline ??= JSON.stringify(slots)
+    // The app name sets the position of its arrow and the following store.
+    // Everything else stays anchored as the app changes.
+    const anchors =
+      size === PHONE
+        ? slots
+        : [slots[0], slots[1].slice(0, 2), slots[2].slice(1), ...slots.slice(3)]
+    baseline ??= JSON.stringify(anchors)
     expect(
       app,
-      'same bar places',
-      baseline === JSON.stringify(slots),
-      JSON.stringify(slots) + ' expected ' + baseline
+      'same bar anchors',
+      baseline === JSON.stringify(anchors),
+      JSON.stringify(anchors) + ' expected ' + baseline
     )
     const rect = (s) => page.querySelector(s).getBoundingClientRect()
     const rail = rect('.aui-frame__column')
@@ -403,6 +409,8 @@ async function geometry(size) {
       for (const kind of ['org', 'apps', 'store']) {
         const arrow = rect(trigger(kind))
         expect(app, kind + ' arrow', arrow.width === 24 && arrow.height === 24)
+        const name = rect(bar + ' [data-part="' + kind + '"] .aui-frame-menu__label')
+        expect(app, kind + ' arrow follows its name', arrow.left - name.right === 8)
       }
     }
   }

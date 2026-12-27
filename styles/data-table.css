@@ -12,6 +12,7 @@
 }
 
 [data-slot='card'] [data-slot='data-table'] {
+  --aui-table-borderless: 1;
   border: 0;
   border-radius: inherit;
 }
@@ -232,7 +233,20 @@
 [data-slot='data-table'][data-wide] {
   --aui-table-wide: 1;
 }
-@container aui-table (max-width: 36rem) or ((max-width: 55rem) and style(--aui-table-wide: 1)) {
+@container aui-table (max-width: 55rem) {
+  .aui-table [data-compact-hidden] {
+    display: none;
+  }
+}
+/* A 460px table has 458px of content, or the full 460px inside a card. */
+@container aui-table (width < calc(28.75rem - 2px)) or
+  ((width < 28.75rem) and style(--aui-table-borderless: 1)) or
+  ((max-width: 55rem) and style(--aui-table-wide: 1)) {
+  /* The phone positions can use a different set of columns. */
+  .aui-table [data-compact-hidden] {
+    display: revert;
+  }
+
   .aui-table,
   .aui-table caption,
   .aui-table thead,

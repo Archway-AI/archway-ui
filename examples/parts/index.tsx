@@ -28,6 +28,7 @@ import {
   TabsTrigger,
   Toast,
 } from '@archwayai/ui/ui'
+import { AppCases } from './app-cases'
 import { FormCases } from './form-cases'
 import { TableCases } from './table-cases'
 import { PanelCases } from './panel-cases'
@@ -373,6 +374,8 @@ function RouteExample({ host = false }: { host?: boolean }) {
 
 function Examples() {
   switch (route) {
+    case '/app-cases':
+      return <AppCases />
     case '/ui-cases':
       return (
         <Frame title="Ui controls" actions={{ primary: { label: 'Create', href: '/orders' } }}>

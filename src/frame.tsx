@@ -321,6 +321,8 @@ export interface FrameAccount {
   readonly name: string
   /** The app's own entries, such as Sign out. My settings comes first once Console answers. */
   readonly items: readonly FrameAction[]
+  /** Current availability. The label accompanies the dot in the accessible name and menu. */
+  readonly status?: { readonly tone: 'idle' | 'ok' | 'warn' | 'bad'; readonly label: string }
   readonly email?: string
   readonly theme?: {
     readonly value: ArchwayMode | 'auto'
@@ -425,8 +427,8 @@ export interface AppFrameProps {
   readonly organizationName?: string
   readonly onRetryConsole?: () => void
   /**
-   * Console's answer, or why there is none. `'loading'` and `'unavailable'` hold its places, so an
-   * answer moves nothing. `'none'` is an app that runs without Console, such as a self-hosted one.
+   * Console's answer, or why there is none. The page and tools stay in place while the
+   * names resolve. `'none'` is an app that runs without Console, such as a self-hosted one.
    * null is not allowed, because a failed read often gives null: pass `'unavailable'` for it.
    * Without an answer the frame leaves out the organization, the other apps, the store list and
    * the attention count. Keep the last answer while you read a new one.
@@ -435,6 +437,8 @@ export interface AppFrameProps {
   readonly onSwitchOrg?: (orgId: string) => void
   readonly nav: FrameNav
   readonly title: string
+  /** A small badge beside the page title, outside the heading's accessible name. */
+  readonly titleBadge?: ReactNode
   /** A link back shown in the title bar, before the title. */
   readonly back?: FrameBackLink
   readonly store?: FrameStoreControl
@@ -1314,10 +1318,18 @@ function AccountMenu({
     ...(settings === undefined ? [] : [{ label: 'My settings', href: settings }]),
     ...account.items,
   ]
-  const initials = initialsOf(account.name)
+  const label = account.status ? `${account.name}, ${account.status.label}` : account.name
+  const initials = (
+    <>
+      {initialsOf(account.name)}
+      {account.status && (
+        <span className="aui-frame__status" aria-hidden="true" data-tone={account.status.tone} />
+      )}
+    </>
+  )
   if (entries.length === 0 && !account.theme)
     return (
-      <span className="aui-frame__person" role="img" aria-label={account.name}>
+      <span className="aui-frame__person" role="img" aria-label={label}>
         {initials}
       </span>
     )
@@ -1327,7 +1339,7 @@ function AccountMenu({
       onOpenChange={(open) => setOpened(open ? { mySettings } : null)}
     >
       <DropdownMenu.Trigger asChild>
-        <button type="button" className="aui-frame__person" aria-label={`Account, ${account.name}`}>
+        <button type="button" className="aui-frame__person" aria-label={`Account, ${label}`}>
           {initials}
         </button>
       </DropdownMenu.Trigger>
@@ -1341,6 +1353,7 @@ function AccountMenu({
         <DropdownMenu.Label className="aui-frame-account__name">
           {account.name}
           {account.email ? <span>{account.email}</span> : null}
+          {account.status && <span>{account.status.label}</span>}
         </DropdownMenu.Label>
         {entries.map((entry) =>
           entry.href === undefined ? (
@@ -1710,6 +1723,7 @@ export function AppFrame(props: AppFrameProps) {
   const [page, setPage] = useState<PageOverrides | null>(null)
   const [slots, setSlots] = useState<FrameSlots | null>(null)
   const titleRow = useRef<HTMLDivElement>(null)
+  const titleGroup = useRef<HTMLDivElement>(null)
   const title = page?.title ?? props.title
   const actions = page?.hasActions ? undefined : props.actions
   const backLink =
@@ -1811,8 +1825,13 @@ export function AppFrame(props: AppFrameProps) {
   const opener = useRef<HTMLButtonElement | null>(null)
   const container = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
-    if (container.current && titleRow.current) {
-      setSlots({ frame: container.current, titleRow: titleRow.current, setPage })
+    if (container.current && titleRow.current && titleGroup.current) {
+      setSlots({
+        frame: container.current,
+        titleRow: titleRow.current,
+        titleGroup: titleGroup.current,
+        setPage,
+      })
     }
   }, [])
   const show = (next: PickerName, button: HTMLButtonElement) => {
@@ -2006,7 +2025,10 @@ export function AppFrame(props: AppFrameProps) {
                 <span className="aui-frame__back-label">{backLink.label}</span>
               </Link>
             ) : null}
-            <h1 className="aui-frame__title">{title}</h1>
+            <div ref={titleGroup} className="aui-frame__title-group">
+              <h1 className="aui-frame__title">{title}</h1>
+              {!page?.hasTitleBadge && props.titleBadge}
+            </div>
             {actions &&
             (actions.primary || actions.secondary?.length || hasActionContent(actions.content)) ? (
               <div className="aui-frame__actions">

@@ -11,6 +11,9 @@ Add `mode=dark` to an example's query string to view dark mode. The checks exerc
 sorting, panel focus, unsaved text, one-time display, keyboard readings, chart tables and reflow
 at normal and double text size. Repeat with reduced motion enabled.
 
+- [App controls](http://127.0.0.1:4113/app-cases) shows a title badge, availability in the
+  account menu and a six-column table. Open a record and narrow the window to see four columns
+  beside the panel. Try `?arrows=all` and `?arrows=none` to compare the bar.
 - [Orders](http://127.0.0.1:4113/orders) uses filters, tabs, counts, selection and Show more.
   [Recent orders](http://127.0.0.1:4113/orders?state=simple) keeps the selection between pages.
 - [Receipts](http://127.0.0.1:4113/receipts) opens a record beside the list or in a full phone view.

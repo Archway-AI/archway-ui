@@ -8,6 +8,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Shared controls for app pages
 
+- The bar sizes organization, app and store names to their contents. The arrows follow their
+  names. A longer name can move the next name while search and account controls stay anchored.
+- `DataTable.compactColumns` selects up to four data columns to keep beside a panel down to
+  460 px at default text size. Tables of four or fewer columns do this automatically.
+- `AppFrame` and `PageActions` accept a `titleBadge` beside the heading, including on phones.
+- `account.status` adds a labeled dot to the initials and shows the status in the account menu
+  alongside the app's existing `account.items`.
+
 - Added `PageActions` for route titles, parent links and actions. A nested `SidePanel` uses
   the frame's side column and falls back to a modal when a host supplies its own bar.
 - Added `onSearchApp` for a single scope and exported `FrameSearchControl` for standalone use.

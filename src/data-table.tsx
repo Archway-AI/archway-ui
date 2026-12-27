@@ -22,6 +22,8 @@ export interface DataTableProps<T> {
   readonly label: string
   readonly rows: readonly T[]
   readonly columns: readonly DataTableColumn<T>[]
+  /** Data column IDs to keep at intermediate widths. The record opener always stays. */
+  readonly compactColumns?: readonly string[]
   readonly rowId: (row: T) => string
   /** The accessible name for opening or selecting a row. Defaults to the ID. */
   readonly rowLabel?: (row: T) => string
@@ -88,6 +90,7 @@ export function DataTable<T>({
   label,
   rows,
   columns,
+  compactColumns,
   rowId,
   rowLabel = rowId,
   rowHref,
@@ -222,6 +225,16 @@ export function DataTable<T>({
   const marked = chosen.length === rows.length ? true : chosen.length ? 'indeterminate' : false
   const primary = columns.find((column) => column.phone === 'primary') ?? columns[0]
   const customLayout = columns.some((column) => column.phone)
+  const compact = compactColumns
+    ? columns.filter(
+        (column) =>
+          compactColumns.includes(column.id) || (column === primary && (onOpen || rowHref))
+      )
+    : columns
+  const keepColumns = compact.length > 0 && compact.length <= 4
+  function hiddenWhenCompact(column: DataTableColumn<T>) {
+    return (keepColumns && !compact.includes(column)) || undefined
+  }
   function phonePosition(column: DataTableColumn<T>, index: number) {
     return column === primary ? 'primary' : customLayout ? column.phone : positions[index]
   }
@@ -241,7 +254,7 @@ export function DataTable<T>({
       aria-label={label}
       data-slot="data-table"
       data-state="ready"
-      data-wide={columns.length > 4 || undefined}
+      data-wide={!keepColumns || undefined}
     >
       {selectionActions && chosen.length > 0 ? (
         <div data-slot="table-selection" role="group" aria-label="Selection actions">
@@ -261,7 +274,11 @@ export function DataTable<T>({
         <colgroup>
           {selectable ? <col className="aui-table__check" /> : null}
           {columns.map((column) => (
-            <col key={column.id} style={{ width: column.width }} />
+            <col
+              key={column.id}
+              data-compact-hidden={hiddenWhenCompact(column)}
+              style={{ width: column.width }}
+            />
           ))}
           {rowActions ? <col className="aui-table__actions" /> : null}
         </colgroup>
@@ -296,6 +313,7 @@ export function DataTable<T>({
                   scope="col"
                   aria-sort={direction}
                   data-align={align}
+                  data-compact-hidden={hiddenWhenCompact(column)}
                   data-phone-hidden={!phonePosition(column, index) || undefined}
                 >
                   {sortable ? (
@@ -347,7 +365,12 @@ export function DataTable<T>({
                   const phone = phonePosition(column, index)
                   const opens = column === primary && (rowHref || onOpen)
                   return (
-                    <td key={column.id} data-align={column.align} data-phone={phone}>
+                    <td
+                      key={column.id}
+                      data-compact-hidden={hiddenWhenCompact(column)}
+                      data-align={column.align}
+                      data-phone={phone}
+                    >
                       {opens && rowHref ? (
                         <a
                           data-slot="table-open"

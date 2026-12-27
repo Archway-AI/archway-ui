@@ -27,7 +27,8 @@ the first npm release of that package. Check npm for it before you start.
 
 - **Use one frame in Console and in each app.** `AppFrame` draws a full-width 56 px bar. From
   left to right it shows organization, app, store, space, search (280 px), Assistant and the person.
-  Omit unavailable parts. Keep the remaining controls in order.
+  Omit unavailable parts. Keep the remaining controls in order. Names and their arrows take
+  the space they need. The space between parts stays equal as the names change.
 - **Names go home.** The organization name opens Console home. The app name opens its first page.
   A separate 24 px arrow changes each one when a choice exists. Supply `onSwitchOrg` only if
   switching is available. Keep Stores, Attention and other authorized links in the organization
@@ -36,6 +37,11 @@ the first npm release of that package. Check npm for it before you start.
 - **Use the store's initials.** Pass the store name to `StoreIcon` for a soft square with its
   initials. Supply `logoUrl` for the store's own picture. If it fails to load the initials
   return. Supply a name even when the initials are decorative. Only the organization uses the Archway mark in the bar. All stores keeps its grid.
+- **Show availability at the initials.** When the app knows the person's status, pass
+  `account.status` with a `tone` of `idle`, `ok`, `warn` or `bad` and a short `label` such as
+  “Ready for calls”. The label names the dot for screen readers and appears in the menu.
+  Use `account.items` for the app's entries. Give each a `label` and either an `onSelect`
+  callback to change availability or an `href` for a link such as Keyboard shortcuts.
 - **Choose the store on a list.** A detail page shows a label. In `onChoose`, keep the equivalent
   page when it exists and otherwise open the first page. When there is unsaved text, supply
   `store.draft`. The frame asks before the change. Save the text under the original store and
@@ -60,6 +66,9 @@ the first npm release of that package. Check npm for it before you start.
   Omitted values inherit the layout defaults. Use `back={null}` to hide the parent.
   Removing the component restores the layout. Keep the default title on `AppFrame` for server
   rendering. Without a frame, actions render in place and the host owns the title.
+  For one short label beside the title, pass `titleBadge={<Badge>Sample data</Badge>}`
+  to `AppFrame` or `PageActions`. The route badge replaces the frame badge until the route
+  closes. The badge stays beside the title on phones, outside the heading text.
   Use a primary Button in the heading. It becomes outlined behind a panel or dialog.
 - **For an embedded host**, mount `FrameSearchControl` from `@archwayai/ui/frame` in the host's bar.
   Supply `appName` and the same `search` object. Set `contextKey` to a stable value that changes
@@ -130,6 +139,11 @@ app's Tailwind scan. See [the running examples](examples/parts/README.md).
 - Use `rowHref` for a record link or `onOpen` for a panel. Put independent actions in `rowActions`.
   Mark the phone columns with `primary`, `secondary`, `value` and `state`. Choose one per position.
   Keep other details in the record. With no marks the first four columns fill these positions.
+- Tables with up to four data columns keep their columns down to 28.75rem (460 px at
+  default text size). For a wider table, pass `compactColumns={['rating', 'review', 'customer', 'date']}`
+  to choose the IDs to keep at 55rem and below. The table keeps their original order and
+  always includes the record opener. Selection and actions remain available. Below 28.75rem,
+  or if more than four data columns remain at 55rem and below, the phone layout takes over.
 - Add a comparator to make a column sortable. For server sorting, pass
   `onSort={({ id, direction }) => …}` to `DataTable`. Request the matching page and supply
   its rows in order. The direction is `ascending` or `descending`. Without this callback the
@@ -198,7 +212,7 @@ Arrow keys move between points. Home and End jump to the first and last.
 2. **Read the frame data** with `fetchConsoleFrame`, on the server. It answers null on any failure.
    Turn that null into `'unavailable'`.
 3. **Draw `AppFrame`** around the page. Import `styles.css` and `shell.css`. Start `console` at
-   `'loading'`, not `'none'`, so nothing moves when the answer arrives. Join `links` to your Console
+   `'loading'`, not `'none'`, so the page and tools stay in place while names resolve. Join `links` to your Console
    address. Leave `apps[].url` as it is.
 4. **Remove the old frame**: its header, sidebar, organization switcher, sign-out button and page titles.
 5. **Set the store.** Pass `kind: 'fixed'` for an app with one store. An app that works without a store
