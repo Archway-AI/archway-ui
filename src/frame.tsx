@@ -20,6 +20,7 @@ import {
   type FrameSearch,
   type FrameSearchProvider,
   type AppSearch,
+  type GroupedSearch,
 } from './frame-search.js'
 import {
   FrameContext,
@@ -28,7 +29,7 @@ import {
   type PageOverrides,
 } from './frame-page.js'
 export { PageActions, type PageActionsProps } from './frame-page.js'
-export { FrameSearchControl, type AppSearch } from './frame-search.js'
+export { FrameSearchControl, type GroupedSearch, type AppSearch } from './frame-search.js'
 export type { FrameSearch, FrameSearchProvider, FrameSearchResult } from './frame-search.js'
 import { ArchwayMark, AssistantBadge } from './brand.js'
 export { AssistantBadge, type AssistantBadgeProps } from './brand.js'
@@ -448,7 +449,7 @@ export interface AppFrameProps {
   /** An open SidePanel shares the page with the list. */
   readonly panel?: ReactNode
   /** The app's search, in the header of every page: a field on a desktop, an icon on a phone. */
-  readonly search?: FrameSearch | FrameSearchProvider | AppSearch
+  readonly search?: FrameSearch | FrameSearchProvider | AppSearch | GroupedSearch
   readonly assistant?: FrameAssistant
   /** An entry in the phone menu. The frame shows the count it is given. */
   readonly approvals?: { readonly href: string; readonly count?: number }

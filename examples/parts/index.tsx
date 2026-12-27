@@ -374,6 +374,23 @@ function RouteExample({ host = false }: { host?: boolean }) {
 
 function Examples() {
   switch (route) {
+    case '/group-search':
+      return (
+        <FrameSearchControl
+          appName="Orders"
+          search={{
+            label: 'Find',
+            groups: [
+              { heading: 'Recent', onSearchApp: () => new Promise(() => {}) },
+              { heading: 'People', onSearchApp: () => Promise.reject() },
+              {
+                heading: 'Orders',
+                onSearchApp: () => [{ id: 'one', label: 'Open order', onSelect: () => {} }],
+              },
+            ],
+          }}
+        />
+      )
     case '/chart-cases':
       return <ChartCases />
     case '/app-cases':

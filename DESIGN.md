@@ -267,3 +267,9 @@ that needs its own line below the main cells. Explicit table roles preserve grid
 Return `<EditableCell label="Note" value={row.note} onSave={saveNote} />` from a
 non-opener cell. Update the row on success. Reject with a user-facing Error to keep the draft.
 Enter saves and Escape cancels. Both return focus to the edit button.
+
+### Independent search results
+
+For several app sources pass `search={{label:'Find', groups:[{heading:'Orders', onSearchApp:findOrders}, {heading:'People', onSearchApp:findPeople}]}}`.
+Each provider gets the query and abort signal. Return an empty list for no matches and reject
+on failure. Keyboard selection stays on the chosen result as other groups arrive.

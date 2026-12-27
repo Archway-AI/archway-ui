@@ -8,6 +8,20 @@ async function load(page, query = '') {
 }
 
 export async function appChecks(check) {
+  await check('Search keeps successful groups usable while others wait or fail', async (page) => {
+    await page.goto('/group-search')
+    await page.getByRole('button', { name: 'Find' }).click()
+    await page.getByRole('option', { name: 'Open order' }).waitFor()
+    assert.deepEqual(await page.getByRole('heading').allTextContents(), [
+      'Recent',
+      'People',
+      'Orders',
+    ])
+    await page.getByRole('status').filter({ hasText: 'People Could not load' }).waitFor()
+    await page.getByRole('status').filter({ hasText: 'Recent Searching' }).waitFor()
+    await page.keyboard.press('Enter')
+    await page.getByRole('dialog').waitFor({ state: 'hidden' })
+  })
   await check('Bar spaces names and arrows evenly', async (page) => {
     for (const arrows of ['org', 'none', 'all']) {
       await load(page, '?arrows=' + arrows)
