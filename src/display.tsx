@@ -25,7 +25,10 @@ export function Facts({ items, className, ...props }: FactsProps) {
   return (
     <dl
       data-slot="facts"
-      className={cn('@container py-2 text-[0.8125rem] leading-[1.125rem] wrap-anywhere', className)}
+      className={cn(
+        '@container py-2 text-[0.8125rem] leading-[1.125rem] font-normal wrap-anywhere',
+        className
+      )}
       {...props}
     >
       {items.map(({ label, value }) => (
@@ -34,7 +37,9 @@ export function Facts({ items, className, ...props }: FactsProps) {
           className="flex flex-col gap-x-3 px-4 py-1.5 @min-[15rem]:flex-row @min-[15rem]:items-center @min-[15rem]:justify-between"
         >
           <dt className="text-ds-muted">{label}</dt>
-          <dd className="aui-num text-ds-foreground @min-[15rem]:text-end">{value}</dd>
+          <dd className="aui-num text-sm leading-5 text-ds-foreground @min-[15rem]:text-end">
+            {value}
+          </dd>
         </div>
       ))}
     </dl>

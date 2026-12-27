@@ -89,6 +89,17 @@ export function AppCases() {
         kind: 'menu',
         groups: [{ items: [{ id: 'list', label: 'All reviews', href: '/app-cases', ...count }] }],
       }}
+      tabs={
+        params.has('tabs')
+          ? {
+              currentId: 'all',
+              pages: [
+                { id: 'all', label: 'All', count: 2, href: '/app-cases' },
+                { id: 'new', label: 'New', count: 1, href: '/app-cases?new' },
+              ],
+            }
+          : undefined
+      }
       title="Reviews"
       titleBadge={<Badge>Sample data</Badge>}
       actions={{ primary: { label: 'Import', onSelect: () => setRoute(true) } }}

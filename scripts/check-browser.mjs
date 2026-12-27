@@ -9,6 +9,7 @@ import { extraChecks } from '../examples/parts/extra-checks.mjs'
 import { formChecks } from '../examples/parts/form-checks.mjs'
 import { panelChecks } from '../examples/parts/panel-checks.mjs'
 import { tableChecks } from '../examples/parts/table-checks.mjs'
+import { typeChecks } from '../examples/parts/type-checks.mjs'
 import { uiChecks } from '../examples/parts/ui-checks.mjs'
 
 async function interactions(page) {
@@ -20,6 +21,7 @@ async function interactions(page) {
     extraChecks,
     tableChecks,
     uiChecks,
+    typeChecks,
     appChecks,
     chartChecks,
   ]) {

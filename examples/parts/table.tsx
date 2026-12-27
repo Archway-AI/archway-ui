@@ -245,7 +245,7 @@ export function TableExample({
                     className="mr-auto"
                   />
                   <Select value={period} onValueChange={setPeriod}>
-                    <SelectTrigger className="h-8 text-[0.8125rem]" aria-label="Order date">
+                    <SelectTrigger aria-label="Order date">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

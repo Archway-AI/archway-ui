@@ -2,12 +2,16 @@ import { useState } from 'react'
 import { Dialog as HostDialog } from 'radix-ui'
 import { Pencil, Trash2 } from 'lucide-react'
 import { StoreIcon } from '@archwayai/ui/frame'
-import { ExecutiveAwarenessList } from '@archwayai/ui/decision'
+import { ExecutiveAwarenessList, ReceiptAuditSection } from '@archwayai/ui/decision'
+import { ConnectConnectorList } from '@archwayai/ui/connect'
+import { ProductCard } from '@archwayai/ui/commerce'
 import {
   Button,
   Card,
   CardHeader,
   CardTitle,
+  CardDescription,
+  KpiCard,
   CardContent,
   Facts,
   History,
@@ -106,7 +110,7 @@ export function UiCases() {
       >
         <FilterChips
           label="Status"
-          options={[{ label: 'All', value: 'all' }]}
+          options={[{ label: 'All', value: 'all', count: 2 }]}
           value="all"
           onValueChange={() => {}}
         />
@@ -114,12 +118,24 @@ export function UiCases() {
       <Card>
         <CardHeader>
           <CardTitle>Payment</CardTitle>
+          <CardDescription>Most recent charge</CardDescription>
         </CardHeader>
         <CardContent>
           <Facts items={[{ label: 'Amount', value: '$39' }]} />
           <History items={[{ event: 'Created', when: 'Today' }]} />
         </CardContent>
       </Card>
+      <ConnectConnectorList connectors={[]} />
+      <ProductCard className="max-w-60" title="Cup" href="/cup" price="$18" subtitle="Stoneware" />
+      <ReceiptAuditSection
+        audit={{
+          requestId: 'receipt-1',
+          revision: 1,
+          previewDigest: 'Sample',
+          policyBundle: 'Base',
+        }}
+      />
+      <KpiCard label="Orders" value="128" caption="Past month" />
       <ExecutiveAwarenessList
         rows={[
           {

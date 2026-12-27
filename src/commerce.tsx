@@ -186,12 +186,12 @@ export function ProductCard({
     <PageLink
       LinkComponent={LinkComponent}
       href={safeHref}
-      className="text-[0.9375rem] font-semibold leading-snug text-ds-foreground no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground"
+      className="text-sm leading-5 font-medium text-ds-foreground no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground"
     >
       {title}
     </PageLink>
   ) : (
-    <div className="text-[0.9375rem] font-semibold leading-snug text-ds-foreground">{title}</div>
+    <div className="text-sm leading-5 font-medium text-ds-foreground">{title}</div>
   )
 
   return (
@@ -214,7 +214,9 @@ export function ProductCard({
       <div className="flex flex-1 flex-col gap-2.5 p-4">
         <div className="flex flex-col gap-0.5">
           {titleNode}
-          {subtitle ? <div className="text-[0.78125rem] text-ds-dim">{subtitle}</div> : null}
+          {subtitle ? (
+            <div className="text-[0.8125rem] leading-[1.125rem] text-ds-muted">{subtitle}</div>
+          ) : null}
         </div>
         {typeof rating === 'number' ? (
           <RatingStars rating={rating} count={reviewCount} size="sm" />
@@ -293,8 +295,10 @@ export function CartLineItem({
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-0.5">
-            <div className="truncate text-sm font-semibold text-ds-foreground">{title}</div>
-            {variant ? <div className="text-[0.78125rem] text-ds-muted">{variant}</div> : null}
+            <div className="truncate text-sm leading-5 font-medium text-ds-foreground">{title}</div>
+            {variant ? (
+              <div className="text-[0.8125rem] leading-[1.125rem] text-ds-muted">{variant}</div>
+            ) : null}
           </div>
           <div className="flex shrink-0 flex-col items-end gap-0.5">
             <span className="aui-num text-sm font-semibold text-ds-foreground">{price}</span>

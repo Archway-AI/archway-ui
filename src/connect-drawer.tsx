@@ -415,7 +415,7 @@ export function ConnectCatalogCard({
 
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="truncate text-sm font-semibold tracking-tight text-ds-foreground">
+            <h3 className="truncate text-sm leading-5 font-medium text-ds-foreground">
               {item.displayName}
             </h3>
             {item.state !== 'available' ? (
@@ -700,14 +700,14 @@ export function ConnectCatalogGrid({
                   aria-pressed={active}
                   onClick={() => onFilterChange(tab.id)}
                   className={cn(
-                    'aui-num inline-flex h-7 items-center gap-1.5 rounded-[5px] px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
+                    'aui-num inline-flex h-7 items-center gap-1.5 rounded-[5px] px-3 text-[0.8125rem] leading-[1.125rem] font-normal aria-pressed:font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
                     active
-                      ? 'bg-ds-card text-ds-foreground shadow-xs'
+                      ? 'bg-ds-selected text-ds-foreground'
                       : 'text-ds-muted hover:text-ds-foreground'
                   )}
                 >
                   <span>{tab.label}</span>
-                  <span className="text-ds-dim">{tab.count}</span>
+                  <span className="font-normal text-ds-dim">{tab.count}</span>
                 </button>
               )
             })}
@@ -726,14 +726,14 @@ export function ConnectCatalogGrid({
               aria-pressed={activeCategory === 'all'}
               onClick={() => handleCategoryChange('all')}
               className={cn(
-                'aui-num inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
+                'aui-num inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[0.8125rem] leading-[1.125rem] font-normal aria-pressed:font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
                 activeCategory === 'all'
                   ? 'border-ds-foreground bg-ds-selected text-ds-foreground'
                   : 'border-ds-line bg-ds-card text-ds-muted hover:border-ds-line-strong hover:text-ds-foreground'
               )}
             >
               <span>All categories</span>
-              <span className="text-ds-muted">{statusFiltered.length}</span>
+              <span className="font-normal text-ds-muted">{statusFiltered.length}</span>
             </button>
             {categoryCounts.map((entry) => {
               const active = activeCategory === entry.category
@@ -745,14 +745,14 @@ export function ConnectCatalogGrid({
                   aria-pressed={active}
                   onClick={() => handleCategoryChange(active ? 'all' : entry.category)}
                   className={cn(
-                    'aui-num inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
+                    'aui-num inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[0.8125rem] leading-[1.125rem] font-normal aria-pressed:font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
                     active
                       ? 'border-ds-foreground bg-ds-selected text-ds-foreground'
                       : 'border-ds-line bg-ds-card text-ds-muted hover:border-ds-line-strong hover:text-ds-foreground'
                   )}
                 >
                   <span>{entry.label}</span>
-                  <span className="text-ds-muted">{entry.count}</span>
+                  <span className="font-normal text-ds-muted">{entry.count}</span>
                 </button>
               )
             })}
@@ -766,7 +766,7 @@ export function ConnectCatalogGrid({
           className="flex flex-col items-center justify-center gap-2 rounded-ds-md border border-ds-line bg-ds-card px-6 py-12 text-center"
         >
           <p className="text-sm font-medium text-ds-foreground">No matching connectors</p>
-          <p className="text-xs text-ds-muted">
+          <p className="text-[0.8125rem] leading-[1.125rem] text-ds-muted">
             {hasSearch
               ? 'Try another search term, category, or switch back to all connectors.'
               : activeCategory !== 'all'
@@ -800,7 +800,7 @@ export function ConnectCatalogGrid({
               className="flex flex-col gap-2.5"
             >
               <div className="flex items-center gap-2">
-                <h2 className="text-xs font-semibold text-ds-muted">{connectedHeading}</h2>
+                <h2 className="text-xs font-medium text-ds-muted">{connectedHeading}</h2>
                 <span className="aui-num text-[0.6875rem] text-ds-dim">
                   {pinnedConnectedItems.length}
                 </span>
@@ -819,7 +819,7 @@ export function ConnectCatalogGrid({
                   className="flex flex-col gap-2.5"
                 >
                   <div className="flex items-center gap-2">
-                    <h2 className="text-xs font-semibold text-ds-muted">{meta.label}</h2>
+                    <h2 className="text-xs font-medium text-ds-muted">{meta.label}</h2>
                     <span className="aui-num text-[0.6875rem] text-ds-dim">
                       {groupItems.length}
                     </span>
@@ -833,14 +833,14 @@ export function ConnectCatalogGrid({
         <div className="flex flex-col gap-6">
           {externalItems.length > 0 ? (
             <section aria-label={externalHeading} className="flex flex-col gap-2.5">
-              <h2 className="text-xs font-semibold text-ds-muted">{externalHeading}</h2>
+              <h2 className="text-xs font-medium text-ds-muted">{externalHeading}</h2>
               {renderCards(externalItems)}
             </section>
           ) : null}
 
           {internalItems.length > 0 ? (
             <section aria-label={internalHeading} className="flex flex-col gap-2.5">
-              <h2 className="text-xs font-semibold text-ds-muted">{internalHeading}</h2>
+              <h2 className="text-xs font-medium text-ds-muted">{internalHeading}</h2>
               {renderCards(internalItems)}
             </section>
           ) : null}
@@ -1232,7 +1232,7 @@ function PermissionsPanel({
     <div className="flex flex-1 flex-col overflow-hidden">
       <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 py-5">
         {!canEdit ? (
-          <p className="rounded-ds-sm border border-ds-line bg-ds-subtle px-3.5 py-2.5 text-xs text-ds-muted">
+          <p className="rounded-ds-sm border border-ds-line bg-ds-rail px-4 py-3 text-[0.8125rem] leading-[1.125rem] text-ds-muted">
             Previewing default tool permissions. Connect this connector to customize allowed tools
             and connection limits.
           </p>
@@ -1258,7 +1258,7 @@ function PermissionsPanel({
                     updateDraft((prev) => ({ ...prev, syncConnectionId: nextConnId }))
                   }}
                   disabled={busy || syncing}
-                  className="h-8 rounded-ds-sm border border-ds-line-strong bg-ds-card px-2 text-xs text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground"
+                  className="h-9 rounded-ds-sm border border-ds-line-strong bg-ds-card px-2 text-sm font-normal text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground"
                 >
                   {verifiedConnections.map((conn) => (
                     <option key={conn.connectionId} value={conn.connectionId}>
@@ -1298,7 +1298,7 @@ function PermissionsPanel({
 
         <section className="flex flex-col gap-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-xs font-semibold text-ds-foreground">Read-only tools</h3>
+            <h3 className="text-xs font-medium text-ds-muted">Read-only tools</h3>
             <div className="flex items-center gap-2.5">
               {canEdit && readCatalog.length > 1 ? (
                 <div className="flex items-center gap-2 text-xs">
@@ -1394,7 +1394,6 @@ function PermissionsPanel({
                 }}
                 placeholder="Add read tool name (for example, orders_list)"
                 aria-label="Add custom read tool"
-                className="h-8 text-xs"
               />
               <Button
                 variant="secondary"
@@ -1419,7 +1418,7 @@ function PermissionsPanel({
         <section className="flex flex-col gap-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <h3 className="text-xs font-semibold text-ds-foreground">Governed writes</h3>
+              <h3 className="text-xs font-medium text-ds-muted">Governed writes</h3>
               <Badge tone="warn">Requires Action Ledger</Badge>
             </div>
             <span className="aui-num text-xs text-ds-muted">{selectedWrites.length} selected</span>
@@ -1482,7 +1481,6 @@ function PermissionsPanel({
                 }}
                 placeholder="Add write tool name (for example, orders_refund)"
                 aria-label="Add custom write tool"
-                className="h-8 text-xs"
               />
               <Button
                 variant="secondary"
@@ -1535,10 +1533,8 @@ function PermissionsPanel({
             </div>
 
             <div className="grid grid-cols-2 gap-3 pt-1">
-              <div className="flex flex-col gap-1">
-                <Label htmlFor={`${idPrefix}-timeout-sec`} className="text-xs">
-                  Timeout (seconds)
-                </Label>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={`${idPrefix}-timeout-sec`}>Timeout (seconds)</Label>
                 <Input
                   id={`${idPrefix}-timeout-sec`}
                   type="number"
@@ -1556,14 +1552,11 @@ function PermissionsPanel({
                       timeoutSec: nextVal,
                     }))
                   }}
-                  className="h-8 text-xs"
                 />
               </div>
 
-              <div className="flex flex-col gap-1">
-                <Label htmlFor={`${idPrefix}-response-kib`} className="text-xs">
-                  Response cap (KiB)
-                </Label>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={`${idPrefix}-response-kib`}>Response cap (KiB)</Label>
                 <Input
                   id={`${idPrefix}-response-kib`}
                   type="number"
@@ -1581,7 +1574,6 @@ function PermissionsPanel({
                       maxKib: nextVal,
                     }))
                   }}
-                  className="h-8 text-xs"
                 />
               </div>
             </div>
@@ -1598,7 +1590,7 @@ function PermissionsPanel({
       <div className="flex items-center justify-between gap-3 border-t border-ds-line bg-ds-card px-6 py-4">
         {canEdit ? (
           <>
-            <span className="text-xs text-ds-muted">
+            <span className="text-[0.8125rem] leading-[1.125rem] text-ds-muted">
               {isDirty ? 'Unsaved changes' : savedNotice ? 'Permissions saved' : 'Up to date'}
             </span>
             <Button
@@ -1612,7 +1604,9 @@ function PermissionsPanel({
           </>
         ) : isInternalTemplate ? (
           <>
-            <span className="text-xs text-ds-muted">Internal signed MCP endpoint</span>
+            <span className="text-[0.8125rem] leading-[1.125rem] text-ds-muted">
+              Internal signed MCP endpoint
+            </span>
             <Button
               variant="primary"
               size="sm"
@@ -1624,7 +1618,9 @@ function PermissionsPanel({
           </>
         ) : (
           <>
-            <span className="text-xs text-ds-muted">Ready to connect</span>
+            <span className="text-[0.8125rem] leading-[1.125rem] text-ds-muted">
+              Ready to connect
+            </span>
             <Button
               variant="primary"
               size="sm"
@@ -1762,7 +1758,7 @@ function BotAccessPanel({
     <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 py-5">
       <section className="flex flex-col gap-2.5">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-xs font-semibold text-ds-foreground">Bot grants</h3>
+          <h3 className="text-xs font-medium text-ds-muted">Bot grants</h3>
           <span className="aui-num text-xs text-ds-muted">{connector.grants.length}</span>
         </div>
 
@@ -1786,7 +1782,7 @@ function BotAccessPanel({
                         {grant.botInstanceId}
                       </span>
                       {connector.connections.length > 1 && grantConn ? (
-                        <span className="text-xs text-ds-muted">
+                        <span className="text-[0.8125rem] leading-[1.125rem] text-ds-muted">
                           {formatConnectAccountLabel(grantConn)}{' '}
                           <code className="aui-mono text-[0.6875rem] text-ds-dim">
                             ({grantConn.accountSlug ?? 'default'})
@@ -1870,8 +1866,8 @@ function BotAccessPanel({
       {connector.state === 'connected' && targetConnection ? (
         <form onSubmit={(e) => void handleGrantSubmit(e)} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">
-            <h3 className="text-xs font-semibold text-ds-foreground">Grant bot access</h3>
-            <p className="text-xs text-ds-muted">
+            <h3 className="text-xs font-medium text-ds-muted">Grant bot access</h3>
+            <p className="text-[0.8125rem] leading-[1.125rem] text-ds-muted">
               Allow a headless bot instance to invoke specific tools through this connection.
             </p>
           </div>
@@ -2063,7 +2059,7 @@ function BotAccessPanel({
         </form>
       ) : (
         <div className="flex flex-col items-start gap-3 rounded-ds-sm border border-ds-line bg-ds-subtle p-4">
-          <p className="text-xs text-ds-muted">
+          <p className="text-[0.8125rem] leading-[1.125rem] text-ds-muted">
             {connector.state === 'disabled'
               ? 'Re-enable this connector in Settings and verify its connection before granting bot access.'
               : `Connect ${connector.displayName} first to grant headless bots scoped tool access.`}
@@ -2390,7 +2386,7 @@ function SettingsPanel({
 
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-xs font-semibold text-ds-foreground">
+          <h3 className="text-xs font-medium text-ds-muted">
             {activeAccounts.length > 0 ? 'Connected accounts' : 'Connection'}
           </h3>
           {canAddAdditionalAccount && !addingAccount ? (
@@ -2417,7 +2413,7 @@ function SettingsPanel({
             className="flex flex-col gap-3 rounded-ds-sm border border-ds-line bg-ds-subtle p-3.5"
           >
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1.5">
                 <Label htmlFor={`${idPrefix}-add-acct-label`}>Account label</Label>
                 <Input
                   id={`${idPrefix}-add-acct-label`}
@@ -2434,10 +2430,9 @@ function SettingsPanel({
                     }
                   }}
                   placeholder="Magic Story Prod"
-                  className="h-8 text-xs"
                 />
               </div>
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1.5">
                 <Label htmlFor={`${idPrefix}-add-acct-slug`}>Account slug</Label>
                 <Input
                   id={`${idPrefix}-add-acct-slug`}
@@ -2451,12 +2446,12 @@ function SettingsPanel({
                     setAddAccountError(null)
                   }}
                   placeholder="magic-story-prod"
-                  className="aui-mono h-8 text-xs"
+                  className="aui-mono"
                 />
               </div>
             </div>
             {isApiKeyConnector ? (
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1.5">
                 <Label htmlFor={`${idPrefix}-add-acct-apikey`}>API key (vaulted once)</Label>
                 <Input
                   id={`${idPrefix}-add-acct-apikey`}
@@ -2473,7 +2468,7 @@ function SettingsPanel({
                     setAddAccountError(null)
                   }}
                   placeholder="Paste API key or Bearer token…"
-                  className="aui-mono h-8 text-xs"
+                  className="aui-mono"
                 />
               </div>
             ) : null}
@@ -2508,7 +2503,7 @@ function SettingsPanel({
         ) : null}
 
         {connector.state === 'disabled' && !isInternalTemplate ? (
-          <p className="text-xs text-ds-muted">
+          <p className="text-[0.8125rem] leading-[1.125rem] text-ds-muted">
             Re-enable this connector below to manage or reconnect its accounts.
           </p>
         ) : null}
@@ -2544,7 +2539,7 @@ function SettingsPanel({
                       onSubmit={(e) => void submitRename(e, conn)}
                       className="flex flex-col gap-2.5"
                     >
-                      <div className="flex flex-col gap-1">
+                      <div className="flex flex-col gap-1.5">
                         <Label htmlFor={`${idPrefix}-rename-${conn.connectionId}`}>
                           Account label
                         </Label>
@@ -2558,10 +2553,9 @@ function SettingsPanel({
                             setRenameLabel(e.target.value)
                             setRenameError(null)
                           }}
-                          className="h-8 text-xs"
                         />
                       </div>
-                      <div className="flex flex-col gap-1">
+                      <div className="flex flex-col gap-1.5">
                         <Label htmlFor={`${idPrefix}-upstream-${conn.connectionId}`}>
                           Upstream account ID (optional)
                         </Label>
@@ -2572,7 +2566,7 @@ function SettingsPanel({
                           value={renameUpstreamId}
                           onChange={(e) => setRenameUpstreamId(e.target.value)}
                           placeholder="acct_123456"
-                          className="aui-mono h-8 text-xs"
+                          className="aui-mono"
                         />
                       </div>
                       {renameError ? (
@@ -2601,7 +2595,7 @@ function SettingsPanel({
                       onSubmit={(e) => void submitRotateApiKey(e, conn)}
                       className="flex flex-col gap-2.5"
                     >
-                      <div className="flex flex-col gap-1">
+                      <div className="flex flex-col gap-1.5">
                         <Label htmlFor={`${idPrefix}-rotate-${conn.connectionId}`}>
                           New API key for {label}
                         </Label>
@@ -2620,7 +2614,7 @@ function SettingsPanel({
                             setRotateKeyError(null)
                           }}
                           placeholder="Paste replacement API key…"
-                          className="aui-mono h-8 text-xs"
+                          className="aui-mono"
                         />
                       </div>
                       {rotateKeyError ? (
@@ -2785,7 +2779,7 @@ function SettingsPanel({
           <section className="flex items-center justify-between gap-4">
             <div className="flex flex-col gap-0.5">
               <Label htmlFor={`${idPrefix}-enable-switch`}>Enabled</Label>
-              <p className="text-xs text-ds-muted">
+              <p className="text-[0.8125rem] leading-[1.125rem] text-ds-muted">
                 Pause tool execution through this connector without removing its settings.
               </p>
             </div>
@@ -2805,8 +2799,8 @@ function SettingsPanel({
             <div className="flex items-start gap-2.5">
               <ShieldAlert className="mt-0.5 size-4 shrink-0 text-ds-danger" aria-hidden="true" />
               <div className="flex flex-col gap-1">
-                <h3 className="text-xs font-semibold text-ds-foreground">Danger zone</h3>
-                <p className="text-xs text-ds-muted">
+                <h3 className="text-xs font-medium text-ds-muted">Danger zone</h3>
+                <p className="text-[0.8125rem] leading-[1.125rem] text-ds-muted">
                   Removing this connector deletes its saved policy and revokes active bot grants.
                 </p>
               </div>
@@ -2921,11 +2915,9 @@ function ConnectManageContent({
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
           {inDialog ? (
-            <DialogTitle className="text-base font-semibold tracking-tight text-ds-foreground">
-              {connector.displayName}
-            </DialogTitle>
+            <DialogTitle>{connector.displayName}</DialogTitle>
           ) : (
-            <h2 className="text-base font-semibold tracking-tight text-ds-foreground">
+            <h2 className="text-sm leading-5 font-semibold text-ds-foreground">
               {connector.displayName}
             </h2>
           )}

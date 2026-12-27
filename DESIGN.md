@@ -120,6 +120,10 @@ the first npm release of that package. Check npm for it before you start.
   Label the submit button “Ask”.
 - **Reserve blue for the assistant.** Use `Badge tone="agent"` for “Reply ready” and `info`
   for a grey information dot. People and other agents keep neutral initials.
+- **Use the component defaults for text.** Page and dialog titles use 18 px on 24 px.
+  Panel titles use 14 px on 20 px. Buttons use 13 px on 18 px in a 32 px control.
+  Page tabs use 14 px text with a 13 px count. Use 6 px between a field label and its input.
+  Figures in `MetricStrip` and `KpiCard` use 24 px on 30 px.
 - **Pair a 6 px dot with plain words for a state.** Use `Badge` with `idle`, `info`, `ok`, `warn`, `bad` or `err`.
   Use `bad` for a red dot with plain words. Only `err` (late or failed) gets red words. A deadline still ahead gets an amber dot.
   Use `neutral` or `accent` for tags. Color alone never explains a state.
@@ -187,8 +191,10 @@ app's Tailwind scan. See [the running examples](examples/parts/README.md).
 - Use `Disclosure` for extra details. Pass a short `summary` and the content as children.
   The arrow stands before the words, so the summary needs no icon of its own.
   Native details properties, including `open` and `onToggle`, work as usual.
-- Give a card with a heading a `CardHeader` with a `CardTitle`. It draws a compact row with a line
-  below it. A table or a list of rows follows it directly, without `CardContent`.
+- Give a card with a heading a `CardHeader` with a `CardTitle`. The title uses 14 px medium
+  text on a 20 px line. Put an optional `CardDescription` on a second line. The header adds
+  12 px above and below, 16 px on both sides and a full-width rule. A table or list of rows
+  follows it directly, without `CardContent`.
 - Place `Facts` and `History` directly inside `CardContent` with the same horizontal padding as
   `CardHeader`. `ExecutiveAwarenessList` supplies its own card title and accepts a `linkLabel` for
   read-only links such as Open.

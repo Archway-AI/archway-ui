@@ -80,8 +80,8 @@
 }
 .aui-side-panel__heading h2 {
   margin: 0;
-  font: inherit;
-  font-weight: 600;
+  font: 600 0.875rem/1.25rem var(--ds-font-sans);
+  color: var(--ds-foreground);
 }
 .aui-side-panel__heading button {
   display: flex;
@@ -199,6 +199,7 @@
   background: none;
   box-shadow: none;
   font-size: 0.875rem;
+  line-height: 1.25rem;
   color: var(--ds-muted);
   font-weight: 400;
   overflow-wrap: anywhere;
@@ -210,6 +211,7 @@
 }
 [data-slot='tabs-trigger'] .aui-tab-count {
   font-size: 0.8125rem;
+  line-height: 1.125rem;
   font-weight: 400;
   color: var(--ds-dim);
   margin-inline-start: 0.375rem;

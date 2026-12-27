@@ -334,7 +334,12 @@ export function FieldsExample() {
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
         <div className="grid min-w-0 gap-1.5">
           <Label htmlFor="recipient">To</Label>
-          <Input type="email" id="recipient" defaultValue="eve@example.com" />
+          <Input
+            type="email"
+            id="recipient"
+            placeholder="Email address"
+            defaultValue="eve@example.com"
+          />
         </div>
         <div className="grid min-w-0 gap-1.5">
           <Label htmlFor="name">Name</Label>

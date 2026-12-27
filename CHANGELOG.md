@@ -39,11 +39,16 @@ These changes apply even if you leave your app code as it is.
   that variable, for example `[--aui-dialog-pad:1rem]`, in place of a `p-*` class. Remove your own
   negative margins, borders and backgrounds from the footer.
 - `SecretOnce` shows a failed copy below the key, so its buttons stay side by side.
-- `CardHeader` is a compact row with a line below it, `CardTitle` is 13 px in medium weight, and
+- `CardHeader` has 12 px vertical padding and a full-width rule. `CardTitle` is 14 px on a
+  20 px line in medium weight. `CardDescription` is 13 px on an 18 px line.
   `CardContent` has 16 px on all four sides. `CardFooter` has 16 px at the sides and 12 px above
   and below. In your cards, remove `border-*`, `p*-*` and title size classes from the header, a
   `border-t` from the part after it, and `pt-0` or `pt-6` from the content. Check headers with a
   description or controls, and wrappers of your own around these parts.
+- Buttons and standalone `SelectTrigger` controls use 13 px text in a 32 px control.
+  `SelectField` keeps a 36 px field with 14 px text. State labels, hints and tab counts use
+  13 px text. Check custom height and text classes on these controls. Figures in `MetricStrip` and
+  `KpiCard` use 24 px text on a 30 px line. Dialog titles use 18 px on a 24 px line.
 - `EmptyState` has a smaller title and an icon tile without a border. It draws every icon at 14 px
   in the text color, so remove a size or color from the icon.
 - The Assistant panel now has a 20 px badge and a 56 px minimum header that grows with its text.

@@ -35,7 +35,7 @@ export function SettingRow({ label, htmlFor, description, children }: SettingRow
   return (
     <div data-slot="setting-row" className="aui-setting">
       <div>
-        <Label htmlFor={htmlFor} className="block text-sm">
+        <Label htmlFor={htmlFor} className="block text-sm leading-5">
           {label}
         </Label>
         {description && (
@@ -58,7 +58,7 @@ export function Textarea({ className, rows = 3, ...props }: ComponentProps<'text
       data-slot="textarea"
       rows={rows}
       className={cn(
-        'block min-h-9 w-full resize-y rounded-ds-sm border border-ds-line-strong bg-ds-card px-3 py-2 text-sm text-ds-foreground placeholder:text-ds-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:opacity-50 aria-invalid:border-ds-danger',
+        'block min-h-9 w-full resize-y rounded-ds-sm border border-ds-line-strong bg-ds-card px-3 py-2 text-sm font-normal text-ds-foreground placeholder:text-ds-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:opacity-50 aria-invalid:border-ds-danger',
         className
       )}
       {...props}
@@ -105,7 +105,9 @@ export function RadioGroup({
       aria-invalid={invalid}
       aria-describedby={description}
     >
-      <legend className="mb-2 text-sm font-medium">{legend}</legend>
+      <legend className="mb-1.5 text-[0.8125rem] leading-[1.125rem] font-medium text-ds-foreground">
+        {legend}
+      </legend>
       {options.map((option, index) => {
         const id = groupId + '-' + index
         return (

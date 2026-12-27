@@ -104,8 +104,8 @@ export function Button({
   ...props
 }: ComponentProps<'button'> & { variant?: ButtonVariant; size?: ButtonSize }) {
   const sizeClass: Record<ButtonSize, string> = {
-    sm: 'h-[1.9375rem] px-3 text-[0.8125rem]',
-    md: 'h-9 px-[0.9375rem] text-[0.84375rem]',
+    sm: 'px-3',
+    md: 'px-[0.9375rem]',
   }
   return (
     <button
@@ -113,7 +113,7 @@ export function Button({
       data-variant={variant}
       type={type}
       className={cn(
-        'inline-flex items-center justify-center gap-1.5 rounded-ds-sm border font-medium max-w-full min-h-min min-w-min wrap-break-word transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:pointer-events-none disabled:opacity-50',
+        'inline-flex items-center justify-center gap-1.5 rounded-ds-sm border h-8 text-[0.8125rem] leading-[1.125rem] font-medium max-w-full min-h-min min-w-min wrap-break-word transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:pointer-events-none disabled:opacity-50',
         buttonVariant[variant],
         sizeClass[size],
         className
@@ -153,7 +153,10 @@ export function Badge({
       data-slot="badge"
       data-tone={tone}
       className={cn(
-        'inline-flex items-center gap-1.5 py-0.5 text-xs font-medium',
+        'inline-flex items-center gap-1.5 py-0.5',
+        tone === 'neutral' || tone === 'accent'
+          ? 'text-xs font-medium'
+          : 'text-[0.8125rem] leading-[1.125rem] font-normal',
         toneClass[tone],
         className
       )}
@@ -180,7 +183,7 @@ export function CardHeader({ className, ...props }: ComponentProps<'div'>) {
     <div
       data-slot="card-header"
       className={cn(
-        'flex min-h-11 flex-col justify-center gap-1 border-b border-ds-line px-4 py-2.5',
+        'flex flex-col justify-center gap-1 border-b border-ds-line px-4 py-3',
         className
       )}
       {...props}
@@ -192,10 +195,7 @@ export function CardTitle({ className, ...props }: ComponentProps<'h3'>) {
   return (
     <h3
       data-slot="card-title"
-      className={cn(
-        'text-[0.8125rem] leading-[1.125rem] font-medium text-ds-foreground',
-        className
-      )}
+      className={cn('m-0 text-sm leading-5 font-medium text-ds-foreground', className)}
       {...props}
     />
   )
@@ -205,7 +205,7 @@ export function CardDescription({ className, ...props }: ComponentProps<'p'>) {
   return (
     <p
       data-slot="card-description"
-      className={cn('text-[0.84375rem] text-ds-muted', className)}
+      className={cn('m-0 text-[0.8125rem] leading-[1.125rem] font-normal text-ds-muted', className)}
       {...props}
     />
   )
@@ -230,7 +230,7 @@ export function Input({ className, ...props }: ComponentProps<'input'>) {
     <input
       data-slot="input"
       className={cn(
-        'h-9 w-full rounded-ds-sm border border-ds-line-strong bg-ds-card px-3 text-sm text-ds-foreground placeholder:text-ds-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:opacity-50',
+        'h-9 w-full rounded-ds-sm border border-ds-line-strong bg-ds-card px-3 text-sm font-normal text-ds-foreground placeholder:text-ds-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:opacity-50',
         className
       )}
       {...props}
@@ -242,7 +242,10 @@ export function Label({ className, ...props }: ComponentProps<typeof RadixLabel.
   return (
     <RadixLabel.Root
       data-slot="label"
-      className={cn('text-[0.8125rem] font-medium text-ds-foreground', className)}
+      className={cn(
+        'text-[0.8125rem] leading-[1.125rem] font-medium text-ds-foreground',
+        className
+      )}
       {...props}
     />
   )
@@ -333,7 +336,7 @@ export function TabsTrigger({
     <RadixTabs.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        'inline-flex h-7 items-center justify-center rounded-[5px] px-2.5 text-[0.78125rem] font-medium text-ds-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground data-[state=active]:bg-ds-card data-[state=active]:text-ds-foreground data-[state=active]:shadow-xs',
+        'inline-flex h-7 items-center justify-center rounded-[5px] px-2.5 text-[0.8125rem] leading-[1.125rem] font-normal data-[state=active]:font-medium text-ds-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground data-[state=active]:bg-ds-card data-[state=active]:text-ds-foreground data-[state=active]:shadow-xs',
         className
       )}
       {...props}
@@ -409,7 +412,7 @@ export function DialogHeader({ className, ...props }: ComponentProps<'div'>) {
 export function DialogTitle({ className, ...props }: ComponentProps<typeof RadixDialog.Title>) {
   return (
     <RadixDialog.Title
-      className={cn('text-lg font-semibold text-ds-foreground', className)}
+      className={cn('text-lg leading-6 font-semibold text-ds-foreground', className)}
       {...props}
     />
   )
@@ -454,7 +457,7 @@ export function SelectTrigger({
     <RadixSelect.Trigger
       data-slot="select-trigger"
       className={cn(
-        'inline-flex min-h-8 max-w-full items-center justify-between gap-2 rounded-ds-sm border border-ds-line-strong bg-ds-card px-3 text-sm text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
+        'inline-flex h-8 min-h-min max-w-full items-center justify-between gap-2 rounded-ds-sm border border-ds-line-strong bg-ds-card px-3 text-[0.8125rem] leading-[1.125rem] font-medium text-ds-foreground data-placeholder:text-ds-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
         className
       )}
       {...props}
@@ -613,7 +616,7 @@ export function SelectField({
           aria-label={ariaLabel}
           aria-describedby={describedBy}
           className={cn(
-            'w-full min-h-9 disabled:pointer-events-none disabled:opacity-50',
+            'h-9 w-full text-sm leading-5 font-normal disabled:pointer-events-none disabled:opacity-50',
             triggerClassName
           )}
         >
@@ -828,9 +831,11 @@ export function Toast({
         <span aria-hidden="true" className={cn('size-1.5 shrink-0 rounded-full', palette.dot)} />
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <div className="text-[0.84375rem] font-semibold leading-snug">{title}</div>
+        <div className="text-sm leading-5 font-medium">{title}</div>
         {description ? (
-          <div className={cn('text-[0.78125rem] leading-snug', palette.sub)}>{description}</div>
+          <div className={cn('text-[0.8125rem] leading-[1.125rem]', palette.sub)}>
+            {description}
+          </div>
         ) : null}
       </div>
       {actionLabel ? (
@@ -838,7 +843,7 @@ export function Toast({
           type="button"
           onClick={onAction}
           className={cn(
-            'shrink-0 rounded-ds-sm px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2',
+            'shrink-0 min-h-8 rounded-ds-sm px-2.5 py-1 text-[0.8125rem] leading-[1.125rem] font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2',
             palette.action,
             palette.focus
           )}
@@ -891,7 +896,7 @@ function renderAction(
         LinkComponent={LinkComponent}
         href={href}
         className={cn(
-          'inline-flex h-[1.9375rem] items-center justify-center rounded-ds-sm border px-3 text-[0.8125rem] font-medium whitespace-nowrap no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
+          'inline-flex h-8 items-center justify-center rounded-ds-sm border px-3 text-[0.8125rem] leading-[1.125rem] font-medium whitespace-nowrap no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
           buttonVariant[variant]
         )}
       >
@@ -942,7 +947,9 @@ export function EmptyState({
         {title}
       </div>
       {description ? (
-        <p className="max-w-[26.5rem] text-[0.84375rem] leading-5 text-ds-muted">{description}</p>
+        <p className="max-w-[26.5rem] text-[0.8125rem] leading-[1.125rem] text-ds-muted">
+          {description}
+        </p>
       ) : null}
       {children}
       {primaryLabel || secondaryLabel ? (
@@ -992,14 +999,16 @@ export function KpiCard({
       {...props}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="truncate text-[0.8125rem] font-medium text-ds-muted">{label}</span>
+        <span className="truncate text-[0.8125rem] leading-[1.125rem] font-normal text-ds-muted">
+          {label}
+        </span>
         {delta ? (
           <Badge tone={deltaTone} className="aui-num shrink-0">
             {delta}
           </Badge>
         ) : null}
       </div>
-      <div className="aui-num text-[1.75rem] font-semibold leading-tight tracking-tight text-ds-foreground">
+      <div className="aui-num text-2xl leading-[1.875rem] font-semibold tracking-tight text-ds-foreground">
         {isUnavailable ? (
           <>
             <span aria-hidden="true">-</span>
@@ -1060,9 +1069,11 @@ export function MetricStrip({ label, items, className, ...props }: MetricStripPr
               key={item.label}
               className="flex min-w-0 flex-col gap-1 border-t border-l border-ds-line px-5 py-4"
             >
-              <dt className="text-[0.8125rem] text-ds-muted">{item.label}</dt>
+              <dt className="text-[0.8125rem] leading-[1.125rem] font-normal text-ds-muted">
+                {item.label}
+              </dt>
               <dd className="flex flex-wrap items-baseline gap-x-2">
-                <span className="aui-num text-2xl leading-8 font-semibold tracking-[-0.03em] text-ds-foreground">
+                <span className="aui-num text-2xl leading-[1.875rem] font-semibold tracking-tight text-ds-foreground">
                   {missing ? (
                     <>
                       <span aria-hidden="true">-</span>
@@ -1132,11 +1143,11 @@ export function FilterChips<Value extends string = string>({
           type="button"
           aria-pressed={option.value === value}
           onClick={() => onValueChange(option.value)}
-          className="inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-ds-sm px-2.5 text-[0.8125rem] font-medium [overflow-wrap:anywhere] text-ds-muted transition-colors hover:bg-ds-hover hover:text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground aria-pressed:bg-(--ds-selected) aria-pressed:text-ds-foreground"
+          className="inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-ds-sm px-2.5 text-[0.8125rem] leading-[1.125rem] font-normal aria-pressed:font-medium [overflow-wrap:anywhere] text-ds-muted transition-colors hover:bg-ds-hover hover:text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground aria-pressed:bg-(--ds-selected) aria-pressed:text-ds-foreground"
         >
           {option.label}
           {option.count === undefined ? null : (
-            <span className="aui-num text-xs font-normal text-ds-muted">{option.count}</span>
+            <span className="aui-num font-normal text-ds-muted">{option.count}</span>
           )}
         </button>
       ))}

@@ -130,7 +130,7 @@ export function DecisionCard({
     <article data-slot="decision-card" className={cn('aui-decision-card', className)}>
       <div className="flex flex-col gap-2">
         {eyebrow || urgencyLabel ? (
-          <div className="flex items-center gap-2 text-[0.78125rem] font-medium text-ds-muted">
+          <div className="flex items-center gap-2 text-[0.8125rem] leading-[1.125rem] text-ds-muted">
             {eyebrow ? <span>{eyebrow}</span> : null}
             <span className="flex-1" />
             {urgencyLabel ? (
@@ -154,7 +154,7 @@ export function DecisionCard({
 
       {artifact ? <div data-slot="decision-artifact">{artifact}</div> : null}
 
-      <div className="flex items-center gap-2 text-[0.78125rem] text-ds-muted">
+      <div className="flex items-center gap-2 text-[0.8125rem] leading-[1.125rem] text-ds-muted">
         <Check className="size-3.5 shrink-0 text-ds-success" aria-hidden="true" />
         <span>{trustLine}</span>
       </div>
@@ -177,7 +177,7 @@ export function DecisionCard({
         <PageLink
           LinkComponent={LinkComponent}
           href={detailsHref}
-          className="text-[0.8125rem] font-medium whitespace-nowrap text-ds-muted hover:text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground"
+          className="text-[0.8125rem] leading-[1.125rem] font-medium whitespace-nowrap text-ds-muted hover:text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground"
         >
           View details →
         </PageLink>
@@ -222,14 +222,14 @@ export function DomainBatchGrid({
         >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h3 className="text-base font-semibold tracking-tight text-ds-foreground">
-                {batch.name}
-              </h3>
-              <p className="text-[0.78125rem] text-ds-muted">{batch.cognitiveMode}</p>
+              <h3 className="text-sm leading-5 font-medium text-ds-foreground">{batch.name}</h3>
+              <p className="text-[0.8125rem] leading-[1.125rem] text-ds-muted">
+                {batch.cognitiveMode}
+              </p>
             </div>
             <span
               className={cn(
-                'aui-num text-[1.625rem] leading-7 font-semibold tracking-tight',
+                'aui-num text-2xl leading-[1.875rem] font-semibold tracking-tight',
                 batch.featured ? 'text-ds-accent' : 'text-ds-foreground'
               )}
             >
@@ -239,7 +239,7 @@ export function DomainBatchGrid({
           <div className="flex min-h-[76px] flex-col justify-center rounded-[9px] bg-ds-subtle p-3">
             {batch.preview}
           </div>
-          <div className="mt-auto flex items-center justify-between gap-2 border-t border-ds-line pt-3 text-[0.78125rem]">
+          <div className="mt-auto flex items-center justify-between gap-2 border-t border-ds-line pt-3 text-[0.8125rem] leading-[1.125rem]">
             <span className="truncate text-ds-muted">{batch.ownerChannel}</span>
             <PageLink
               LinkComponent={LinkComponent}
@@ -308,12 +308,14 @@ export function MicroBatchStrip({
             className="h-36 w-full"
           />
           <div className="flex items-baseline justify-between gap-2 px-0.5">
-            <span className="text-[0.84375rem] font-semibold text-ds-foreground">{tile.title}</span>
+            <span className="text-sm leading-5 font-medium text-ds-foreground">{tile.title}</span>
             <span className="aui-num text-[0.84375rem] font-semibold text-ds-foreground">
               {tile.amountLabel}
             </span>
           </div>
-          <span className="px-0.5 text-xs text-ds-muted">{tile.subtitle}</span>
+          <span className="px-0.5 text-[0.8125rem] leading-[1.125rem] text-ds-muted">
+            {tile.subtitle}
+          </span>
         </button>
       ))}
     </div>
@@ -360,15 +362,15 @@ export function ExecutiveAwarenessList({
               {row.timeLabel}
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="text-[0.78125rem] font-semibold text-ds-muted">
+              <span className="text-sm leading-5 font-medium text-ds-foreground">
                 {row.actorLabel}
               </span>
-              <span className="text-[0.84375rem] text-ds-foreground">{row.summary}</span>
+              <span className="text-sm leading-5 text-ds-foreground">{row.summary}</span>
             </div>
             <PageLink
               LinkComponent={LinkComponent}
               href={row.inspectHref}
-              className="text-[0.8125rem] font-medium whitespace-nowrap text-ds-muted hover:text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground"
+              className="text-[0.8125rem] leading-[1.125rem] font-medium whitespace-nowrap text-ds-muted hover:text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground"
             >
               {linkLabel}
             </PageLink>
@@ -415,14 +417,16 @@ export function ReceiptAuditSection({
   return (
     <section
       data-slot="receipt-audit-section"
-      className={cn('rounded-ds-md border border-ds-line bg-ds-card p-5', className)}
+      className={cn('rounded-ds-md border border-ds-line bg-ds-card p-4', className)}
     >
-      <div className="pb-3 text-xs font-semibold text-ds-muted">{title}</div>
-      <dl className="flex flex-col gap-2 text-[0.8125rem]">
+      <div className="pb-3 text-xs font-medium text-ds-muted">{title}</div>
+      <dl className="flex flex-col text-[0.8125rem] leading-[1.125rem]">
         {entries.map(([k, v, face]) => (
-          <div key={k} className="flex items-baseline justify-between gap-4">
+          <div key={k} className="flex items-baseline justify-between gap-4 py-1.5">
             <dt className="shrink-0 text-ds-muted">{k}</dt>
-            <dd className={cn(face, 'truncate text-right text-xs text-ds-foreground')}>{v}</dd>
+            <dd className={cn(face, 'truncate text-right text-sm leading-5 text-ds-foreground')}>
+              {v}
+            </dd>
           </div>
         ))}
       </dl>
@@ -514,12 +518,12 @@ export function DeclineReasonPicker({
       )}
     >
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-[0.8125rem] font-semibold text-ds-foreground">
+        <span className="text-[0.8125rem] leading-[1.125rem] font-medium text-ds-foreground">
           {labels.title ?? 'Why decline?'}{' '}
           <span className="font-normal text-ds-muted">{labels.hint ?? '(teaches the agent)'}</span>
         </span>
         {activeMeta ? (
-          <span className="text-[0.71875rem] font-medium text-ds-muted">
+          <span className="text-[0.8125rem] leading-[1.125rem] text-ds-muted">
             {activeMeta.learningHint}
           </span>
         ) : null}
@@ -539,7 +543,7 @@ export function DeclineReasonPicker({
               aria-checked={isSelected}
               onClick={() => onSelect?.(opt.code)}
               className={cn(
-                'rounded-full border px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
+                'min-h-7 rounded-full border px-3 py-1 text-[0.8125rem] leading-[1.125rem] font-normal aria-checked:font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
                 isSelected
                   ? 'border-ds-accent bg-ds-selected text-ds-accent'
                   : 'border-ds-line bg-ds-subtle text-ds-muted hover:text-ds-foreground'
@@ -558,7 +562,7 @@ export function DeclineReasonPicker({
           labels.placeholder ?? 'Optional: what would have been the better action or rule?'
         }
         aria-label={labels.note ?? 'Preferred outcome or missing rule'}
-        className="h-9 w-full rounded-ds-sm border border-ds-line-strong bg-ds-card px-3 text-[0.8125rem] text-ds-foreground placeholder:text-ds-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground"
+        className="h-9 w-full rounded-ds-sm border border-ds-line-strong bg-ds-card px-3 text-sm font-normal text-ds-foreground placeholder:text-ds-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground"
       />
       <div className="flex items-center justify-end gap-2">
         {onCancel ? (
@@ -659,15 +663,13 @@ export function ImpactPreview({
         className
       )}
     >
-      {scopeLabel ? (
-        <div className="text-[0.75rem] font-medium text-ds-muted">{scopeLabel}</div>
-      ) : null}
+      {scopeLabel ? <div className="text-xs font-medium text-ds-muted">{scopeLabel}</div> : null}
       <dl className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
         {metrics.map((metric) => {
           const tone = metric.tone ?? 'neutral'
           return (
             <div key={metric.label} className="flex flex-col gap-0.5">
-              <dt className="text-[0.75rem] text-ds-muted">{metric.label}</dt>
+              <dt className="text-[0.8125rem] leading-[1.125rem] text-ds-muted">{metric.label}</dt>
               <dd className="aui-num flex items-baseline gap-1.5 text-[0.9375rem] font-semibold tracking-tight text-ds-foreground">
                 <span className={IMPACT_TONE_CLASS[tone]}>{metric.value}</span>
                 {metric.delta ? (
