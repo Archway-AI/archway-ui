@@ -163,6 +163,9 @@ app's Tailwind scan. See [the running examples](examples/parts/README.md).
   or filter to clear local checks. Keep the key for Show more. To carry IDs between pages,
   own `selection.ids` and `selection.onChange` and put the full count and actions outside the table.
   The header checkbox only changes the visible page.
+- The page's primary button becomes outlined beside an open panel or Assistant. Set
+  `keepPrimaryOnPanel` on `AppFrame` to keep it filled when the page action remains primary.
+  A modal dialog still takes precedence.
 - Mount `SidePanel` anywhere in the page while a record is open. The frame makes space beside
   the page. The original `AppFrame.panel` slot also works. Without a frame, such as inside Shopify,
   the panel opens as a full-screen modal at every width. Give it a record title, body,

@@ -83,6 +83,8 @@ These changes apply even if you leave your app code as it is.
 - Chart data accepts null. Check gaps, isolated readings and focus rings near clipped edges.
 - Frame search accepts groups with independent loading, failure and retry. Check that the
   chosen result stays active as other groups answer.
+- Set `AppFrame.keepPrimaryOnPanel` to keep the page's primary button filled beside a side
+  panel or Assistant. It stays outlined by default.
 - `SidePanel` accepts a `subtitle` below the title on desktop and phone. Screen readers
   receive it as the panel description.
 - Menu links and page tabs accept `showZero` to display a count of zero and `countLoading` to

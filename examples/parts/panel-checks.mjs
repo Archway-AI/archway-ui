@@ -1,4 +1,4 @@
-/* global document */
+/* global document, getComputedStyle */
 import assert from 'node:assert/strict'
 
 const phone = { width: 390, height: 844 }
@@ -11,6 +11,23 @@ async function open(page, path = '/panel-cases', trigger = 'Open order') {
 }
 
 export async function panelChecks(check) {
+  await check('Page primary action can stay filled beside a panel', async (page) => {
+    for (const keep of [false, true]) {
+      await page.goto('/panel-cases' + (keep ? '?keepPrimary' : ''))
+      const action = page.locator('.aui-frame-button--primary')
+      const color = () => action.evaluate((el) => getComputedStyle(el).backgroundColor)
+      const filled = await color()
+      for (const trigger of ['Open order', 'Assistant']) {
+        await button(page, trigger).click()
+        const panel = page.getByRole('dialog')
+        await panel.waitFor()
+        assert.equal((await color()) === filled, keep, trigger)
+        await page.keyboard.press('Escape')
+        await panel.waitFor({ state: 'hidden' })
+        assert.equal(await color(), filled)
+      }
+    }
+  })
   await check('The panel subtitle describes the record on desktop and phone', async (page) => {
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 844 })

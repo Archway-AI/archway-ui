@@ -473,6 +473,8 @@ export interface AppFrameProps {
   /** A row of links below the title. */
   readonly tabs?: FrameTabs
   readonly actions?: FrameActions
+  /** Keep the page's primary action filled beside a side panel or the assistant. */
+  readonly keepPrimaryOnPanel?: boolean
   /** An open SidePanel shares the page with the list. */
   readonly panel?: ReactNode
   /** The app's search, in the header of every page: a field on a desktop, an icon on a phone. */
@@ -2046,6 +2048,7 @@ function FrameLayout(props: AppFrameProps) {
       data-place={appSlug === null ? 'home' : 'app'}
       data-console={typeof source === 'string' ? source : 'ready'}
       data-assistant={open ? 'open' : undefined}
+      data-keep-primary={props.keepPrimaryOnPanel || undefined}
       {...themeAttrs(mode)}
     >
       <a className="aui-frame__skip" href={safeShellHref(`#${mainId}`)}>

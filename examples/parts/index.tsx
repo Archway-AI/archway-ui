@@ -120,6 +120,7 @@ function Frame({
   const to = (path: string) => links.find(([href]) => path.endsWith(href))?.[0] ?? '/'
   return (
     <AppFrame
+      keepPrimaryOnPanel={params.has('keepPrimary')}
       LinkComponent={route === '/table-cases' ? RouterLink : undefined}
       appSlug={app}
       appName={name}

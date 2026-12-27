@@ -969,14 +969,14 @@ button.aui-frame__change[aria-expanded='true'] {
 }
 
 body:has(
-  dialog[open],
+  dialog[open]:not(.aui-side-panel),
   :is([role='dialog'], [role='alertdialog'])[aria-modal='true'],
   [data-slot='dialog-content'][data-state='open']
 ),
 /* A host's modal can hide the frame without setting aria-modal on the dialog. */
 body:has(:is([role='dialog'], [role='alertdialog'])[data-state='open'])
   :is([aria-hidden='true'], [inert]),
-.aui-frame[data-assistant='open'] {
+.aui-frame:not([data-keep-primary]):is(:has(> .aui-side-panel[open]), [data-assistant='open']) {
   &
     .aui-frame__heading
     :is([data-variant='primary'], [data-variant='ink'], .aui-frame-button--primary) {
