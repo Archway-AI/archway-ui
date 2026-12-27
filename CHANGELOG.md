@@ -66,7 +66,8 @@ These changes apply even if you leave your app code as it is.
   beside either panel. Modal dialogs still take precedence.
 - Phone page actions now look 32 px tall instead of 36 px. Ask goes from 34 to 32 px.
   Buttons keep a 44 px touch area where space allows. Stacked targets split a short gap
-  halfway. Check wrapped actions at phone widths.
+  halfway. Inside tables the visible button bounds are the touch target. Check wrapped
+  actions and table rows at phone widths.
 - The Assistant badge goes from 28 to 20 px, its minimum header height from 64 to 56 px
   and its name from 15 to 14 px. The page title has a 24 px line and −0.015em tracking.
   The parent link changes from muted to dim.

@@ -67,6 +67,37 @@ export async function uiChecks(check) {
     assert.deepEqual(await hits(first, [19, 21]), ['Export', 'Import'])
     assert.deepEqual(await hits(last, [-21, -19]), ['Export', 'Import'])
   })
+  await check('Phone targets leave adjacent controls and table rows available', async (page) => {
+    await page.setViewportSize(phone)
+    const overlaps = []
+    async function checkEdges(name, offsets) {
+      const target = button(page, name)
+      await target.scrollIntoViewIfNeeded()
+      const stolen = await target.evaluate((node, offsets) => {
+        const rect = node.getBoundingClientRect()
+        return offsets.filter((offset) => {
+          const y = (offset < 0 ? rect.top : rect.bottom) + offset
+          return node.contains(document.elementFromPoint(rect.left + rect.width / 2, y))
+        })
+      }, offsets)
+      if (stolen.length) overlaps.push([name, stolen])
+    }
+    await page.goto('/panel-cases')
+    await checkEdges('Open order', [-3, 3])
+    await checkEdges('Filter', [4])
+    await page.goto('/table-cases')
+    await checkEdges('Start reload', [-4, 4])
+    await page.goto('/extra-cases')
+    await checkEdges('Save address', [-3])
+    await checkEdges('Check street', [-3])
+    await page.goto('/settings')
+    await checkEdges('Cancel subscription', [-10])
+    await page.goto('/ui-cases?neighbors')
+    await checkEdges('Earlier', [3])
+    await checkEdges('Later', [-3])
+    await checkEdges('Choose day', [-4, 4])
+    assert.deepEqual(overlaps, [])
+  })
   await check('Small button height and phone hit area', async (page) => {
     await open(page)
     const small = button(page, 'Refresh')

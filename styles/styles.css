@@ -359,4 +359,8 @@
     inset: min(0px, 50% - 22px) -1px;
     clip-path: inset(var(--aui-hit-clip, 0));
   }
+  :is(table, [role='table'], [role='grid'], [role='cell'], [role='gridcell'])
+    [data-slot='button']::after {
+    content: none;
+  }
 }

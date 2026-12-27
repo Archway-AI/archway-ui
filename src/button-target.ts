@@ -1,19 +1,22 @@
-// Only the vertical extensions can meet. Use the rendered gap so wrapping,
-// different button heights and a change of column count all follow the layout.
+// Limit each vertical extension to half the gap to the next layout box.
+// Include siblings of wrappers so a button cannot reach into a nearby field.
 function splitGaps(group: HTMLElement) {
   const buttons = Array.from(
     group.querySelectorAll<HTMLElement>(':scope > :is([data-slot="button"], .aui-frame-button)')
   )
-  if (buttons.length < 2) {
-    buttons[0]?.style.removeProperty('--aui-hit-clip')
-    return
+  if (!buttons.length) return
+  const boxes = new Map<Element, DOMRect>()
+  for (let parent: Element | null = group; parent; parent = parent.parentElement) {
+    for (const child of parent.children) {
+      if (!child.contains(group)) boxes.set(child, child.getBoundingClientRect())
+    }
+    if (parent.matches('main, dialog, [role="dialog"]')) break
   }
-  const boxes = buttons.map((button) => button.getBoundingClientRect())
-  buttons.forEach((button, i) => {
-    const box = boxes[i]
+  buttons.forEach((button) => {
+    const box = boxes.get(button)!
     let above = Infinity
     let below = Infinity
-    for (const other of boxes) {
+    for (const other of boxes.values()) {
       if (other === box || !other.height || other.right <= box.left || other.left >= box.right)
         continue
       if (other.bottom <= box.top) above = Math.min(above, box.top - other.bottom)
@@ -61,5 +64,7 @@ export function watchButtonGroup(group: HTMLElement | null) {
 }
 
 export function watchButton(button: HTMLButtonElement | null) {
+  if (button?.closest('table, [role="table"], [role="grid"], [role="cell"], [role="gridcell"]'))
+    return
   return watchButtonGroup(button?.parentElement ?? null)
 }

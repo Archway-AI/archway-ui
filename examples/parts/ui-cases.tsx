@@ -55,6 +55,31 @@ export function UiCases() {
           </Button>
         )}
       </div>
+      {new URLSearchParams(location.search).has('neighbors') && (
+        <div className="grid gap-1">
+          <div>
+            <Button>Earlier</Button>
+          </div>
+          <div>
+            <Button>Later</Button>
+          </div>
+          <table>
+            <tbody>
+              <tr>
+                <td>Yesterday</td>
+              </tr>
+              <tr>
+                <td className="p-0">
+                  <Button>Choose day</Button>
+                </td>
+              </tr>
+              <tr>
+                <td>Tomorrow</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      )}
       <div className="py-2">
         <Button className="h-7">Refresh</Button>
       </div>
