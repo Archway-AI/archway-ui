@@ -358,3 +358,10 @@ The latest message replaces the previous one in one polite status region. Hover 
 keeps it open. The four-second timer restarts when both leave. Set `durationMs: 0` for
 manual dismissal. The toast sits above the bottom actions and safe area. Set
 `--aui-toast-clearance` on a parent for a taller action bar. Standalone `Toast` still works.
+
+### Phone panel focus
+
+In the panel example, open an order on a phone. While `<SidePanel title="Order" onClose={close}>`
+covers the list, the app behind it is inert. Tab stays inside, including menus opened
+from the panel. Escape closes the panel and returns to the opener. A wide split view
+keeps both areas available.

@@ -34,6 +34,24 @@ export function SidePanel(props: SidePanelProps) {
   return createPortal(<PanelDialog {...props} />, slots.frame)
 }
 
+// Multiple panels may share one app root. Leave body portals (including a
+// select opened from the panel) to the dialog's own focus and aria handling.
+const coveredRoots = new WeakMap<HTMLElement, number>()
+
+function coverRoot(root: HTMLElement) {
+  if (root.inert && !coveredRoots.has(root)) return
+  coveredRoots.set(root, (coveredRoots.get(root) ?? 0) + 1)
+  root.inert = true
+  return () => {
+    const remaining = (coveredRoots.get(root) ?? 1) - 1
+    if (remaining) coveredRoots.set(root, remaining)
+    else {
+      coveredRoots.delete(root)
+      root.inert = false
+    }
+  }
+}
+
 function PanelDialog({ title, recordKey, onClose, children, footer }: SidePanelProps) {
   const id = useId()
   const panel = useRef<HTMLElement | null>(null)
@@ -46,9 +64,18 @@ function PanelDialog({ title, recordKey, onClose, children, footer }: SidePanelP
     node.style.display = 'contents'
     return node
   })
+  const background = useRef<HTMLElement | null>(null)
+  const uncover = useRef<(() => void) | undefined>(undefined)
   const focusedField = useRef<HTMLElement | null>(null)
   const attach = useCallback(
     (node: HTMLElement | null) => {
+      uncover.current?.()
+      uncover.current = undefined
+      if (node?.tagName === 'DIALOG') {
+        background.current = node.parentElement?.closest<HTMLElement>('body > *') ?? null
+      } else if (node && background.current && !background.current.contains(node)) {
+        uncover.current = coverRoot(background.current)
+      }
       panel.current = node
       if (!fields) return
       if (!node) {

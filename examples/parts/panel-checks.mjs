@@ -141,4 +141,25 @@ export async function panelChecks(check) {
     await page.keyboard.press('Space')
     assert.equal(await field.inputValue(), 'close ')
   })
+
+  await check(
+    'The phone panel removes the page behind it from focus and the accessibility tree',
+    async (page) => {
+      await page.setViewportSize(phone)
+      await open(page)
+      await button(page, 'Back').waitFor()
+      assert.equal(await button(page, 'Open order').count(), 0)
+      assert.equal(await page.getByRole('link', { name: 'New order' }).count(), 0)
+      const search = page.locator('input[aria-label="Find orders"]')
+      assert.ok(await search.evaluate((node) => !!node.closest('[inert]')))
+      await search.evaluate((node) => node.focus())
+      assert.ok(
+        await page.getByRole('dialog').evaluate((node) => node.contains(document.activeElement))
+      )
+      await page.keyboard.press('Escape')
+      await button(page, 'Open order').waitFor()
+      await search.focus()
+      assert.ok(await search.evaluate((node) => node === document.activeElement))
+    }
+  )
 }
