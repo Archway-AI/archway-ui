@@ -78,12 +78,12 @@ function SearchIcon() {
   )
 }
 
-// The desktop assistant is a non-modal dialog. Its phone sheet sets aria-modal.
+// A native panel and a popover can be open without blocking the page. Radix
+// modals also hide the trigger's ancestors from assistive technology.
 const SHORTCUT_BLOCKERS = [
-  'dialog[open]',
+  'dialog:modal',
   '[role="menu"][data-state="open"]',
   ':is([role="dialog"], [role="alertdialog"])[aria-modal="true"]',
-  ':is([role="dialog"], [role="alertdialog"])[data-state="open"]:not(.aui-frame__sheet)',
 ].join(', ')
 
 export function FrameSearchControl({
@@ -122,6 +122,7 @@ export function FrameSearchControl({
         event.shiftKey ||
         !(event.metaKey || event.ctrlKey) ||
         event.key.toLowerCase() !== 'k' ||
+        trigger.current?.closest('[inert], [aria-hidden="true"]') ||
         document.querySelector(SHORTCUT_BLOCKERS)
       )
         return
@@ -275,7 +276,7 @@ function SearchPanel({
   }
 
   function keys(event: KeyboardEvent<HTMLDialogElement>) {
-    if (event.nativeEvent.isComposing || event.altKey) return
+    if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 || event.altKey) return
     if (event.key === 'Escape') {
       event.preventDefault()
       event.stopPropagation()

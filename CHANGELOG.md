@@ -27,12 +27,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The phone tab bar and `--aui-frame-tabs-h` are gone. Supply menu groups and remove bottom offsets
   for those tabs. The bar now spans the window. Read `--aui-frame-bar-now` inside `main` for sticky
   offsets. The initial draft removed that property. It now covers the extra phone store row.
-- The title and page actions moved inside `main`, before page content. The draft wrapper
-  `.aui-frame__work` was removed. Target `.aui-frame > .aui-frame__main` as in 0.14, and avoid
-  relying on the first child being the app's content.
-- Replace selectors for `.aui-frame__where-org`, `.aui-frame__store-label` and
-  `.aui-frame__title-menu` with `[data-part="org"]`, `[data-part="store"]` and the phone menu
-  button named “Open menu”. Use the separate “Change app” button for the app switcher.
+- The title and actions now come first inside the same `main` landmark as the page content.
+  The title row has its own spacing and side insets, independent of `main` padding.
+  The draft wrapper `.aui-frame__work` was removed. Target `.aui-frame > .aui-frame__main` as in 0.14.
+- On phones, page actions moved from a fixed position at the bottom of the window to the title
+  row. Remove any bottom padding reserved for them.
+- Replace `.aui-frame__where-org` and `.aui-frame__store-label` with `[data-part="org"]` and
+  `[data-part="store"]`. For the store name in the bar, replace `.aui-frame__store-name` with
+  `.aui-frame__bar [data-part="store"] .aui-frame-menu__label`.
+- Replace `.aui-frame__title-menu` with the “Open menu” button on phones and
+  `.aui-frame-title-menu` with its `[data-picker="menu"]` dialog. Use “Change app” to switch apps.
 - The frame listens for Command K and Control K when search is present. Remove duplicate shortcuts,
   or prevent the default action from your own handler before the frame handles it. Open modal
   dialogs own the keyboard.

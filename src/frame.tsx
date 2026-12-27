@@ -21,7 +21,12 @@ import {
   type FrameSearchProvider,
   type AppSearch,
 } from './frame-search.js'
-import { FrameContext, type FrameSlots, type PageOverrides } from './frame-page.js'
+import {
+  FrameContext,
+  hasActionContent,
+  type FrameSlots,
+  type PageOverrides,
+} from './frame-page.js'
 export { PageActions, type PageActionsProps } from './frame-page.js'
 export { FrameSearchControl, type AppSearch } from './frame-search.js'
 export type { FrameSearch, FrameSearchProvider, FrameSearchResult } from './frame-search.js'
@@ -1586,7 +1591,7 @@ function OrganizationChoices({
 
 /* Keep native Tab order for links and buttons, and let arrows traverse the filtered choices. */
 function movePickerFocus(event: KeyboardEvent<HTMLDivElement>) {
-  if (event.nativeEvent.isComposing) return
+  if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Enter') return
   const target = event.target
   if (event.key === 'Enter') {
@@ -1693,7 +1698,7 @@ export function AppFrame(props: AppFrameProps) {
   const Link = props.LinkComponent ?? DefaultAnchor
   const [page, setPage] = useState<PageOverrides | null>(null)
   const [slots, setSlots] = useState<FrameSlots | null>(null)
-  const actionHost = useRef<HTMLDivElement>(null)
+  const titleRow = useRef<HTMLDivElement>(null)
   const title = page?.title ?? props.title
   const actions = page?.hasActions ? undefined : props.actions
   const backLink =
@@ -1795,8 +1800,8 @@ export function AppFrame(props: AppFrameProps) {
   const opener = useRef<HTMLButtonElement | null>(null)
   const container = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
-    if (container.current && actionHost.current) {
-      setSlots({ frame: container.current, actions: actionHost.current, setPage })
+    if (container.current && titleRow.current) {
+      setSlots({ frame: container.current, titleRow: titleRow.current, setPage })
     }
   }, [])
   const show = (next: PickerName, button: HTMLButtonElement) => {
@@ -1983,7 +1988,7 @@ export function AppFrame(props: AppFrameProps) {
       ) : null}
       <main id={mainId} tabIndex={-1} className="aui-frame__main">
         <div className="aui-frame__heading">
-          <div className="aui-frame__page">
+          <div className="aui-frame__page" ref={titleRow}>
             {backLink ? (
               <Link href={safeShellHref(backLink.href)} className="aui-frame__back">
                 <Glyph name="chevron-left" />
@@ -1991,7 +1996,8 @@ export function AppFrame(props: AppFrameProps) {
               </Link>
             ) : null}
             <h1 className="aui-frame__title">{title}</h1>
-            {actions?.content != null || actions?.primary || actions?.secondary?.length ? (
+            {actions &&
+            (actions.primary || actions.secondary?.length || hasActionContent(actions.content)) ? (
               <div className="aui-frame__actions">
                 {actions.content}
                 {actions.secondary?.map((action) => (
@@ -2011,7 +2017,6 @@ export function AppFrame(props: AppFrameProps) {
                 ) : null}
               </div>
             ) : null}
-            <div className="aui-frame__actions" ref={actionHost} />
           </div>
         </div>
         {source === 'unavailable' ? (

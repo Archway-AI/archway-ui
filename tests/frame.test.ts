@@ -790,7 +790,15 @@ test('the title and page actions stay outside the bar', async () => {
 })
 
 test('the heading renders only the actions an app supplies', async () => {
-  assert.equal(classed(await render(), 'aui-frame__actions').length, 0)
+  for (const actions of [
+    undefined,
+    {},
+    { content: false },
+    { content: '' },
+    { content: [null, false] },
+  ]) {
+    assert.equal(classed(await render({ actions }), 'aui-frame__actions').length, 0)
+  }
   const page = await render({ actions: { primary: { label: 'Reply', onSelect: () => {} } } })
   assert.equal(classed(page, 'aui-frame__actions').length, 1)
 })

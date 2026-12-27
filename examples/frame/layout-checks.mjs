@@ -55,15 +55,7 @@ export async function phoneCanvas(load) {
     if (main.querySelector('.aui-frame__actions:empty')) errors.push(view + ' empty actions')
     if (start !== bottom || canvas.top !== start || canvas.bottom !== 844 - reserve)
       errors.push(
-        view +
-          ' title ends at ' +
-          bottom +
-          ', canvas starts at ' +
-          start +
-          ' then ' +
-          canvas.top +
-          ', ends at ' +
-          canvas.bottom
+        `${view} title ends at ${bottom}, canvas starts at ${start} then ${canvas.top}, ends at ${canvas.bottom}`
       )
   }
   if (errors.length) throw new Error(errors.join('. '))

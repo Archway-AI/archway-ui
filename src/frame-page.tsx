@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useLayoutEffect, type ReactNode } from 'react'
+import { Children, createContext, useContext, useLayoutEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { FrameBackLink } from './frame.js'
 
@@ -19,7 +19,7 @@ interface PageOverrides {
 
 interface FrameSlots {
   frame: HTMLDivElement
-  actions: HTMLDivElement
+  titleRow: HTMLDivElement
   setPage: (page: PageOverrides | null) => void
 }
 
@@ -27,10 +27,14 @@ interface FrameSlots {
 export const FrameContext = createContext<FrameSlots | null | undefined>(undefined)
 export type { FrameSlots, PageOverrides }
 
+export function hasActionContent(content: ReactNode) {
+  return Children.toArray(content).some((child) => child !== '')
+}
+
 /** A single route owns the heading until it leaves. Portaling preserves its providers and state. */
 export function PageActions({ title, back, children }: PageActionsProps) {
   const slots = useContext(FrameContext)
-  const hasActions = children != null
+  const hasActions = hasActionContent(children)
   const label = back?.label
   const href = back?.href
   const topLevel = back === null
@@ -49,6 +53,7 @@ export function PageActions({ title, back, children }: PageActionsProps) {
   }, [slots, title, label, href, topLevel, hasActions])
 
   if (!hasActions) return null
-  if (slots === undefined) return <div className="aui-frame__actions">{children}</div>
-  return slots && createPortal(children, slots.actions)
+  const actions = <div className="aui-frame__actions">{children}</div>
+  if (slots === undefined) return actions
+  return slots && createPortal(actions, slots.titleRow)
 }

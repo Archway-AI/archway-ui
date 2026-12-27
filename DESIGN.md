@@ -45,11 +45,14 @@ the first npm release of that package. Check npm for it before you start.
 - **Give the page a 56 px title row.** Put the parent link first, then the title and page actions.
   Keep title and actions inside the main landmark. The main element is a direct child of the frame
   so that full-height canvases and single-column editors can control their layout.
+  The title has its own side inset of 1rem on phones and 1.75rem on desktop. The default grid
+  gives the page content the same inset. A full-height flex column can set zero padding on
+  `main` to fill the space below the title. Keep phone actions in the title row.
   Let long text wrap. Assistant opens alongside the page when there is room.
 - **Search starts in the current app.** Use Command or Control plus K. The app supplies results
   with `onSearchApp(query, signal)` for an app alone. Only the existing
   `onSearch(query, scope, signal)` provider offers both the app and Everywhere. The last row asks Assistant when available. Leave the slash
-  key to the list on the page. Open dialogs keep keyboard focus. Refresh a search on a changed
+  key to the list on the page. Modal dialogs keep keyboard focus. Search still works beside an open non-modal panel or popover. Refresh a search on a changed
   query, scope, app, organization, store or an explicit retry.
 - **Let a route supply its own heading.** Import `PageActions` from `@archwayai/ui/frame`.
   Mount it once inside the route. Pass `title`, `back={{label, href}}` and the controls as children.
