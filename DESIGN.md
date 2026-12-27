@@ -320,3 +320,7 @@ Set `rowExpansion={row => ({ rows: row.items })}` for read-only children, or ret
 IDs for parents and siblings. Enter or Space toggles the arrow. Sorting, selection and
 pagination count the parents. Supply `totals={{ scope: 'page', cells: { units: 20 } }}`
 for the rows shown or `scope: 'all'` for the whole result. The app computes these figures.
+
+Return two short buttons or links together from `rowActions`, for example Edit item and
+Save copy in a fragment. The table gives the pair more room on a wide screen. On a phone
+they get a separate line and wrap between actions.

@@ -150,4 +150,28 @@ export async function tableChecks(check) {
       assert.ok(await table.getByText('Total for these rows').isVisible())
       assert.ok(await table.getByText('20', { exact: true }).isVisible())
     })
+
+  await check('Two row actions fit together and remain reachable on phones', async (page) => {
+    await page.goto('/table-cases')
+    const actions = page
+      .getByRole('table', { name: 'Sales' })
+      .locator('td[data-phone=actions]')
+      .first()
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 844 })
+      const [a, b] = await actions.locator('button').evaluateAll((buttons) =>
+        buttons.map((button) => {
+          const range = button.ownerDocument.createRange()
+          range.selectNodeContents(button)
+          const { x, y, right } = button.getBoundingClientRect()
+          return { x, y, right, lines: range.getClientRects().length }
+        })
+      )
+      assert.ok(a.lines === 1 && b.lines === 1 && a.x >= 0 && b.right <= width)
+      if (width === 1440) assert.ok(a.y === b.y && a.right < b.x)
+      await actions.getByText('Edit item').click()
+      await actions.getByText('Save copy').press('Enter')
+      assert.ok(await page.getByRole('button', { name: 'Edit Note, Saved' }).isVisible())
+    }
+  })
 }

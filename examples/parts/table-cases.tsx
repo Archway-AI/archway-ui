@@ -69,6 +69,16 @@ export function TableCases() {
       />
       <DataTable
         label="Sales"
+        rowActions={(row) => (
+          <>
+            <Button size="sm" variant="ghost" onClick={() => setNote(row.name)}>
+              Edit item
+            </Button>
+            <Button size="sm" onClick={() => setNote('Saved')}>
+              Save copy
+            </Button>
+          </>
+        )}
         rows={groups}
         rowId={(row) => row.name}
         columns={[

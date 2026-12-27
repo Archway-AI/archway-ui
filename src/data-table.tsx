@@ -477,7 +477,7 @@ export function DataTable<T>({
                   })}
                   {rowActions ? (
                     <td role="cell" data-phone="actions" data-align="right">
-                      {rowActions(row)}
+                      <div>{rowActions(row)}</div>
                     </td>
                   ) : null}
                 </tr>
