@@ -284,3 +284,10 @@ messages. Keep lower bounds on partial counts. Use `countLabel:'14 open items'` 
 
 Keep `max(0.25rem, 4px)` of padding inside the clipped line plot so the keyboard
 outline fits even with small root text. A reading between gaps keeps its dot visible.
+
+### Decline reasons
+
+On DeclineReasonPicker set `labels={{title:'Reason', hint:'', submit:'Decline'}}`.
+Override section, group, placeholder, note and cancel the same way. Pass
+`options={[{code:'timing_only', label:'Too late', learningHint:'Try earlier'}]}` to
+choose the reasons and their wording. Reserve `submitVariant="danger"` for the final decision.

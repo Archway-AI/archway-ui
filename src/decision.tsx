@@ -454,6 +454,14 @@ export const DECLINE_REASON_OPTIONS: readonly {
 ]
 
 export interface DeclineReasonPickerProps {
+  readonly labels?: Partial<
+    Record<
+      'section' | 'title' | 'hint' | 'group' | 'placeholder' | 'note' | 'cancel' | 'submit',
+      string
+    >
+  >
+  readonly options?: typeof DECLINE_REASON_OPTIONS
+  readonly submitVariant?: 'primary' | 'danger'
   readonly selected?: DeclineReasonCode
   readonly onSelect?: (code: DeclineReasonCode) => void
   readonly noteValue?: string
@@ -468,6 +476,9 @@ export interface DeclineReasonPickerProps {
  * Captures exact root cause so Knowledge Vault / Brain improves safely without survey fatigue.
  */
 export function DeclineReasonPicker({
+  labels = {},
+  options = DECLINE_REASON_OPTIONS,
+  submitVariant = 'primary',
   selected,
   onSelect,
   noteValue = '',
@@ -476,11 +487,11 @@ export function DeclineReasonPicker({
   onCancel,
   className,
 }: DeclineReasonPickerProps) {
-  const activeMeta = DECLINE_REASON_OPTIONS.find((o) => o.code === selected)
+  const activeMeta = options.find((o) => o.code === selected)
   return (
     <section
       data-slot="decline-reason-picker"
-      aria-label="Why decline or request changes"
+      aria-label={labels.section ?? 'Why decline or request changes'}
       className={cn(
         'flex flex-col gap-3 rounded-ds-md border border-ds-line bg-ds-card p-4',
         className
@@ -488,7 +499,8 @@ export function DeclineReasonPicker({
     >
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-[0.8125rem] font-semibold text-ds-foreground">
-          Why decline? <span className="font-normal text-ds-muted">(teaches the agent)</span>
+          {labels.title ?? 'Why decline?'}{' '}
+          <span className="font-normal text-ds-muted">{labels.hint ?? '(teaches the agent)'}</span>
         </span>
         {activeMeta ? (
           <span className="text-[0.71875rem] font-medium text-ds-muted">
@@ -496,8 +508,12 @@ export function DeclineReasonPicker({
           </span>
         ) : null}
       </div>
-      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Feedback reason">
-        {DECLINE_REASON_OPTIONS.map((opt) => {
+      <div
+        className="flex flex-wrap gap-1.5"
+        role="radiogroup"
+        aria-label={labels.group ?? 'Feedback reason'}
+      >
+        {options.map((opt) => {
           const isSelected = opt.code === selected
           return (
             <button
@@ -522,18 +538,20 @@ export function DeclineReasonPicker({
         type="text"
         value={noteValue}
         onChange={(e) => onNoteChange?.(e.target.value)}
-        placeholder="Optional: what would have been the better action or rule?"
-        aria-label="Preferred outcome or missing rule"
+        placeholder={
+          labels.placeholder ?? 'Optional: what would have been the better action or rule?'
+        }
+        aria-label={labels.note ?? 'Preferred outcome or missing rule'}
         className="h-9 w-full rounded-ds-sm border border-ds-line-strong bg-ds-card px-3 text-[0.8125rem] text-ds-foreground placeholder:text-ds-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground"
       />
       <div className="flex items-center justify-end gap-2">
         {onCancel ? (
           <Button variant="ghost" size="sm" onClick={onCancel}>
-            Cancel
+            {labels.cancel ?? 'Cancel'}
           </Button>
         ) : null}
-        <Button variant="primary" size="sm" onClick={onSubmit}>
-          Save &amp; teach Brain
+        <Button variant={submitVariant} size="sm" onClick={onSubmit}>
+          {labels.submit ?? 'Save & teach Brain'}
         </Button>
       </div>
     </section>

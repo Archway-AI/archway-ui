@@ -417,3 +417,18 @@ test('@archwayai/ui/commerce exports client-only RatingStars, QuantityStepper, P
   assert.match(cartHtml, /\$24\.00 each/)
   assert.match(cartHtml, /Remove/)
 })
+
+test('A final decline uses caller wording and the danger button', async () => {
+  const { DeclineReasonPicker } = await import('../dist/decision.js')
+  const html = renderToStaticMarkup(
+    h(DeclineReasonPicker, {
+      labels: { title: 'Reason', submit: 'Decline', hint: '' },
+      submitVariant: 'danger',
+      selected: 'timing_only',
+      options: [{ code: 'timing_only', label: 'Too late', learningHint: 'Try earlier' }],
+    })
+  )
+  for (const word of ['Reason', 'Decline', 'Too late', 'Try earlier', 'bg-ds-danger'])
+    assert.ok(html.includes(word))
+  assert.doesNotMatch(html, /Brain|teaches the agent|Wrong judgment/)
+})
