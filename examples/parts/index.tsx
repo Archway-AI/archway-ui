@@ -36,7 +36,7 @@ import { UiCases } from './ui-cases'
 import { download } from './download'
 import { sample } from '../frame/data.mjs'
 import { appMenu } from '../frame/pages.mjs'
-import { ChartExample, FactsExample, HistoryExample, StepsExample } from './display'
+import { ChartCases, ChartExample, FactsExample, HistoryExample, StepsExample } from './display'
 import {
   CodeExample,
   FieldsExample,
@@ -374,6 +374,8 @@ function RouteExample({ host = false }: { host?: boolean }) {
 
 function Examples() {
   switch (route) {
+    case '/chart-cases':
+      return <ChartCases />
     case '/app-cases':
       return <AppCases />
     case '/ui-cases':

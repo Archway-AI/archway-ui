@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Shared controls for app pages
 
+- Line charts keep a sharp 2 px stroke inside the plot and show a single reading as a dot.
 - The bar sizes organization, app and store names to their contents. The arrows follow their
   names. A longer name can move the next name while search and account controls stay anchored.
 - `DataTable.compactColumns` selects up to four data columns to keep beside a panel down to

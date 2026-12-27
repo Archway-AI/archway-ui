@@ -104,9 +104,21 @@
 }
 
 .aui-chart[data-kind='line'] .aui-chart__plot {
+  /* Grid keeps fractional columns aligned with the SVG across long series. */
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  box-sizing: border-box;
   height: 7.5rem;
-  background: linear-gradient(var(--ds-line), var(--ds-line)) center / 100% 1px no-repeat;
-  border-block: 1px solid var(--ds-line);
+  /* Leave room for a full marker at both ends and at the scale limits. */
+  padding: 0.25rem;
+  overflow: clip;
+  --chart-rule: linear-gradient(var(--ds-line), var(--ds-line));
+  background-image: var(--chart-rule), var(--chart-rule), var(--chart-rule);
+  background-position: top, center, bottom;
+  background-size: 100% 1px;
+  background-origin: content-box;
+  background-repeat: no-repeat;
 }
 
 .aui-chart__scale {
@@ -114,14 +126,16 @@
   flex-direction: column;
   justify-content: space-between;
   text-align: end;
-  margin-block: -0.5rem;
+  margin-block: -0.25rem;
 }
 
 .aui-chart__plot svg {
   position: absolute;
   inset: 0;
+  box-sizing: border-box;
   width: 100%;
   height: 100%;
+  padding: inherit;
   overflow: visible;
 }
 
@@ -134,11 +148,7 @@
   background: var(--ds-chart-teal);
 }
 
-/* Endpoints sit on the edges of the plot, with half a column each. */
-.aui-chart[data-kind='line'] button:is(:first-of-type, :last-of-type):not(:only-of-type) {
-  flex: 0.5;
-}
-
+/* The endpoints use half a column each. */
 .aui-chart__plot button:first-of-type:not(:only-of-type) .aui-chart__dot {
   left: -0.25rem;
 }
@@ -156,6 +166,10 @@
   display: flex;
   justify-content: space-between;
   text-align: center;
+}
+
+.aui-chart[data-kind='line'] .aui-chart__axis span:only-child {
+  margin-inline: auto;
 }
 
 .aui-chart__axis[data-dense='false'] span {

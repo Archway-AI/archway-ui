@@ -146,6 +146,38 @@ const delivery = [
 ]
 const ratings = [330, 55, 16, 7, 4]
 
+export function ChartCases() {
+  const pair = [650, 450]
+  return (
+    // A composited layer exposes stroke smearing that can be absent on a plain page.
+    <main className="mx-auto grid max-w-[1140px] gap-8 p-6" style={{ transform: 'translateZ(0)' }}>
+      {[1, 2, 3, 14, 30, 365].map((length) => (
+        <Chart
+          key={length}
+          kind="line"
+          label={length + ' readings'}
+          data={Array.from({ length }, (_, index) => ({
+            label: String(index + 1),
+            // Two days with a shallow decline, then longer series with flat ends at both limits.
+            value:
+              length <= 2
+                ? pair[index]
+                : 650 * Math.min(1, Math.max(0, 1.5 - (2 * index) / (length - 1))),
+          }))}
+        />
+      ))}
+      {(['bars', 'share'] as const).map((kind) => (
+        <Chart
+          key={kind}
+          kind={kind}
+          label={kind}
+          data={pair.map((value, index) => ({ label: String(index + 1), value }))}
+        />
+      ))}
+    </main>
+  )
+}
+
 export function ChartExample({ kind }: Pick<ChartProps, 'kind'>) {
   if (kind === 'share') {
     return (

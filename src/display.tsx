@@ -147,6 +147,9 @@ function movePoint(event: KeyboardEvent<HTMLButtonElement>, index: number, lengt
   points?.[next]?.focus()
 }
 
+// A narrow viewBox stretches antialiasing across the plot on composited layers.
+const lineViewBoxWidth = 1000
+
 export function Chart({
   kind,
   data,
@@ -188,20 +191,31 @@ export function Chart({
               <span>{formatValue(0)}</span>
             </div>
           )}
-          <div className="aui-chart__plot">
-            {kind === 'line' && (
+          <div
+            className="aui-chart__plot"
+            style={
+              kind === 'line' && points.length > 2
+                ? { gridTemplateColumns: `0.5fr repeat(${points.length - 2}, 1fr) 0.5fr` }
+                : undefined
+            }
+          >
+            {kind === 'line' && points.length > 1 && (
               <svg
                 aria-hidden="true"
-                viewBox={'0 0 ' + Math.max(1, points.length - 1) + ' 100'}
+                viewBox={`0 0 ${lineViewBoxWidth} 100`}
                 preserveAspectRatio="none"
               >
                 <polyline
                   points={points
-                    .map(({ ratio }, index) => index + ',' + (100 - ratio * 100))
+                    .map(
+                      ({ ratio }, index) =>
+                        `${(index * lineViewBoxWidth) / (points.length - 1)},${100 - ratio * 100}`
+                    )
                     .join(' ')}
                   fill="none"
                   stroke="var(--ds-chart-teal)"
                   strokeWidth={2}
+                  strokeLinecap="round"
                   strokeLinejoin="round"
                   vectorEffect="non-scaling-stroke"
                 />

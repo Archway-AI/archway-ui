@@ -3,6 +3,7 @@ import { once } from 'node:events'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { appChecks } from '../examples/parts/app-checks.mjs'
+import { chartChecks } from '../examples/parts/chart-checks.mjs'
 import { formChecks } from '../examples/parts/form-checks.mjs'
 import { panelChecks } from '../examples/parts/panel-checks.mjs'
 import { tableChecks } from '../examples/parts/table-checks.mjs'
@@ -11,7 +12,7 @@ import { uiChecks } from '../examples/parts/ui-checks.mjs'
 async function interactions(page) {
   page.setDefaultTimeout(5000)
   let count = 0
-  for (const suite of [panelChecks, formChecks, tableChecks, uiChecks, appChecks]) {
+  for (const suite of [panelChecks, formChecks, tableChecks, uiChecks, appChecks, chartChecks]) {
     await suite(async (name, check) => {
       await page.setViewportSize({ width: 1440, height: 900 })
       try {
