@@ -944,7 +944,7 @@ export function EmptyState({
       >
         {icon ?? <Check className="size-4" strokeWidth={2} />}
       </div>
-      {eyebrow ? <div className="text-[0.6875rem] text-ds-dim">{eyebrow}</div> : null}
+      {eyebrow ? <div className="text-xs text-ds-dim">{eyebrow}</div> : null}
       <div className="mt-2 text-[0.9375rem] leading-5 font-semibold text-ds-foreground">
         {title}
       </div>

@@ -442,7 +442,7 @@ export function ConnectCatalogCard({
           </p>
 
           {item.state === 'connected' && (connectedLabelSummary || item.activeGrantCount > 0) ? (
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-ds-dim">
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem] leading-[1.125rem] text-ds-dim">
               {connectedLabelSummary ? (
                 <span className="truncate">{connectedLabelSummary}</span>
               ) : null}
@@ -801,9 +801,7 @@ export function ConnectCatalogGrid({
             >
               <div className="flex items-center gap-2">
                 <h2 className="text-xs font-medium text-ds-muted">{connectedHeading}</h2>
-                <span className="aui-num text-[0.6875rem] text-ds-dim">
-                  {pinnedConnectedItems.length}
-                </span>
+                <span className="aui-num text-xs text-ds-dim">{pinnedConnectedItems.length}</span>
               </div>
               {renderCards(pinnedConnectedItems)}
             </section>
@@ -820,9 +818,7 @@ export function ConnectCatalogGrid({
                 >
                   <div className="flex items-center gap-2">
                     <h2 className="text-xs font-medium text-ds-muted">{meta.label}</h2>
-                    <span className="aui-num text-[0.6875rem] text-ds-dim">
-                      {groupItems.length}
-                    </span>
+                    <span className="aui-num text-xs text-ds-dim">{groupItems.length}</span>
                   </div>
                   {renderCards(groupItems)}
                 </section>
@@ -1362,7 +1358,7 @@ function PermissionsPanel({
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <code className="aui-mono min-w-0 truncate text-ds-foreground">{tool}</code>
                       {description ? (
-                        <span className="line-clamp-2 text-[0.6875rem] leading-snug text-ds-muted">
+                        <span className="line-clamp-2 text-[0.8125rem] leading-[1.125rem] text-ds-muted">
                           {description}
                         </span>
                       ) : null}
@@ -1449,7 +1445,7 @@ function PermissionsPanel({
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <code className="aui-mono min-w-0 truncate text-ds-foreground">{tool}</code>
                       {description ? (
-                        <span className="line-clamp-2 text-[0.6875rem] leading-snug text-ds-muted">
+                        <span className="line-clamp-2 text-[0.8125rem] leading-[1.125rem] text-ds-muted">
                           {description}
                         </span>
                       ) : null}
@@ -1784,7 +1780,7 @@ function BotAccessPanel({
                       {connector.connections.length > 1 && grantConn ? (
                         <span className="text-[0.8125rem] leading-[1.125rem] text-ds-muted">
                           {formatConnectAccountLabel(grantConn)}{' '}
-                          <code className="aui-mono text-[0.6875rem] text-ds-dim">
+                          <code className="aui-mono text-xs text-ds-dim">
                             ({grantConn.accountSlug ?? 'default'})
                           </code>
                         </span>
@@ -1816,19 +1812,17 @@ function BotAccessPanel({
                     {previewTools.map((tool) => (
                       <code
                         key={tool}
-                        className="aui-mono max-w-full break-all rounded bg-ds-subtle px-1.5 py-0.5 text-[0.6875rem] text-ds-muted"
+                        className="aui-mono max-w-full break-all rounded bg-ds-subtle px-1.5 py-0.5 text-xs text-ds-muted"
                       >
                         {tool}
                       </code>
                     ))}
                     {extraCount > 0 ? (
-                      <span className="aui-num text-[0.6875rem] text-ds-dim">
-                        +{extraCount} more
-                      </span>
+                      <span className="aui-num text-xs text-ds-dim">+{extraCount} more</span>
                     ) : null}
                   </div>
 
-                  <div className="aui-num text-[0.6875rem] text-ds-dim">
+                  <div className="aui-num text-[0.8125rem] leading-[1.125rem] text-ds-dim">
                     {grant.allowedTools.length} {grant.allowedTools.length === 1 ? 'tool' : 'tools'}
                     , {isExpired ? 'expired' : 'expires'} {formatConnectShortDate(grant.expiresAt)}
                   </div>
@@ -2649,7 +2643,7 @@ function SettingsPanel({
                             <span className="truncate text-xs font-semibold text-ds-foreground">
                               {label}
                             </span>
-                            <code className="aui-mono rounded bg-ds-subtle px-1.5 py-0.5 text-[0.6875rem] text-ds-muted">
+                            <code className="aui-mono rounded bg-ds-subtle px-1.5 py-0.5 text-xs text-ds-muted">
                               {slug}
                             </code>
                             {connector.state === 'disabled' ? (
@@ -2662,7 +2656,7 @@ function SettingsPanel({
                               </Badge>
                             )}
                           </div>
-                          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.6875rem] text-ds-dim">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.8125rem] leading-[1.125rem] text-ds-dim">
                             <span className="aui-num">rev {conn.revision}</span>
                             {conn.upstreamAccountId ? (
                               <>
@@ -2982,7 +2976,7 @@ function ConnectManageContent({
             <TabsTrigger value="bot_access">
               Bot access
               {connector.activeGrantCount > 0 ? (
-                <span className="aui-num ml-1.5 text-[0.6875rem] text-ds-dim">
+                <span className="aui-num ml-1.5 text-xs text-ds-dim">
                   {connector.activeGrantCount}
                 </span>
               ) : null}

@@ -1114,7 +1114,7 @@ body:has(:is([role='dialog'], [role='alertdialog'])[data-state='open'])
   border: 1px solid var(--ds-line);
   border-radius: 0.25rem;
   color: var(--ds-muted);
-  font: 0.6875rem/1.125rem var(--ds-font-sans);
+  font: 0.75rem/1.125rem var(--ds-font-sans);
   text-align: center;
 }
 @media (forced-colors: active) {
@@ -2462,7 +2462,7 @@ button.aui-frame__search {
   border-radius: 0.25rem;
   background: var(--ds-card);
   color: var(--ds-dim);
-  font: 400 0.6875rem/1rem var(--ds-font-sans);
+  font: 400 0.75rem/1rem var(--ds-font-sans);
   white-space: nowrap;
 }
 

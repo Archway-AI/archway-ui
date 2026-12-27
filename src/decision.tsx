@@ -73,7 +73,7 @@ export function EvidenceThumb({
           <span>Sensitive detail blurred. View details →</span>
         </PageLink>
       ) : badge ? (
-        <span className="absolute right-2 bottom-2 rounded-full bg-ds-foreground/75 px-2 py-0.5 text-[0.6875rem] font-medium text-ds-card">
+        <span className="absolute right-2 bottom-2 rounded-full bg-ds-foreground/75 px-2 py-0.5 text-xs font-medium text-ds-card">
           {badge}
         </span>
       ) : null}
@@ -251,7 +251,7 @@ export function DomainBatchGrid({
             >
               <span>Open batch →</span>
               {batch.shortcutKey ? (
-                <kbd className="aui-mono inline-flex h-[1.1875rem] min-w-[1.1875rem] items-center justify-center rounded border border-ds-line-strong bg-ds-subtle px-1 text-[0.65625rem] text-ds-muted">
+                <kbd className="aui-mono inline-flex h-[1.1875rem] min-w-[1.1875rem] items-center justify-center rounded border border-ds-line-strong bg-ds-subtle px-1 text-xs text-ds-muted">
                   {batch.shortcutKey}
                 </kbd>
               ) : null}

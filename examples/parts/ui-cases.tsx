@@ -4,7 +4,7 @@ import { Pencil, Trash2 } from 'lucide-react'
 import { StoreIcon } from '@archwayai/ui/frame'
 import { ExecutiveAwarenessList, ReceiptAuditSection } from '@archwayai/ui/decision'
 import { ConnectConnectorList } from '@archwayai/ui/connect'
-import { ProductCard } from '@archwayai/ui/commerce'
+import { CartLineItem, ProductCard } from '@archwayai/ui/commerce'
 import {
   Button,
   Card,
@@ -12,6 +12,7 @@ import {
   CardTitle,
   CardDescription,
   KpiCard,
+  EmptyState,
   CardContent,
   Facts,
   History,
@@ -129,6 +130,12 @@ export function UiCases() {
           <History items={[{ event: 'Created', when: 'Today' }]} />
         </CardContent>
       </Card>
+      {new URLSearchParams(location.search).has('typography') && (
+        <>
+          <EmptyState eyebrow="Invoices" title="No invoices yet" />
+          <CartLineItem title="Mug" unitNote="$12 each" quantity={2} price="$24" />
+        </>
+      )}
       <ConnectConnectorList connectors={[]} />
       <ProductCard className="max-w-60" title="Cup" href="/cup" price="$18" subtitle="Stoneware" />
       <ReceiptAuditSection

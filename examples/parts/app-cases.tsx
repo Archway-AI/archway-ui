@@ -106,7 +106,7 @@ export function AppCases() {
         primary: { label: 'Import', onSelect: () => setRoute(true) },
         secondary: params.has('actions') ? [{ label: 'Export', href: '/export' }] : [],
       }}
-      search={{ label: 'Search ' + name, onOpen: () => {} }}
+      search={{ label: 'Search ' + name, shortcut: '⌘K', onOpen: () => {} }}
       account={{
         name: 'Maya Chen',
         status: ready ? { tone: 'ok', label: 'Ready for calls' } : { tone: 'idle', label: 'Away' },
@@ -114,7 +114,7 @@ export function AppCases() {
           ? []
           : [
               { label: ready ? 'Set away' : 'Take calls', onSelect: () => setReady(!ready) },
-              { label: 'Keyboard shortcuts', href: '/shortcuts' },
+              { label: 'Keyboard shortcuts', href: '/shortcuts', shortcut: '?' },
             ],
       }}
     >

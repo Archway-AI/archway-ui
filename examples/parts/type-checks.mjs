@@ -54,7 +54,7 @@ export async function typeChecks(check) {
     const title = [14, 20, 500, 'foreground']
     const figure = { text: [24, 30, 600, 'foreground'], tracking: -0.6 }
     const count = { text: [13, 18, 400, 'dim'] }
-    await page.goto('/ui-cases')
+    await page.goto('/ui-cases?typography')
     await measure({
       '.aui-frame__title': { text: [18, 24, 600, 'foreground'], tracking: -0.27 },
       '[data-slot=card-header]': { padding: '12px 16px', border: '1px' },
@@ -68,6 +68,8 @@ export async function typeChecks(check) {
       '[data-slot=select-trigger]': { text: [14, 20, 400, 'dim'], height: 36 },
       '[data-slot=filter-chips] button span': { text: secondary },
       '[data-slot=connect-connector-list] h2': { text: title },
+      '[data-slot=empty-state] > div:nth-child(2)': { text: [12, 16, 400, 'dim'] },
+      '[data-slot=cart-line-item] span.aui-num + span': { text: [13, 18, 400, 'dim'] },
       '[data-slot=product-card] a': { text: title },
       '[data-slot=product-card] a + div': { text: secondary },
       '[data-slot=receipt-audit-section] > div': { text: [12, 16, 500, 'muted'] },
@@ -80,6 +82,11 @@ export async function typeChecks(check) {
     await page.getByRole('dialog').waitFor()
     await measure({ '[data-slot=dialog-content] h2': { text: [18, 24, 600, 'foreground'] } })
     await page.goto('/app-cases?arrows=all&setup')
+    await measure({ '.aui-frame__search-keys': { text: [12, 16, 400, 'dim'] } })
+    await page.locator('.aui-frame__person').click()
+    await page.locator('.aui-frame-account kbd').waitFor()
+    await measure({ '.aui-frame-account kbd': { text: [12, 18, 400, 'muted'] } })
+    await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'Change store' }).click()
     await page.getByRole('dialog').waitFor()
     await measure({

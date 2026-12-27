@@ -303,7 +303,9 @@ export function CartLineItem({
           <div className="flex shrink-0 flex-col items-end gap-0.5">
             <span className="aui-num text-sm font-semibold text-ds-foreground">{price}</span>
             {unitNote ? (
-              <span className="aui-num text-[0.71875rem] text-ds-dim">{unitNote}</span>
+              <span className="aui-num text-[0.8125rem] leading-[1.125rem] text-ds-dim">
+                {unitNote}
+              </span>
             ) : null}
           </div>
         </div>

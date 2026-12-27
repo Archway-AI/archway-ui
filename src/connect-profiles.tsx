@@ -353,18 +353,18 @@ export function ConnectProfilesList({
                           <span className="truncate font-medium">{b.serverSlug}</span>
                           <span className="text-ds-dim">/</span>
                           <span className="truncate text-ds-muted">{b.accountLabel},</span>{' '}
-                          <span className="aui-num text-[0.6875rem] text-ds-muted">
+                          <span className="aui-num text-xs text-ds-muted">
                             {b.accessMode === 'read_only_all'
                               ? 'Read-only'
                               : `${b.allowedTools.length} ${b.allowedTools.length === 1 ? 'tool' : 'tools'}`}
                           </span>
                           {b.toolAliasPrefix ? (
-                            <code className="aui-mono rounded bg-ds-card px-1 py-0.5 text-[0.6875rem] text-ds-muted">
+                            <code className="aui-mono rounded bg-ds-card px-1 py-0.5 text-xs text-ds-muted">
                               @{b.toolAliasPrefix}
                             </code>
                           ) : null}
                           {degradedLabel ? (
-                            <span className="text-[0.6875rem] font-medium text-ds-warning">
+                            <span className="text-xs font-medium text-ds-warning">
                               {degradedLabel}
                             </span>
                           ) : null}
@@ -383,7 +383,7 @@ export function ConnectProfilesList({
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-ds-line pt-2.5 text-[0.6875rem] text-ds-dim">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-ds-line pt-2.5 text-[0.8125rem] leading-[1.125rem] text-ds-dim">
                   <span className="aui-num">
                     {assignCounts.bots} {assignCounts.bots === 1 ? 'bot' : 'bots'}
                   </span>{' '}
@@ -960,17 +960,17 @@ function ConnectProfileContent({
                           <span className="text-[0.8125rem] leading-[1.125rem] text-ds-muted">
                             {displayAccountLabel}
                           </span>
-                          <code className="aui-mono rounded bg-ds-subtle px-1.5 py-0.5 text-[0.6875rem] text-ds-muted">
+                          <code className="aui-mono rounded bg-ds-subtle px-1.5 py-0.5 text-xs text-ds-muted">
                             {displayAccountSlug}
                           </code>
                         </div>
                         {degradedNotice ? (
-                          <p className="text-[0.6875rem] font-medium text-ds-warning">
+                          <p className="text-[0.8125rem] leading-[1.125rem] font-medium text-ds-warning">
                             {degradedNotice}
                           </p>
                         ) : null}
                         {isStalePin ? (
-                          <p className="text-[0.6875rem] font-medium text-ds-warning">
+                          <p className="text-[0.8125rem] leading-[1.125rem] font-medium text-ds-warning">
                             Pinned to rev {binding.pinnedConnectionRevision}, live account is rev{' '}
                             {entry?.connection.revision}. Saving this profile re-pins to rev{' '}
                             {entry?.connection.revision}.
@@ -1047,7 +1047,7 @@ function ConnectProfileContent({
                       <div className="flex flex-col gap-1.5">
                         <span
                           id={toolsLabelId}
-                          className="text-[0.6875rem] font-medium text-ds-muted"
+                          className="text-[0.8125rem] leading-[1.125rem] font-medium text-ds-muted"
                         >
                           {labels.tools ??
                             'Allowed tools (write tools automatically pin connection revision)'}
@@ -1081,7 +1081,7 @@ function ConnectProfileContent({
                                     }))
                                   }
                                   className={cn(
-                                    'aui-mono inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[0.6875rem] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:opacity-50',
+                                    'aui-mono inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:opacity-50',
                                     selected
                                       ? 'border-ds-foreground bg-ds-selected text-ds-foreground'
                                       : 'border-ds-line bg-ds-subtle text-ds-muted hover:border-ds-line-strong hover:text-ds-foreground'
@@ -1089,7 +1089,7 @@ function ConnectProfileContent({
                                 >
                                   <span>{tool}</span>
                                   {isWrite ? (
-                                    <span className="font-sans text-[0.625rem]">(write)</span>
+                                    <span className="font-sans text-xs">(write)</span>
                                   ) : null}
                                 </button>
                               )
@@ -1106,10 +1106,10 @@ function ConnectProfileContent({
                                     allowedTools: prev.allowedTools.filter((t) => t !== tool),
                                   }))
                                 }
-                                className="aui-mono inline-flex items-center gap-1 rounded-full border border-ds-warning/60 bg-ds-warning-soft px-2.5 py-0.5 text-[0.6875rem] text-ds-foreground transition-colors hover:border-ds-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:opacity-50"
+                                className="aui-mono inline-flex items-center gap-1 rounded-full border border-ds-warning/60 bg-ds-warning-soft px-2.5 py-0.5 text-xs text-ds-foreground transition-colors hover:border-ds-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:opacity-50"
                               >
                                 <span>{tool}</span>
-                                <span className="font-sans text-[0.625rem] text-ds-warning">
+                                <span className="font-sans text-xs text-ds-warning">
                                   {labels.removed ?? '(removed from server, click to drop)'}
                                 </span>
                               </button>
@@ -1294,12 +1294,12 @@ function ConnectProfileContent({
                         {expired ? (
                           <Badge tone="warn">{labels.expired ?? 'Expired'}</Badge>
                         ) : assignment.expiresAt ? (
-                          <span className="text-[0.6875rem] text-ds-dim">
+                          <span className="text-[0.8125rem] leading-[1.125rem] text-ds-dim">
                             {labels.expires ?? 'Expires'}{' '}
                             {formatConnectShortDate(assignment.expiresAt)}
                           </span>
                         ) : (
-                          <span className="text-[0.6875rem] text-ds-dim">
+                          <span className="text-[0.8125rem] leading-[1.125rem] text-ds-dim">
                             {labels.never ?? 'No expiry'}
                           </span>
                         )}
