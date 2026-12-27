@@ -130,4 +130,24 @@ export async function tableChecks(check) {
       assert.ok(await page.getByRole('table', { name: 'Destinations' }).isVisible())
     }
   })
+
+  for (const width of [1440, 390])
+    await check('Rows reveal children or details and keep totals at ' + width, async (page) => {
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto('/table-cases')
+      const table = page.getByRole('table', { name: 'Sales' })
+      const arrow = table.getByRole('button', { name: 'Online' })
+      await arrow.focus()
+      const y = (await arrow.boundingBox()).y
+      await arrow.press('Enter')
+      assert.equal(await arrow.getAttribute('aria-expanded'), 'true')
+      assert.ok(await table.getByText('Search', { exact: true }).isVisible())
+      assert.equal((await arrow.boundingBox()).y, y)
+      await arrow.press('Space')
+      assert.equal(await table.locator('[data-child]').count(), 0)
+      await table.getByRole('button', { name: 'In store' }).press('Space')
+      assert.ok(await table.getByText('All items collected').isVisible())
+      assert.ok(await table.getByText('Total for these rows').isVisible())
+      assert.ok(await table.getByText('20', { exact: true }).isVisible())
+    })
 }

@@ -5,6 +5,11 @@ import { Button, DataTable, EditableCell, EmptyState } from '@archwayai/ui/ui'
 const records = ['Maya', 'Ruth', 'Eve']
 const compare = (a: string, b: string) => a.localeCompare(b)
 
+const groups = [
+  { name: 'Online', units: 12 },
+  { name: 'In store', units: 8 },
+]
+
 export function TableCases() {
   const [note, setNote] = useState('Draft')
   const [loading, setLoading] = useState(false)
@@ -61,6 +66,21 @@ export function TableCases() {
         rowId={(item) => item.key}
         rowHref={(item) => '/library/' + item.key}
         columns={[{ id: 'name', label: 'Name', cell: (item) => <strong>{item.name}</strong> }]}
+      />
+      <DataTable
+        label="Sales"
+        rows={groups}
+        rowId={(row) => row.name}
+        columns={[
+          { id: 'name', label: 'Channel', cell: (row) => row.name },
+          { id: 'units', label: 'Units', align: 'right', phone: 'value', cell: (row) => row.units },
+        ]}
+        rowExpansion={(row) =>
+          row.name === 'Online'
+            ? { rows: [{ name: 'Search', units: 12 }] }
+            : { content: <p>All items collected</p> }
+        }
+        totals={{ scope: 'page', cells: { units: 20 } }}
       />
       <EmptyState title="Nothing here" primaryLabel="Browse items" primaryHref="/items" />
       <DecisionCard

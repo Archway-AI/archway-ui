@@ -2,8 +2,24 @@
 
 import { PageLink } from './page-link.js'
 
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { ArrowDown, ArrowUp, ArrowUpDown, CircleAlert, Inbox, Search } from 'lucide-react'
+import {
+  Fragment,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  ChevronRight,
+  CircleAlert,
+  Inbox,
+  Search,
+} from 'lucide-react'
 import type { ArchwayShellLink } from './shell.js'
 import { safeShellHref } from './helpers.js'
 import { Button, Checkbox, EmptyState, Input } from './ui.js'
@@ -35,6 +51,13 @@ export interface DataTableProps<T> {
   readonly LinkComponent?: ArchwayShellLink
   readonly onOpen?: (row: T) => void
   readonly currentId?: string
+  /** Read-only children in the same columns, or a full-width detail. */
+  readonly rowExpansion?: (row: T) => { rows: readonly T[] } | { content: ReactNode } | null
+  /** App-supplied values by column ID. */
+  readonly totals?: {
+    readonly scope: 'all' | 'page'
+    readonly cells: Readonly<Record<string, ReactNode>>
+  }
   readonly rowActions?: (row: T) => ReactNode
   /** Providing actions enables selection. The rows passed here belong to this page. */
   readonly selectionActions?: (rows: readonly T[], clear: () => void) => ReactNode
@@ -103,6 +126,8 @@ export function DataTable<T>({
   rowHref,
   onOpen,
   currentId,
+  rowExpansion,
+  totals,
   rowActions,
   selectionActions,
   selection,
@@ -117,6 +142,14 @@ export function DataTable<T>({
   message,
   onRetry,
 }: DataTableProps<T>) {
+  const [expanded, setExpanded] = useState(() => ({ pageKey, ids: new Set<string>() }))
+  if (!Object.is(expanded.pageKey, pageKey)) setExpanded({ pageKey, ids: new Set() })
+  function toggleDetails(id: string) {
+    const ids = new Set(expanded.ids)
+    if (ids.has(id)) ids.delete(id)
+    else ids.add(id)
+    setExpanded({ pageKey, ids })
+  }
   const [sort, setSort] = useState<Sort | undefined>(initialSort)
   const [local, setLocal] = useState({ pageKey, ids: defaultSelectedIds })
   const [selectAll, setSelectAll] = useState<HTMLButtonElement | null>(null)
@@ -149,7 +182,9 @@ export function DataTable<T>({
     const added =
       before === 'retry'
         ? undefined
-        : Array.from(table.tBodies[0].rows).find((row) => !before.has(row.dataset.rowId!))
+        : Array.from(table.tBodies[0].rows).find(
+            (row) => row.dataset.rowId !== undefined && !before.has(row.dataset.rowId)
+          )
     if (before !== 'retry' && !added && showMore) return
     pending.current = null
     focusDestination(added ?? table)
@@ -236,7 +271,8 @@ export function DataTable<T>({
   const compact = compactColumns
     ? columns.filter(
         (column) =>
-          compactColumns.includes(column.id) || (column === primary && (onOpen || rowHref))
+          compactColumns.includes(column.id) ||
+          (column === primary && (onOpen || rowHref || rowExpansion || totals))
       )
     : columns
   const keepColumns = compact.length > 0 && compact.length <= 4
@@ -352,42 +388,39 @@ export function DataTable<T>({
         <tbody role="rowgroup">
           {ordered.map((row, rowIndex) => {
             const id = rowId(row)
+            const expansion = rowExpansion?.(row)
+            const canExpand =
+              expansion &&
+              ('rows' in expansion ? expansion.rows.length > 0 : expansion.content != null)
+            const open = canExpand && expanded.ids.has(id)
             const checked = selected.has(id)
             const title = rowLabel?.(row)
             const cellId = selectAllId + '-row-' + rowIndex
             return (
-              <tr
-                role="row"
-                key={id}
-                data-row-id={id}
-                data-selected={checked || undefined}
-                aria-current={id === currentId || undefined}
-              >
-                {selectable ? (
-                  <td role="cell" data-phone="check">
-                    <Checkbox
-                      id={cellId + '-select'}
-                      aria-label={title ? 'Select ' + title : 'Select'}
-                      aria-labelledby={title ? undefined : cellId + '-select ' + cellId}
-                      checked={checked}
-                      onCheckedChange={(value) => toggle([id], value === true)}
-                    />
-                  </td>
-                ) : null}
-                {columns.map((column, index) => {
-                  const cell = column.cell(row)
-                  const phone = phonePosition(column, index)
-                  const opens = column === primary && (rowHref || onOpen)
-                  return (
-                    <td
-                      role="cell"
-                      key={column.id}
-                      id={selectable && !title && column === primary ? cellId : undefined}
-                      data-compact-hidden={hiddenWhenCompact(column)}
-                      data-align={column.align}
-                      data-phone={phone}
-                    >
-                      {opens && rowHref ? (
+              <Fragment key={id}>
+                <tr
+                  role="row"
+                  data-row-id={id}
+                  data-selected={checked || undefined}
+                  aria-current={id === currentId || undefined}
+                >
+                  {selectable ? (
+                    <td role="cell" data-phone="check">
+                      <Checkbox
+                        id={cellId + '-select'}
+                        aria-label={title ? 'Select ' + title : 'Select'}
+                        aria-labelledby={title ? undefined : cellId + '-select ' + cellId}
+                        checked={checked}
+                        onCheckedChange={(value) => toggle([id], value === true)}
+                      />
+                    </td>
+                  ) : null}
+                  {columns.map((column, index) => {
+                    const cell = column.cell(row)
+                    const phone = phonePosition(column, index)
+                    const opens = column === primary && (rowHref || onOpen)
+                    const value =
+                      opens && rowHref ? (
                         <PageLink
                           LinkComponent={LinkComponent}
                           data-slot="table-open"
@@ -407,22 +440,115 @@ export function DataTable<T>({
                         </button>
                       ) : (
                         cell
-                      )}
-                      {column.detail ? (
-                        <div className="aui-table__detail">{column.detail(row)}</div>
-                      ) : null}
+                      )
+                    return (
+                      <td
+                        role="cell"
+                        key={column.id}
+                        id={
+                          selectable && !title && column === primary && !canExpand
+                            ? cellId
+                            : undefined
+                        }
+                        data-compact-hidden={hiddenWhenCompact(column)}
+                        data-align={column.align}
+                        data-phone={phone}
+                      >
+                        {column === primary && canExpand ? (
+                          <div className="aui-table__expand">
+                            <button
+                              type="button"
+                              aria-expanded={!!open}
+                              aria-labelledby={cellId}
+                              onClick={() => toggleDetails(id)}
+                            >
+                              <ChevronRight aria-hidden="true" size={14} />
+                            </button>
+                            <div id={cellId}>{value}</div>
+                          </div>
+                        ) : (
+                          value
+                        )}
+                        {column.detail ? (
+                          <div className="aui-table__detail">{column.detail(row)}</div>
+                        ) : null}
+                      </td>
+                    )
+                  })}
+                  {rowActions ? (
+                    <td role="cell" data-phone="actions" data-align="right">
+                      {rowActions(row)}
                     </td>
-                  )
-                })}
-                {rowActions ? (
-                  <td role="cell" data-phone="actions" data-align="right">
-                    {rowActions(row)}
-                  </td>
-                ) : null}
-              </tr>
+                  ) : null}
+                </tr>
+                {open &&
+                  expansion &&
+                  ('rows' in expansion ? (
+                    expansion.rows.map((child) => (
+                      <tr key={rowId(child)} role="row" data-child="">
+                        {selectable && <td role="cell" />}
+                        {columns.map((column, index) => (
+                          <td
+                            role="cell"
+                            key={column.id}
+                            data-phone={phonePosition(column, index)}
+                            data-align={column.align}
+                            data-compact-hidden={hiddenWhenCompact(column)}
+                          >
+                            {column.cell(child)}
+                            {column.detail && (
+                              <div className="aui-table__detail">{column.detail(child)}</div>
+                            )}
+                          </td>
+                        ))}
+                        {rowActions && <td role="cell" />}
+                      </tr>
+                    ))
+                  ) : (
+                    <tr role="row" data-expanded-content="">
+                      <td
+                        role="cell"
+                        data-phone="content"
+                        colSpan={columns.length + Number(selectable) + Number(Boolean(rowActions))}
+                      >
+                        {expansion.content}
+                      </td>
+                    </tr>
+                  ))}
+              </Fragment>
             )
           })}
         </tbody>
+        {totals && (
+          <tfoot role="rowgroup">
+            <tr role="row">
+              {selectable && <td role="cell" />}
+              {columns.map((column) => {
+                const value = totals.cells[column.id]
+                const isLabel = column === primary
+                return (
+                  <td
+                    role={isLabel ? 'rowheader' : 'cell'}
+                    key={column.id}
+                    data-total={isLabel ? 'label' : value != null ? 'value' : undefined}
+                    data-align={column.align}
+                    data-compact-hidden={hiddenWhenCompact(column)}
+                  >
+                    {isLabel ? (
+                      <div>
+                        {totals.scope === 'all' ? 'Total for all rows' : 'Total for these rows'}
+                      </div>
+                    ) : (
+                      value != null && <span>{column.label}</span>
+                    )}
+                    {value != null && <span>{value}</span>}
+                  </td>
+                )
+              })}
+              {rowActions && <td role="cell" />}
+            </tr>
+          </tfoot>
+        )}
       </table>
       {total !== undefined || showMore ? (
         <div className="aui-table__footer">

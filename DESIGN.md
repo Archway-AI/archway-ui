@@ -312,3 +312,11 @@ primary cell names a row link unless you supply `rowLabel`. Empty states, naviga
 product cards, evidence, decision cards, domain batches and awareness lists accept the same
 adapter. Tabs and pagination use callbacks.
 Closing a side panel returns focus only if it was still in that panel.
+
+### Expandable rows and totals
+
+Set `rowExpansion={row => ({ rows: row.items })}` for read-only children, or return
+`{ content: <Steps … /> }` for a full-width detail. Return `null` for a leaf. Use stable
+IDs for parents and siblings. Enter or Space toggles the arrow. Sorting, selection and
+pagination count the parents. Supply `totals={{ scope: 'page', cells: { units: 20 } }}`
+for the rows shown or `scope: 'all'` for the whole result. The app computes these figures.
