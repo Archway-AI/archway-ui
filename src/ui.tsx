@@ -711,8 +711,12 @@ function TimedToast({
   const [focused, setFocused] = useState(false)
   const acted = useRef<number | null>(null)
   useEffect(() => {
-    if (hovered || focused || durationMs <= 0) return
-    const timer = setTimeout(dismiss, durationMs)
+    // A focused action that a new message removes sends no blur event, so ask the page.
+    const hasFocus = () => !!document.activeElement?.closest('.aui-toaster')
+    if (hovered || (focused && hasFocus()) || durationMs <= 0) return
+    const timer = setTimeout(() => {
+      if (!hasFocus()) dismiss()
+    }, durationMs)
     return () => clearTimeout(timer)
   }, [id, hovered, focused, durationMs, dismiss])
   return (

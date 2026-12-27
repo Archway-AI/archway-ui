@@ -210,4 +210,31 @@ export async function extraChecks(check) {
       await page.close()
     }
   })
+  for (const key of ['pointer', 'keyboard'])
+    await check('A message that replaces a focused Undo closes, ' + key, async (host) => {
+      const page = await host
+        .context()
+        .browser()
+        .newPage({ baseURL: (await host.goto('/extra-cases')).url() })
+      try {
+        await page.clock.install()
+        await page.goto('/extra-cases?removed-row')
+        const archive = button(page, 'Archive row')
+        const undo = button(page, 'Undo')
+        if (key === 'pointer') {
+          await archive.click()
+          await undo.click()
+          await page.mouse.move(0, 0)
+        } else {
+          await archive.press('Enter')
+          await undo.press('Enter')
+        }
+        const restored = page.getByRole('status').filter({ hasText: 'Order restored' })
+        await restored.waitFor()
+        await page.clock.fastForward(5000)
+        await page.getByText('Order restored').waitFor({ state: 'detached', timeout: 3000 })
+      } finally {
+        await page.close()
+      }
+    })
 }

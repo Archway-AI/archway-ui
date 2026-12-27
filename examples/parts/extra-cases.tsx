@@ -43,6 +43,29 @@ function UndoExample() {
   )
 }
 
+function RemovedRowExample() {
+  const show = useToast()
+  const [removed, setRemoved] = useState(false)
+  return (
+    <main>
+      {!removed && (
+        <Button
+          onClick={() => {
+            setRemoved(true)
+            show({
+              title: 'Order archived',
+              actionLabel: 'Undo',
+              onAction: () => show({ title: 'Order restored' }),
+            })
+          }}
+        >
+          Archive row
+        </Button>
+      )}
+    </main>
+  )
+}
+
 function ModalExample() {
   const [open, setOpen] = useState(false)
   return (
@@ -102,6 +125,12 @@ function MenuExample() {
 }
 
 export function ExtraCases() {
+  if (new URLSearchParams(location.search).has('removed-row'))
+    return (
+      <ToastProvider>
+        <RemovedRowExample />
+      </ToastProvider>
+    )
   if (new URLSearchParams(location.search).has('modal'))
     return (
       <ToastProvider>

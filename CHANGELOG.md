@@ -16,6 +16,8 @@ These changes apply even if you leave your app code as it is.
 - Without `rowLabel`, the primary cell text now names the row opener in place of the record ID.
   Check the spoken name and update tests that locate a row by ID. Supply `rowLabel` for
   repeated names or icon-only cells.
+- Every `DataTable` now sets explicit table roles, so that a phone layout is still read as a
+  table. Check tests and scripts that select by role.
 - The actions column allows two short actions side by side and wraps between them on phones.
   Check long labels and the space left for data at high zoom. Set `--aui-table-actions-width`
   on the table parent to reserve a specific width.
@@ -25,6 +27,8 @@ These changes apply even if you leave your app code as it is.
   in the 1.x series for dialog focus support.
 - A phone `SidePanel` makes the background inert. Closing a panel leaves focus alone if it
   moved elsewhere. Check menus, keyboard dismissal and the return to the opener.
+- An existing `UnsavedChanges` now also asks on browser Back and Forward. Check pages that
+  relied on leaving this way without a question.
 - Edited forms share one leave question. Check that each `onDiscard` resets its draft,
   remove duplicate Back listeners and check the router's base path. A second Back while
   the question is open can leave without confirmation.
