@@ -207,6 +207,21 @@
   margin-right: auto;
 }
 
+.aui-table__loading span {
+  display: inline-block;
+  vertical-align: middle;
+  width: min(70%, 8rem);
+  height: 0.75rem;
+  background: var(--ds-selected);
+  border-radius: var(--ds-radius-sm);
+}
+.aui-table__loading [data-phone='check'] span {
+  width: 1rem;
+  height: 1rem;
+}
+.aui-table__loading .aui-table__detail span {
+  width: 45%;
+}
 .aui-table__skeleton {
   display: grid;
   align-items: center;

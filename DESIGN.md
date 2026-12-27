@@ -324,3 +324,10 @@ for the rows shown or `scope: 'all'` for the whole result. The app computes thes
 Return two short buttons or links together from `rowActions`, for example Edit item and
 Save copy in a fragment. The table gives the pair more room on a wide screen. On a phone
 they get a separate line and wrap between actions.
+
+### Loading in place
+
+Keep the tabs, search and filters mounted above the table. Pass the same columns with
+`state="loading" loadingRows={10}` to reserve ten records. The header stays visible, the
+placeholders use the real phone positions and a single status announces loading.
+Omit `loadingRows` for the original generic placeholder.

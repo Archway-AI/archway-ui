@@ -174,4 +174,26 @@ export async function tableChecks(check) {
       assert.ok(await page.getByRole('button', { name: 'Edit Note, Saved' }).isVisible())
     }
   })
+
+  await check(
+    'Loading keeps the header, row count and surrounding controls in place',
+    async (page) => {
+      for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 844 })
+        await page.goto('/table-cases')
+        await page.evaluate(() => globalThis.document.fonts.ready)
+        const table = page.getByRole('table', { name: 'Customers' })
+        const before = await table.boundingBox()
+        const start = page.getByText('Start reload')
+        const top = (await start.boundingBox()).y
+        await start.click()
+        assert.ok(await table.getByText('Customer', { exact: true }).isVisible())
+        assert.equal(await table.locator('tbody tr').count(), 2)
+        assert.equal(await table.locator('tbody td').count(), 4)
+        assert.equal(await table.getAttribute('aria-busy'), 'true')
+        assert.equal((await table.boundingBox()).height, before.height)
+        assert.equal((await page.getByText('Finish reload').boundingBox()).y, top)
+      }
+    }
+  )
 }

@@ -76,6 +76,8 @@ export interface DataTableProps<T> {
   readonly onSort?: (sort: Sort) => void
   readonly onShowMore?: () => void
   readonly loadingMore?: boolean
+  /** Keep the real header and reserve this many rows while loading. */
+  readonly loadingRows?: number
   readonly state?: 'ready' | 'loading' | 'empty' | 'nothing' | 'failed'
   readonly message?: ReactNode
   readonly onRetry?: () => void
@@ -138,6 +140,7 @@ export function DataTable<T>({
   onSort,
   onShowMore,
   loadingMore,
+  loadingRows,
   state = 'ready',
   message,
   onRetry,
@@ -219,7 +222,11 @@ export function DataTable<T>({
     update([])
   }
 
-  if (state !== 'ready' || !rows.length) {
+  const placeholders =
+    state === 'loading' && columns.length && loadingRows && Number.isFinite(loadingRows)
+      ? Math.max(0, Math.floor(loadingRows))
+      : 0
+  if (!placeholders && (state !== 'ready' || !rows.length)) {
     const failed = state === 'failed'
     const nothing = state === 'nothing'
     const noun = label.toLowerCase()
@@ -259,11 +266,13 @@ export function DataTable<T>({
   }
 
   const comparator = !onSort && columns.find((column) => column.id === sort?.id)?.sort
-  const ordered = comparator
-    ? [...rows].sort((a, b) =>
-        sort?.direction === 'descending' ? comparator(b, a) : comparator(a, b)
-      )
-    : rows
+  const ordered = placeholders
+    ? []
+    : comparator
+      ? [...rows].sort((a, b) =>
+          sort?.direction === 'descending' ? comparator(b, a) : comparator(a, b)
+        )
+      : rows
   const chosen = ordered.filter((row) => selected.has(rowId(row)))
   const marked = chosen.length === rows.length ? true : chosen.length ? 'indeterminate' : false
   const primary = columns.find((column) => column.phone === 'primary') ?? columns[0]
@@ -297,7 +306,7 @@ export function DataTable<T>({
       role="group"
       aria-label={label}
       data-slot="data-table"
-      data-state="ready"
+      data-state={state}
       data-wide={!keepColumns || undefined}
     >
       {selectionActions && chosen.length > 0 ? (
@@ -309,7 +318,13 @@ export function DataTable<T>({
           </Button>
         </div>
       ) : null}
+      {placeholders > 0 && (
+        <span role="status" className="sr-only">
+          Loading {label}
+        </span>
+      )}
       <table
+        aria-busy={placeholders > 0 || undefined}
         aria-label={label}
         role="table"
         className="aui-table"
@@ -334,6 +349,7 @@ export function DataTable<T>({
                 <Checkbox
                   ref={setSelectAll}
                   id={selectAllId}
+                  disabled={placeholders > 0}
                   aria-label="Select all rows"
                   checked={marked}
                   onCheckedChange={(checked) => toggle(pageIds, checked === true)}
@@ -367,6 +383,7 @@ export function DataTable<T>({
                       type="button"
                       className="aui-table__sort"
                       aria-describedby={localSort ? sortNoteId : undefined}
+                      disabled={placeholders > 0}
                       onClick={() => orderBy(id)}
                     >
                       {label}
@@ -386,6 +403,35 @@ export function DataTable<T>({
           </tr>
         </thead>
         <tbody role="rowgroup">
+          {Array.from({ length: placeholders }, (_, i) => (
+            <tr key={i} aria-hidden="true" className="aui-table__loading">
+              {selectable && (
+                <td data-phone="check">
+                  <span />
+                </td>
+              )}
+              {columns.map((column, index) => (
+                <td
+                  key={column.id}
+                  data-compact-hidden={hiddenWhenCompact(column)}
+                  data-phone={phonePosition(column, index)}
+                  data-align={column.align}
+                >
+                  <span />
+                  {column.detail && (
+                    <div className="aui-table__detail">
+                      <span />
+                    </div>
+                  )}
+                </td>
+              ))}
+              {rowActions && (
+                <td data-phone="actions">
+                  <span />
+                </td>
+              )}
+            </tr>
+          ))}
           {ordered.map((row, rowIndex) => {
             const id = rowId(row)
             const expansion = rowExpansion?.(row)
@@ -519,7 +565,7 @@ export function DataTable<T>({
             )
           })}
         </tbody>
-        {totals && (
+        {!placeholders && totals && (
           <tfoot role="rowgroup">
             <tr role="row">
               {selectable && <td role="cell" />}
@@ -550,7 +596,7 @@ export function DataTable<T>({
           </tfoot>
         )}
       </table>
-      {total !== undefined || showMore ? (
+      {!placeholders && (total !== undefined || showMore) ? (
         <div className="aui-table__footer">
           <span role="status">
             {rows.length.toLocaleString('en-US')}

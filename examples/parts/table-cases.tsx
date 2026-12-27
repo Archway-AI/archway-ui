@@ -47,6 +47,7 @@ export function TableCases() {
       </Button>
       <DataTable
         label="Customers"
+        loadingRows={limit}
         rowId={(name) => name}
         rows={loading ? [] : rows.slice(0, limit)}
         state={loading ? 'loading' : 'ready'}
