@@ -1,6 +1,7 @@
 'use client'
 
 import { Dialog, DropdownMenu } from 'radix-ui'
+import { watchButtonGroup } from './button-target.js'
 import {
   useEffect,
   useId,
@@ -1799,7 +1800,7 @@ function StoreConfirmation({
       {state === 'failed' ? (
         <p role="alert">The draft could not be saved. You are still in the same store.</p>
       ) : null}
-      <div className="aui-frame__actions">
+      <div className="aui-frame__actions" ref={watchButtonGroup}>
         <Dialog.Close className="aui-frame-button" disabled={state === 'saving'}>
           Stay here
         </Dialog.Close>
@@ -2162,7 +2163,7 @@ function FrameLayout(props: AppFrameProps) {
             </div>
             {actions &&
             (actions.primary || actions.secondary?.length || hasActionContent(actions.content)) ? (
-              <div className="aui-frame__actions">
+              <div className="aui-frame__actions" ref={watchButtonGroup}>
                 {actions.content}
                 {actions.secondary?.map((action) => (
                   <ActionControl

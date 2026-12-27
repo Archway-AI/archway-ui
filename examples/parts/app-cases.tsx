@@ -102,7 +102,10 @@ export function AppCases() {
       }
       title="Reviews"
       titleBadge={<Badge>Sample data</Badge>}
-      actions={{ primary: { label: 'Import', onSelect: () => setRoute(true) } }}
+      actions={{
+        primary: { label: 'Import', onSelect: () => setRoute(true) },
+        secondary: params.has('actions') ? [{ label: 'Export', href: '/export' }] : [],
+      }}
       search={{ label: 'Search ' + name, onOpen: () => {} }}
       account={{
         name: 'Maya Chen',

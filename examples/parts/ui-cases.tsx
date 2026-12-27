@@ -41,6 +41,10 @@ export function UiCases() {
           <Button size="sm">{label}</Button>
         </div>
       ))}
+      <div className="flex flex-col gap-1">
+        <Button>Move up</Button>
+        <Button>Move down</Button>
+      </div>
       <div className="py-2">
         <Button className="h-7">Refresh</Button>
       </div>

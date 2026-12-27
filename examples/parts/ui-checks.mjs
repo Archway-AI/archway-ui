@@ -20,6 +20,48 @@ export async function uiChecks(check) {
     assert.equal(await lines(button(page, 'Reload')), 1)
     assert.equal(await lines(button(page, 'Release switch')), 2)
   })
+  await check('Phone buttons split short gaps and keep a 44px target elsewhere', async (page) => {
+    await page.setViewportSize(phone)
+    const hits = async (target, offsets) =>
+      target.evaluate((node, offsets) => {
+        const rect = node.getBoundingClientRect()
+        return offsets.map(
+          (offset) =>
+            document
+              .elementFromPoint(rect.x + rect.width / 2, rect.y + 16 + offset)
+              ?.closest('a,button')?.textContent
+        )
+      }, offsets)
+    await open(page)
+    const up = button(page, 'Move up')
+    const down = button(page, 'Move down')
+    assert.equal((await up.boundingBox()).height, 32)
+    assert.deepEqual(await hits(up, [-21.5, 17, 19]), ['Move up', 'Move up', 'Move down'])
+    assert.deepEqual(await hits(down, [-19, -17, 21.5]), ['Move up', 'Move down', 'Move down'])
+
+    await page.goto('/app-cases?actions')
+    await page.evaluate(() => document.fonts.ready)
+    const actions = page.locator('.aui-frame__actions')
+    const first = actions.getByRole('link', { name: 'Export' })
+    const last = button(page, 'Import')
+    for (const [target, name] of [
+      [first, 'Export'],
+      [last, 'Import'],
+    ]) {
+      assert.equal((await target.boundingBox()).height, 32)
+      assert.deepEqual(await hits(target, [-21.5, 21.5]), [name, name])
+    }
+    await actions.evaluate((node) => {
+      node.style.flexDirection = 'column'
+    })
+    await page.waitForFunction(() => {
+      const first = document.querySelector('.aui-frame__actions a')
+      const rect = first.getBoundingClientRect()
+      return document.elementFromPoint(rect.x + rect.width / 2, rect.bottom + 3) === first
+    })
+    assert.deepEqual(await hits(first, [19, 21]), ['Export', 'Import'])
+    assert.deepEqual(await hits(last, [-21, -19]), ['Export', 'Import'])
+  })
   await check('Small button height and phone hit area', async (page) => {
     await open(page)
     const small = button(page, 'Refresh')

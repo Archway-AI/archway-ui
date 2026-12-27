@@ -356,9 +356,7 @@
   [data-slot='button']::after {
     content: '';
     position: absolute;
-    inset: 50% auto auto 50%;
-    transform: translate(-50%, -50%);
-    width: max(100%, 44px);
-    height: max(100%, 44px);
+    inset: min(0px, 50% - 22px) -1px;
+    clip-path: inset(var(--aui-hit-clip, 0));
   }
 }

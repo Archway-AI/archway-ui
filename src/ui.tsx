@@ -1,6 +1,7 @@
 'use client'
 
-import { DismissableLayer } from 'radix-ui/internal'
+import { DismissableLayer, useComposedRefs } from 'radix-ui/internal'
+import { watchButton } from './button-target.js'
 import { ActiveToaster, ToastAccess } from './toast-focus.js'
 import { PageLink } from './page-link.js'
 
@@ -119,6 +120,7 @@ export function Button({
         className
       )}
       {...props}
+      ref={useComposedRefs(props.ref, watchButton)}
     />
   )
 }
