@@ -338,3 +338,14 @@ Opt in with `<DataTable keyboardNavigation … />`. Tab to a row, move with J or
 K or Up, press X to toggle selection, or Enter to open the record (or expand it when
 there is no opener). Controls inside rows keep their usual keys. A single live status
 announces the selected count, including selected IDs on other pages.
+
+### Guard unsaved edits
+
+Give `UnsavedChanges` a `leaveDialog={{ description: 'Your note will be lost.' }}`.
+It asks “Leave without saving?” with Stay here and Leave. Override `title`, `stayLabel`
+or `leaveLabel` for local wording. Clear changes in `onDiscard`. Route same-origin links
+with `onNavigate={href => router.push(href)}`. Without it the browser loads the address.
+For controlled tabs and commands use `ref.current?.requestLeave(() => setTab(next))`.
+Cancellable same-document Back and Forward use the browser Navigation API to resume the
+original entry. Without that API, use the router's blocker with the same handle.
+Closing the window or reloading uses the browser's own warning and wording.

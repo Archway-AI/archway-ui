@@ -29,7 +29,7 @@ import {
   Toast,
 } from '@archwayai/ui/ui'
 import { AppCases } from './app-cases'
-import { FormCases } from './form-cases'
+import { FormCases, GuardCases } from './form-cases'
 import { TableCases } from './table-cases'
 import { PanelCases } from './panel-cases'
 import { UiCases } from './ui-cases'
@@ -430,6 +430,8 @@ function Examples() {
           <TableCases />
         </Frame>
       )
+    case '/guard-cases':
+      return <GuardCases />
     case '/form-cases':
       return (
         <Frame title="Form controls" actions={{ primary: { label: 'Create', href: '/orders' } }}>

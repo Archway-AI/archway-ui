@@ -151,6 +151,10 @@ export interface UnsavedChangesProps {
   changes: readonly { label: string; before: string; after: string }[]
   onSave: () => void | Promise<void>
   onDiscard: () => void
+  /** Resume same-origin links with the app router after the user confirms. */
+  onNavigate?: (href: string) => void
+  /** Supply the leave warning and optionally replace its controls. */
+  leaveDialog?: { title?: string; description: string; stayLabel?: string; leaveLabel?: string }
   reviewLabel?: string
   defaultOpen?: boolean
   ref?: Ref<UnsavedChangesHandle>
@@ -189,6 +193,8 @@ export function UnsavedChanges({
   changes,
   onSave,
   onDiscard,
+  onNavigate,
+  leaveDialog,
   reviewLabel = 'Review changes',
   defaultOpen,
   ref,
@@ -200,6 +206,7 @@ export function UnsavedChanges({
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
+  const leaveTitle = useRef<HTMLHeadingElement>(null)
   const leaveFrom = useRef<HTMLElement | null>(null)
   const confirmed = useRef(false)
 
@@ -218,6 +225,19 @@ export function UnsavedChanges({
   useEffect(() => {
     if (!dirty) return
     confirmed.current = false
+    const navigation = (
+      window as Window & { navigation?: EventTarget & { traverseTo(key: string): unknown } }
+    ).navigation
+    function onTraverse(event: Event) {
+      if (!navigation || confirmed.current || !event.cancelable || event.defaultPrevented) return
+      const { navigationType, destination } = event as Event & {
+        navigationType: string
+        destination: { sameDocument: boolean; key: string }
+      }
+      if (navigationType !== 'traverse' || !destination.sameDocument || !destination.key) return
+      event.preventDefault()
+      requestLeave(() => navigation.traverseTo(destination.key))
+    }
     function beforeUnload(event: BeforeUnloadEvent) {
       if (confirmed.current) return
       event.preventDefault()
@@ -225,6 +245,8 @@ export function UnsavedChanges({
     }
     function onLink(event: MouseEvent) {
       if (
+        confirmed.current ||
+        !event.cancelable ||
         event.defaultPrevented ||
         event.button !== 0 ||
         event.metaKey ||
@@ -248,17 +270,23 @@ export function UnsavedChanges({
       )
         return
       const href = link.href
+      const route = link.pathname + link.search + link.hash
       event.preventDefault()
       event.stopPropagation()
-      requestLeave(() => location.assign(href))
+      requestLeave(() => {
+        if (onNavigate) onNavigate(route.startsWith('//') ? href : route)
+        else location.assign(href)
+      })
     }
+    navigation?.addEventListener('navigate', onTraverse)
     window.addEventListener('beforeunload', beforeUnload)
     document.addEventListener('click', onLink, true)
     return () => {
+      navigation?.removeEventListener('navigate', onTraverse)
       window.removeEventListener('beforeunload', beforeUnload)
       document.removeEventListener('click', onLink, true)
     }
-  }, [dirty, requestLeave])
+  }, [dirty, requestLeave, onNavigate])
 
   function close() {
     setDialog(null)
@@ -322,23 +350,34 @@ export function UnsavedChanges({
         }}
       >
         <DialogContent
+          onOpenAutoFocus={(event) => {
+            // Enter on a manual tab can also click a newly focused button.
+            if (!review && leaveDialog && leaveTitle.current) {
+              event.preventDefault()
+              leaveTitle.current.focus()
+            }
+          }}
           className={review ? 'aui-review max-w-[35rem]' : 'max-w-[30rem]'}
           onCloseAutoFocus={(event) => {
             event.preventDefault()
             const button = trigger.current
             const origin = leaveFrom.current ?? (button?.disabled ? button.parentElement : button)
-            origin?.focus()
+            if (!confirmed.current) origin?.focus()
             leaveFrom.current = null
           }}
         >
           <DialogHeader className="gap-2.5 pb-2.5">
-            <DialogTitle className="pr-5">
-              {review ? 'Apply these changes?' : 'Leave without saving?'}
+            <DialogTitle
+              ref={leaveTitle}
+              tabIndex={!review && leaveDialog ? -1 : undefined}
+              className="pr-5"
+            >
+              {review ? 'Apply these changes?' : (leaveDialog?.title ?? 'Leave without saving?')}
             </DialogTitle>
             <DialogDescription>
               {review
                 ? 'Only the changes below are applied. If you edit again, review again.'
-                : 'Your changes on this page are not saved.'}
+                : (leaveDialog?.description ?? 'Your changes on this page are not saved.')}
             </DialogDescription>
           </DialogHeader>
           {review && <ChangeList changes={changes} />}
@@ -349,7 +388,7 @@ export function UnsavedChanges({
           )}
           <DialogFooter className="aui-form-footer">
             <Button size="sm" disabled={saving} onClick={close}>
-              {review ? 'Cancel' : 'Stay'}
+              {review ? 'Cancel' : (leaveDialog?.stayLabel ?? (leaveDialog ? 'Stay here' : 'Stay'))}
             </Button>
             {review ? (
               <Button size="sm" variant="primary" disabled={saving} onClick={apply}>
@@ -357,7 +396,7 @@ export function UnsavedChanges({
               </Button>
             ) : (
               <Button size="sm" variant="primary" onClick={discardAndLeave}>
-                Leave
+                {leaveDialog?.leaveLabel ?? 'Leave'}
               </Button>
             )}
           </DialogFooter>

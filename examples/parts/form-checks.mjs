@@ -74,4 +74,55 @@ export async function formChecks(check) {
     const group = page.getByRole('group', { name: 'Changes', exact: true })
     assert.ok(await group.evaluate((element) => element === document.activeElement))
   })
+
+  await check(
+    'Links and controlled tabs share the leave dialog without reloading',
+    async (page) => {
+      await page.goto('/guard-cases')
+      const draft = page.getByLabel('Draft')
+      await draft.fill('Some edits')
+      const tab = page.getByRole('tab', { name: 'History' })
+      await page.getByRole('tab', { name: 'Note' }).press('ArrowRight')
+      await page.waitForFunction(() => document.activeElement?.textContent === 'History')
+      await page.keyboard.press('Enter')
+      await page.getByText('Your note will be lost.').waitFor()
+      await button(page, 'Stay here').press('Enter')
+      assert.equal(await draft.inputValue(), 'Some edits')
+      await tab.click()
+      await button(page, 'Leave').click()
+      assert.equal(await tab.getAttribute('aria-selected'), 'true')
+      await draft.fill('Other edits')
+      await page.getByRole('link', { name: 'All records' }).click()
+      await button(page, 'Leave').click()
+      await page.waitForURL('**/records?view=list#latest')
+      assert.equal(await tab.getAttribute('aria-selected'), 'true')
+      assert.equal(await draft.inputValue(), '')
+    }
+  )
+  await check(
+    'Back resumes the same history entry and closing a dirty page is guarded',
+    async (page) => {
+      await page.goto('/guard-cases')
+      await page.evaluate(() => globalThis.history.pushState({ step: 2 }, '', '?second'))
+      const draft = page.getByLabel('Draft')
+      await draft.fill('Note')
+      const unloading = () =>
+        page.evaluate(
+          () => !globalThis.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+        )
+      assert.ok(await unloading())
+      await page.evaluate(() => globalThis.history.back())
+      await button(page, 'Stay here').click()
+      assert.ok(page.url().endsWith('?second'))
+      assert.equal(await draft.inputValue(), 'Note')
+      await page.evaluate(() => globalThis.history.back())
+      await button(page, 'Leave').click()
+      await page.waitForURL('**/guard-cases')
+      assert.equal(await draft.inputValue(), '')
+      assert.ok(!(await unloading()))
+      await page.evaluate(() => globalThis.history.forward())
+      await page.waitForURL('**/guard-cases?second')
+      assert.equal(await page.evaluate(() => globalThis.history.state.step), 2)
+    }
+  )
 }
