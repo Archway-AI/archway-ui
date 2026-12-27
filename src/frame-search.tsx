@@ -258,6 +258,10 @@ function SearchPanel({
   const rows = results.flatMap(
     (items, source) => items?.map((result, index) => ({ key: source + '-' + index, result })) ?? []
   )
+  // Recent can repeat a match. Keep both choices for navigation but count its ID once.
+  const totals = query.trim() && scopeCounts?.query === query ? scopeCounts : undefined
+  const matches = totals?.[scope] ?? new Set(rows.map(({ result }) => result.id)).size
+  const partial = totals?.[scope] === undefined && (pending || results.includes(null))
   const status = pending ? 'Searching…' : failed ? 'Search failed.' : 'No results found.'
   const count = rows.length + (onAsk ? 1 : 0)
   if (cursor === null && rows.length) setCursor(rows[0].key)
@@ -318,11 +322,9 @@ function SearchPanel({
 
   function scopeCount(tab: Scope) {
     if (!query.trim()) return null
-    const known = scopeCounts?.query === query ? scopeCounts[tab] : undefined
-    if (known !== undefined) return known
-    if (tab !== scope || failed) return null
-    if (pending || results.includes(null)) return rows.length ? rows.length + '+' : null
-    return rows.length
+    if (tab !== scope) return totals?.[tab] ?? null
+    if (partial) return matches ? matches + '+' : null
+    return matches
   }
 
   function scopeTotal(tab: Scope) {
@@ -466,7 +468,9 @@ function SearchPanel({
           }
           role="status"
         >
-          {rows.length ? `${rows.length} ${rows.length === 1 ? 'result' : 'results'}` : status}
+          {rows.length
+            ? `${partial ? 'At least ' : ''}${matches} ${matches === 1 ? 'result' : 'results'}`
+            : status}
           {!grouped && failed ? (
             <button
               className="aui-frame-search__retry"

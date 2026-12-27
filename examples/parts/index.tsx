@@ -408,6 +408,7 @@ function SearchExamples() {
         search={{
           label: 'Find',
           showScope: params.has('scope'),
+          scopeCounts: params.has('capped') ? { query: 'order', app: 18 } : undefined,
           groups: [
             { heading: 'Recent', onSearchApp: recent },
             {
