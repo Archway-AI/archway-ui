@@ -110,7 +110,8 @@ the first npm release of that package. Check npm for it before you start.
 - **Call the assistant “Assistant”.** Use `AssistantBadge` from the frame or UI entry point.
   It draws a blue arch with an A. Dark mode uses light blue with a dark letter. Use `decorative`
   beside the name or in a named button. On its own it announces “Assistant”. Keep the panel and
-  suggestions neutral. Label the submit button “Ask”.
+  suggestions neutral. The 56 px panel head uses the 20 px badge and grows with longer text.
+  Label the submit button “Ask”.
 - **Reserve blue for the assistant.** Use `Badge tone="agent"` for “Reply ready” and `info`
   for a grey information dot. People and other agents keep neutral initials.
 - **Pair a 6 px dot with plain words for a state.** Use `Badge` with `idle`, `info`, `ok`, `warn`, `bad` or `err`.

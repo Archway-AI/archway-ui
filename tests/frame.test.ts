@@ -1411,7 +1411,7 @@ test('the assistant button says whether its panel is open and points at it', asy
   const badges = all(opened, (node) => node.attrs.class === 'aui-frame-agent')
   assert.deepEqual(
     badges.map((node) => node.attrs['data-size']),
-    ['18', '28']
+    ['18', '20']
   )
   assert.ok(badges.every((node) => node.attrs['aria-hidden'] === 'true'))
 })

@@ -695,9 +695,11 @@ async function assistantBadges(size, mode) {
   const ink = dark ? 'rgb(22, 22, 26)' : 'rgb(255, 255, 255)'
   const blue = dark ? 'rgb(147, 197, 253)' : 'rgb(29, 78, 216)'
   const bar = size === PHONE ? 26 : 18
+  const heading = page.querySelector('.aui-frame__sheet-head')
+  expect('Assistant', 'panel head height', heading.getBoundingClientRect().height === 56)
   for (const [parent, height] of [
     ['.aui-frame__assistant-button', bar],
-    ['.aui-frame__sheet', 28],
+    ['.aui-frame__sheet', 20],
     ['.ex-state', 14],
   ]) {
     const mark = page.querySelector(parent + ' .aui-frame-agent')

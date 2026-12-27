@@ -1328,7 +1328,7 @@ function AssistantPanel({
             }}
           >
             <div className="aui-frame__sheet-head">
-              <AssistantBadge size={28} decorative />
+              <AssistantBadge size={20} decorative />
               <div className="aui-frame__sheet-who">
                 <Dialog.Title className="aui-frame__sheet-name">{assistant.name}</Dialog.Title>
                 {assistant.context ? (

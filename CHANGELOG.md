@@ -46,6 +46,7 @@ These changes apply even if you leave your app code as it is.
   description or controls, and wrappers of your own around these parts.
 - `EmptyState` has a smaller title and an icon tile without a border. It draws every icon at 14 px
   in the text color, so remove a size or color from the icon.
+- The Assistant panel now has a 20 px badge and a 56 px minimum header that grows with its text.
 - The account menu lists My settings, entries marked `personal` such as My accounts, the theme on
   one line, and then the app's entries. Put Sign out last. Remove your own My settings entry.
   `icon` takes the name of a frame icon. `shortcut` shows a key that your app handles itself. An
