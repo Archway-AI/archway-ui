@@ -120,6 +120,30 @@ function focusDestination(node: HTMLElement, options?: FocusOptions) {
   node.focus(options)
 }
 
+function keyboardRows(body: HTMLElement) {
+  return Array.from(body.querySelectorAll<HTMLTableRowElement>(':scope > tr[data-row-id]'))
+}
+
+// A row ref detaches before removal, while the row still has focus and a position.
+function keepRowFocus(row: HTMLTableRowElement | null) {
+  if (!row) return
+  return () => {
+    const doc = row.ownerDocument
+    if (doc.activeElement !== row || !row.parentElement) return
+    const root = row.closest<HTMLElement>('[data-slot="data-table"]')
+    if (!root) return
+    const index = keyboardRows(row.parentElement).indexOf(row)
+    queueMicrotask(() => {
+      if (row.isConnected || !root.isConnected || doc.activeElement !== doc.body) return
+      const body = root.querySelector<HTMLElement>(':scope > table > tbody')
+      const rows = body ? keyboardRows(body) : []
+      const next = rows[index] ?? rows.at(-1)
+      if (next) next.focus()
+      else focusDestination(root, { preventScroll: true })
+    })
+  }
+}
+
 export function DataTable<T>({
   label,
   rows,
@@ -300,9 +324,7 @@ export function DataTable<T>({
     const key = event.key.toLowerCase()
     if (key === 'j' || key === 'k' || key === 'arrowup' || key === 'arrowdown') {
       event.preventDefault()
-      const rows = Array.from(
-        row.parentElement!.querySelectorAll<HTMLTableRowElement>(':scope > tr[data-row-id]')
-      )
+      const rows = keyboardRows(row.parentElement!)
       const delta = key === 'j' || key === 'arrowdown' ? 1 : -1
       const next = rows[rows.indexOf(row) + delta]
       next?.focus({ preventScroll: true })
@@ -321,7 +343,7 @@ export function DataTable<T>({
     }
   }
   const chosen = ordered.filter((row) => selected.has(rowId(row)))
-  const marked = chosen.length === rows.length ? true : chosen.length ? 'indeterminate' : false
+  const marked = !chosen.length ? false : chosen.length === ordered.length ? true : 'indeterminate'
   const primary = columns.find((column) => column.phone === 'primary') ?? columns[0]
   const customLayout = columns.some((column) => column.phone)
   const compact = compactColumns
@@ -406,7 +428,7 @@ export function DataTable<T>({
                 <Checkbox
                   ref={setSelectAll}
                   id={selectAllId}
-                  disabled={placeholders > 0}
+                  disabled={!ordered.length}
                   aria-label="Select all rows"
                   checked={marked}
                   onCheckedChange={(checked) => toggle(pageIds, checked === true)}
@@ -503,6 +525,7 @@ export function DataTable<T>({
               <Fragment key={id}>
                 <tr
                   role="row"
+                  ref={keyboardNavigation ? keepRowFocus : undefined}
                   data-row-id={id}
                   tabIndex={keyboardNavigation ? (id === tabStop ? 0 : -1) : undefined}
                   onFocus={keyboardNavigation ? () => setFocusedId(id) : undefined}

@@ -189,15 +189,19 @@ export function ReorderableList<Item>({
   const list = useRef<HTMLOListElement>(null)
   const [drag, setDrag] = useState<{ id: string; over: number } | null>(null)
   const [announcement, announce] = useState('')
-  const pending = useRef<{ id: string; to: number; focus: HTMLElement } | null>(null)
+  const pending = useRef<{ id: string; from: number; to: number; focus: HTMLElement } | null>(null)
 
   useLayoutEffect(() => {
     const move = pending.current
     if (!move) return
+    // Inline callbacks can change while the app is still saving the old order.
+    const original = items[move.from]
+    if (original !== undefined && getId(original) === move.id) return
     pending.current = null
     const item = items[move.to]
     if (item === undefined || getId(item) !== move.id) return
-    move.focus.focus()
+    const doc = move.focus.ownerDocument
+    if (doc.activeElement === doc.body) move.focus.focus()
     announce(`${getLabel(item)} moved to position ${move.to + 1} of ${items.length}.`)
   }, [items, getId, getLabel])
 
@@ -207,7 +211,7 @@ export function ReorderableList<Item>({
     const [item] = ordered.splice(from, 1)
     if (item === undefined) return
     ordered.splice(to, 0, item)
-    pending.current = { id: getId(item), to, focus }
+    pending.current = { id: getId(item), from, to, focus }
     onReorder(ordered)
   }
 
