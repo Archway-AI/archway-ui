@@ -1,7 +1,16 @@
 /* global window, document */
 import { createElement as h, useEffect, useRef, useState } from 'react'
 import { AppFrame, ArchwayMenu, AttentionList } from '../../dist/frame.js'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../dist/ui.js'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+  SidePanel,
+} from '../../dist/ui.js'
 import {
   appMenu,
   studioPage,
@@ -185,7 +194,10 @@ const storeMenu = (to, currentId) => ({
 })
 
 const PAGES = {
-  '/canvas': ({ to }) => ({
+  '/canvas': ({ to, options }) => ({
+    back: options.state === 'detail' ? { label: 'Automations', href: to('/canvas') } : undefined,
+    actions:
+      options.view === 'edit' ? { primary: { label: 'Publish', onSelect: () => {} } } : undefined,
     appSlug: 'flows',
     appName: 'Automations',
     title: 'Welcome series',
@@ -525,6 +537,19 @@ function OwnButton({ options }) {
 export function Example({ options }) {
   if (options.path === '/menu') return h(OwnButton, { options })
   if (options.path === '/editor') return h('div', { 'data-menu': 'hidden' }, h(Frame, { options }))
+  if (options.state === 'popover')
+    return h(
+      Frame,
+      { options },
+      h(
+        Popover,
+        { defaultOpen: true },
+        h(PopoverTrigger, null, 'Options'),
+        h(PopoverContent, { 'aria-label': 'Options' }, h('button', null, 'Sort'))
+      )
+    )
+  if (options.state === 'panel')
+    return h(Frame, { options }, h(SidePanel, { title: 'Filters', onClose: () => {} }, 'Status'))
   if (options.modal || options.search === 'dialog') return h(DialogExample, { options })
   if (options.search === 'inline') return h(InlineSearch, { options })
   return h(Frame, { options })

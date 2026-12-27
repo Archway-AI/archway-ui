@@ -71,13 +71,14 @@ export async function pickerEnter(load) {
       },
       true
     )
-    const enter = (isComposing = false) =>
+    const enter = (isComposing = false, keyCode = 13) =>
       field.dispatchEvent(
         new view.KeyboardEvent('keydown', {
           key: 'Enter',
           bubbles: true,
           cancelable: true,
           isComposing,
+          keyCode,
         })
       )
     const type = async (value) => {
@@ -94,6 +95,7 @@ export async function pickerEnter(load) {
     if (clicks.length) throw new Error(kind + ' chose a row on blank Enter')
     await type(match)
     enter(true)
+    enter(false, 229)
     if (clicks.length) throw new Error(kind + ' chose a row during text composition')
     enter()
     if (clicks.length !== 1 || !clicks[0].includes(match))

@@ -18,6 +18,73 @@ function press(target, key, modifiers = {}) {
   )
 }
 
+export async function canvasInsets(load) {
+  const errors = []
+  for (const [width, height] of [wide, [390, 844]]) {
+    const page = await load('/canvas?view=edit', [width, height], 100)
+    const main = page.querySelector('main').getBoundingClientRect()
+    const title = page.querySelector('h1').getBoundingClientRect()
+    const action = page.querySelector('.aui-frame-button--primary').getBoundingClientRect()
+    const inset = width === 390 ? 16 : 28
+    const left = title.left - main.left
+    const right = main.right - action.right
+    if (left !== inset || right !== inset)
+      errors.push(
+        width + ' px title and action insets: ' + left + ', ' + right + ' (expected ' + inset + ')'
+      )
+  }
+  if (errors.length) throw new Error(errors.join('. '))
+}
+
+export async function phoneCanvas(load) {
+  const errors = []
+  for (const view of ['edit', 'read']) {
+    const page = await load('/canvas?state=detail&view=' + view, [390, 844], 100)
+    const main = page.querySelector('main')
+    const rect = (sel) => page.querySelector(sel).getBoundingClientRect()
+    const bottom = rect('.aui-frame__page').bottom
+    const start = rect('.ex-canvas').top
+    const style = page.createElement('style')
+    style.textContent =
+      '.aui-frame[data-page=detail]:has(.aui-frame__actions) main {padding-bottom:10rem}'
+    page.head.append(style)
+    const canvas = rect('.ex-canvas')
+    const reserve = view === 'edit' ? 160 : 0
+    if (rect('.aui-frame__back').left !== 16)
+      errors.push('Back at ' + rect('.aui-frame__back').left)
+    if (main.querySelector('.aui-frame__actions:empty')) errors.push(view + ' empty actions')
+    if (start !== bottom || canvas.top !== start || canvas.bottom !== 844 - reserve)
+      errors.push(
+        view +
+          ' title ends at ' +
+          bottom +
+          ', canvas starts at ' +
+          start +
+          ' then ' +
+          canvas.top +
+          ', ends at ' +
+          canvas.bottom
+      )
+  }
+  if (errors.length) throw new Error(errors.join('. '))
+}
+
+export async function nonModalSearch(load) {
+  const errors = []
+  for (const [open, selector] of [
+    ['popover', '[data-slot=popover-content] button'],
+    ['panel', 'dialog[open]:not(:modal) button'],
+  ]) {
+    const page = await load('/inbox?state=' + open, wide, 100)
+    const control = await until(() => page.querySelector(selector), open)
+    control.focus()
+    press(control, 'k', { metaKey: true })
+    await pause()
+    if (!page.activeElement.matches('dialog:modal .aui-frame-search__input')) errors.push(open)
+  }
+  if (errors.length) throw new Error('Command K blocked over ' + errors.join(', '))
+}
+
 export async function layout(load) {
   const canvas = await load('/canvas', wide, 100)
   const area = canvas.querySelector('.ex-canvas').getBoundingClientRect()
@@ -58,6 +125,13 @@ export async function layout(load) {
 }
 
 export async function modal(load) {
+  const phone = await load('/inbox?state=panel', [390, 844], 100)
+  const back = await until(() => phone.querySelector('dialog:modal button'), 'full-screen panel')
+  press(back, 'k', { metaKey: true })
+  await pause()
+  if (phone.querySelector('.aui-frame-search__input') || phone.activeElement !== back)
+    throw new Error('Command K interrupted a modal panel')
+
   const page = await load('/inbox?modal=1', wide, 100)
   const input = await until(() => page.querySelector('.ex-local-modal input'), 'package dialog')
   input.focus()
@@ -106,6 +180,10 @@ export async function inlineSearch(load) {
   }
   await calls(1)
   await until(() => selected()?.textContent.includes('Clara'), 'first result')
+  press(field, 'Enter', { isComposing: false, keyCode: 229 })
+  await pause()
+  if (!field.isConnected || !selected()?.textContent.includes('Clara'))
+    throw new Error('Search chose a result while confirming text')
   press(field, 'ArrowDown')
   await until(() => selected()?.textContent.includes('Jon'), 'second result')
   view.dispatchEvent(new view.Event('ex:refresh'))

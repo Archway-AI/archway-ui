@@ -9,7 +9,15 @@
  */
 
 import { organizationLinks, appState, pickerEnter, phoneAlignment } from './choice-checks.mjs'
-import { layout, modal, inlineSearch, landmarks } from './layout-checks.mjs'
+import {
+  layout,
+  modal,
+  inlineSearch,
+  landmarks,
+  canvasInsets,
+  phoneCanvas,
+  nonModalSearch,
+} from './layout-checks.mjs'
 
 const PAGES = [
   '/inbox',
@@ -704,6 +712,9 @@ async function run() {
   const regressions = [
     organizationLinks,
     layout,
+    phoneCanvas,
+    canvasInsets,
+    nonModalSearch,
     modal,
     inlineSearch,
     appState,

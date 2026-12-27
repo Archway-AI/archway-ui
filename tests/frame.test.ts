@@ -789,6 +789,12 @@ test('the title and page actions stay outside the bar', async () => {
   assert.ok(!inBox.includes('Jump to') && !inBox.includes('Account, Nora Reyes'))
 })
 
+test('the heading renders only the actions an app supplies', async () => {
+  assert.equal(classed(await render(), 'aui-frame__actions').length, 0)
+  const page = await render({ actions: { primary: { label: 'Reply', onSelect: () => {} } } })
+  assert.equal(classed(page, 'aui-frame__actions').length, 1)
+})
+
 test('the title row puts the parent before the title and ends with one primary action', async () => {
   const page = await render({
     back: { label: 'All mail', href: '/mail' },
