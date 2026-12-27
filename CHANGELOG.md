@@ -83,6 +83,8 @@ These changes apply even if you leave your app code as it is.
 - Chart data accepts null. Check gaps, isolated readings and focus rings near clipped edges.
 - Frame search accepts groups with independent loading, failure and retry. Check that the
   chosen result stays active as other groups answer.
+- `SidePanel` accepts a `subtitle` below the title on desktop and phone. Screen readers
+  receive it as the panel description.
 - Menu links and page tabs accept `showZero` to display a count of zero and `countLoading` to
   show an ellipsis in place of a stale or missing count. Both default to off.
 - The frame adds `notice`, `disabledReason`, `hideUnreadText`, `countLabel`, `countAtLeast`

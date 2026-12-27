@@ -65,6 +65,19 @@
 .aui-side-panel__heading {
   border-bottom: 1px solid var(--ds-line);
 }
+.aui-side-panel__heading:has(.aui-side-panel__title) {
+  min-height: 4rem;
+}
+.aui-side-panel__title {
+  flex: 1;
+  min-width: 0;
+}
+.aui-side-panel__title p {
+  margin: 0;
+  color: var(--ds-muted);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
 .aui-side-panel__heading h2 {
   margin: 0;
   font: inherit;

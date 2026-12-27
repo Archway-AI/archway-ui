@@ -11,6 +11,22 @@ async function open(page, path = '/panel-cases', trigger = 'Open order') {
 }
 
 export async function panelChecks(check) {
+  await check('The panel subtitle describes the record on desktop and phone', async (page) => {
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 844 })
+      await open(page)
+      const dialog = page.getByRole('dialog', { name: 'Loading', exact: true })
+      const title = dialog.getByRole('heading', { name: 'Loading', exact: true })
+      const subtitle = dialog.getByText('Purchased yesterday', { exact: true })
+      await title.waitFor()
+      assert.ok(await subtitle.isVisible())
+      assert.equal(await dialog.getAttribute('aria-describedby'), await subtitle.getAttribute('id'))
+      const head = await title.boundingBox()
+      const line = await subtitle.boundingBox()
+      assert.ok(line.y >= head.y + head.height && line.x === head.x)
+      assert.ok(line.x + line.width <= width)
+    }
+  })
   for (const [name, path, trigger] of [
     ['Phone', '/panel-cases', 'Open order'],
     ['Filter', '/panel-cases', 'Filter'],

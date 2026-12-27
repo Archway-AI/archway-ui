@@ -42,7 +42,7 @@ export function PanelCases() {
       <Button onClick={() => setOpen(true)}>Open order</Button>
       <a href="/orders/new">New order</a>
       {open && (
-        <SidePanel title={title} onClose={() => setOpen(false)}>
+        <SidePanel title={title} subtitle="Purchased yesterday" onClose={() => setOpen(false)}>
           <StatusField />
           <Input type="file" aria-label="Attachment" />
           <Input aria-label="Note" value={note} onChange={(event) => setNote(event.target.value)} />

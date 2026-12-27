@@ -21,6 +21,8 @@ import { ArchwayMark } from './brand.js'
 
 export interface SidePanelProps {
   readonly title: string
+  /** A second line that describes the record without changing the panel's name. */
+  readonly subtitle?: string
   /** Change this when opening a different record in the same panel. */
   readonly recordKey?: string | number
   readonly onClose: () => void
@@ -54,7 +56,7 @@ function coverRoot(root: HTMLElement) {
   }
 }
 
-function PanelDialog({ title, recordKey, onClose, children, footer }: SidePanelProps) {
+function PanelDialog({ title, subtitle, recordKey, onClose, children, footer }: SidePanelProps) {
   const id = useId()
   const panel = useRef<HTMLElement | null>(null)
   const opener = useRef<HTMLElement | null>(null)
@@ -143,9 +145,18 @@ function PanelDialog({ title, recordKey, onClose, children, footer }: SidePanelP
     }
   }
 
+  const titleLine = modal ? <Dialog.Title>{title}</Dialog.Title> : <h2 id={id}>{title}</h2>
+  const subtitleId = subtitle ? id + '-subtitle' : undefined
   const heading = (
     <div className="aui-side-panel__heading">
-      {modal ? <Dialog.Title>{title}</Dialog.Title> : <h2 id={id}>{title}</h2>}
+      {subtitle ? (
+        <div className="aui-side-panel__title">
+          {titleLine}
+          <p id={subtitleId}>{subtitle}</p>
+        </div>
+      ) : (
+        titleLine
+      )}
       <button type="button" onClick={onClose}>
         <X aria-hidden="true" />
         <span>
@@ -171,7 +182,7 @@ function PanelDialog({ title, recordKey, onClose, children, footer }: SidePanelP
             <Dialog.Content
               className="aui-side-panel"
               aria-modal="true"
-              aria-describedby={undefined}
+              aria-describedby={subtitleId}
               ref={attach}
               onEscapeKeyDown={(event) => {
                 // Bring focus back from the toast before the panel restores its opener.
@@ -190,6 +201,7 @@ function PanelDialog({ title, recordKey, onClose, children, footer }: SidePanelP
           open
           className="aui-side-panel"
           aria-labelledby={id}
+          aria-describedby={subtitleId}
           ref={attach}
           onKeyDown={escape}
         >

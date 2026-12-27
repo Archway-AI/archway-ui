@@ -167,6 +167,8 @@ app's Tailwind scan. See [the running examples](examples/parts/README.md).
   the page. The original `AppFrame.panel` slot also works. Without a frame, such as inside Shopify,
   the panel opens as a full-screen modal at every width. Give it a record title, body,
   optional footer and an `onClose` that removes it. Keep the opener mounted for focus return.
+  Pass `subtitle` for a second line such as an order reference. It describes the panel for
+  screen readers and leaves the title as the panel name.
   Pass `recordKey` when switching records in the same panel. Resolving a title keeps focus
   where the user left it. The list remains interactive beside the panel. On a phone, Back
   returns to the list. There is one panel position. Filter covers the open record and
