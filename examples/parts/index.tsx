@@ -394,7 +394,9 @@ function SearchExamples() {
   const shared = { id: 'one', label: 'Open order', onSelect: () => setSelected('Order') }
   const params = new URLSearchParams(location.search)
   const attempts = useRef(0)
+  const empty = params.has('empty')
   const recent = async (query: string) => {
+    if (empty) return []
     if (params.has('offline')) throw new Error()
     if (!params.has('late')) return new Promise<never>(() => {})
     if (query !== 'new') await new Promise((resolve) => setTimeout(resolve, 350))
@@ -408,6 +410,7 @@ function SearchExamples() {
         search={{
           label: 'Find',
           showScope: params.has('scope'),
+          initialQuery: empty ? 'missing' : undefined,
           scopeCounts: params.has('capped') ? { query: 'order', app: 18 } : undefined,
           groups: [
             { heading: 'Recent', onSearchApp: recent },
@@ -415,6 +418,7 @@ function SearchExamples() {
               heading: 'People',
               onSearchApp: () => {
                 if (++attempts.current === 1) return Promise.reject()
+                if (empty) return []
                 return [
                   { id: 'people', label: 'Customer', onSelect: () => setSelected('Customer') },
                 ]
@@ -423,12 +427,14 @@ function SearchExamples() {
             {
               heading: 'Orders',
               onSearchApp: () =>
-                params.has('offline')
-                  ? Promise.reject()
-                  : [
-                      shared,
-                      { id: 'next', label: 'New order', onSelect: () => setSelected('Create') },
-                    ],
+                empty
+                  ? []
+                  : params.has('offline')
+                    ? Promise.reject()
+                    : [
+                        shared,
+                        { id: 'next', label: 'New order', onSelect: () => setSelected('Create') },
+                      ],
             },
           ],
         }}

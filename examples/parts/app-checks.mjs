@@ -55,6 +55,24 @@ export async function appChecks(check) {
       await page.getByText('Customer', { exact: true }).waitFor()
     }
   })
+  await check('Empty search distinguishes a failed group from a final zero', async (page) => {
+    await page.goto('/group-search?scope&empty')
+    await button(page, 'Find').click()
+    const status = page.locator('.aui-frame-search__panel > [role=status]')
+    const scope = page.locator('.aui-frame-search__scope')
+    const retry = button(page, 'Retry People')
+    await retry.waitFor()
+    assert.equal(await scope.innerText(), 'Orders')
+    assert.equal(
+      await status.textContent(),
+      'No results so far. Part of the search could not load.'
+    )
+    await retry.click()
+    await retry.waitFor({ state: 'hidden' })
+    assert.equal(await scope.innerText(), 'Orders 0')
+    assert.equal(await status.textContent(), 'No results found.')
+  })
+
   await check('Search announces pending, failed, repeated and capped matches', async (page) => {
     const status = page.locator('.aui-frame-search__panel > [role=status]')
     const scope = page.locator('.aui-frame-search__scope')

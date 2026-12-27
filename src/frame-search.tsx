@@ -261,8 +261,13 @@ function SearchPanel({
   // Recent can repeat a match. Keep both choices for navigation but count its ID once.
   const totals = query.trim() && scopeCounts?.query === query ? scopeCounts : undefined
   const matches = totals?.[scope] ?? new Set(rows.map(({ result }) => result.id)).size
-  const partial = totals?.[scope] === undefined && (pending || results.includes(null))
-  const status = pending ? 'Searching…' : failed ? 'Search failed.' : 'No results found.'
+  const hasFailure = results.includes(null)
+  const partial = totals?.[scope] === undefined && (pending || hasFailure)
+  function emptyStatus() {
+    if (failed) return 'Search failed.'
+    if (hasFailure) return 'No results so far. Part of the search could not load.'
+    return pending ? 'Searching…' : 'No results found.'
+  }
   const count = rows.length + (onAsk ? 1 : 0)
   if (cursor === null && rows.length) setCursor(rows[0].key)
   const active = cursor === 'ask' ? rows.length : rows.findIndex((row) => row.key === cursor)
@@ -470,7 +475,7 @@ function SearchPanel({
         >
           {rows.length
             ? `${partial ? 'At least ' : ''}${matches} ${matches === 1 ? 'result' : 'results'}`
-            : status}
+            : emptyStatus()}
           {!grouped && failed ? (
             <button
               className="aui-frame-search__retry"
