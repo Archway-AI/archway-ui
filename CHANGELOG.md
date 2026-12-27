@@ -73,6 +73,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The default segmented `TabsList` has no border. The page variant underlines the current view.
 - Switches, checkboxes, standalone selects, filters and metric values use more compact sizes. Filter chips have 6 px corners. `SelectField` forwards `aria-describedby` to its trigger.
 - Buttons and dialog text wrap between words. Button height utilities work again. Allow 44 px for a compact button's touch area on phones. Dialogs scroll when space is limited and are 1rem narrower on phones.
+- On phones, icon buttons with a label are at least 44 px wide, so a tight row of icons may need to wrap.
 - Toasts now have a maximum width of 320 px, down from 448 px. Simple ink toasts show a check.
 - `EmptyState` uses the surrounding page or card border and background. Its top and bottom padding increased from 40 px to 88 px each.
 - Full-screen panels use the shared dialog primitives. `SidePanel.recordKey` distinguishes switching records from a title update. `DataTable.onSort` delegates ordering to the app. Partial lists identify local sorts and keep selection during a reload.
