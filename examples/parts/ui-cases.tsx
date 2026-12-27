@@ -34,6 +34,7 @@ const note = 'The next renewal has been rescheduled to allow the customer to rev
 
 export function UiCases() {
   const [regions, setRegions] = useState(['North', 'East'])
+  const [moved, setMoved] = useState(false)
   return (
     <div className="grid min-w-0 grid-cols-1 gap-6">
       {['Reload', 'Release switch'].map((label) => (
@@ -44,7 +45,15 @@ export function UiCases() {
       ))}
       <div className="flex flex-col gap-1">
         <Button>Move up</Button>
-        <Button>Move down</Button>
+        {moved ? (
+          <Button key="undo" onClick={() => setMoved(false)}>
+            Undo move
+          </Button>
+        ) : (
+          <Button key="move" onClick={() => setMoved(true)}>
+            Move down
+          </Button>
+        )}
       </div>
       <div className="py-2">
         <Button className="h-7">Refresh</Button>

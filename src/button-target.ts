@@ -29,22 +29,32 @@ function splitGaps(group: HTMLElement) {
   })
 }
 
-const groups = new WeakMap<HTMLElement, { observer: ResizeObserver; users: number }>()
+const groups = new WeakMap<HTMLElement, { disconnect: () => void; users: number }>()
 
 export function watchButtonGroup(group: HTMLElement | null) {
   if (!group || typeof ResizeObserver === 'undefined') return
   let entry = groups.get(group)
   if (!entry) {
-    const observer = new ResizeObserver(() => splitGaps(group))
-    observer.observe(group)
-    entry = { observer, users: 0 }
+    const measure = () => splitGaps(group)
+    const resize = new ResizeObserver(measure)
+    resize.observe(group)
+    // A replacement can have exactly the same size as the old button.
+    const children = new MutationObserver(measure)
+    children.observe(group, { childList: true })
+    entry = {
+      users: 0,
+      disconnect() {
+        resize.disconnect()
+        children.disconnect()
+      },
+    }
     groups.set(group, entry)
   }
   const active = entry
   active.users++
   return () => {
     if (--active.users === 0) {
-      active.observer.disconnect()
+      active.disconnect()
       groups.delete(group)
     }
   }

@@ -39,6 +39,11 @@ export async function uiChecks(check) {
     assert.deepEqual(await hits(up, [-21.5, 17, 19]), ['Move up', 'Move up', 'Move down'])
     assert.deepEqual(await hits(down, [-19, -17, 21.5]), ['Move up', 'Move down', 'Move down'])
 
+    await down.click()
+    const undo = button(page, 'Undo move')
+    await undo.waitFor()
+    assert.deepEqual(await hits(undo, [-19, -17, 21.5]), ['Move up', 'Undo move', 'Undo move'])
+
     await page.goto('/app-cases?actions')
     await page.evaluate(() => document.fonts.ready)
     const actions = page.locator('.aui-frame__actions')
