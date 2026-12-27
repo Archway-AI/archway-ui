@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import {
+  ReorderableList,
   RangePlot,
   DevicePreview,
   Disclosure,
@@ -15,7 +16,6 @@ function UndoExample() {
   return (
     <Button
       variant="primary"
-
       onClick={() => {
         setArchived(true)
         show({ title: 'Order archived', actionLabel: 'Undo', onAction: () => setArchived(false) })
@@ -47,11 +47,25 @@ function AddressExample() {
   )
 }
 
+function MenuExample() {
+  const [items, setItems] = useState(['Home', 'Products', 'Contact'])
+  return (
+    <ReorderableList
+      label="Menu"
+      items={items}
+      getId={(item) => item}
+      getLabel={(item) => item}
+      onReorder={setItems}
+    />
+  )
+}
+
 export function ExtraCases() {
   return (
     <ToastProvider>
       <main className="grid min-w-0 gap-5 p-4 pb-24">
         <AddressExample />
+        <MenuExample />
         <div className="flex flex-wrap gap-4">
           <RangePlot low={-2} middle={1} high={4} formatValue={(n) => n + '%'} />
           <RangePlot low={0} middle={0} high={0} />

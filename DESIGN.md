@@ -387,3 +387,11 @@ Use positive pixel values. Scripts and form submissions are disabled.
 interval, a dot for the estimate and a dashed line at zero. The accessible name includes
 all three numbers. Supply a common `extent` at least as large as every absolute value
 to compare several results. Missing, non-finite or out-of-order values draw no plot.
+
+### Reorder a list
+
+Use `<ReorderableList label="Menu" items={links} getId={link => link.id} getLabel={link => link.title} onReorder={setLinks} />`.
+Supply stable unique IDs and update the order in the callback. Use `renderItem` for
+custom content. Drag the grip onto another row, or use Move up and Move down. The item
+keeps focus and its new position is announced. At the ends the unavailable direction
+stays focusable so a keyboard user can reverse direction.

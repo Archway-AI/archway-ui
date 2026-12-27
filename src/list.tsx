@@ -1,7 +1,7 @@
 'use client'
 
-import { useId, useRef, useState, type ReactNode } from 'react'
-import { Filter, Search, X } from 'lucide-react'
+import { useLayoutEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { GripVertical, Filter, Search, X } from 'lucide-react'
 import { Button, Input, SelectField } from './ui.js'
 import { SidePanel } from './page.js'
 import { describePageRange, hasNextPage, hasPreviousPage, type PageWindow } from './helpers.js'
@@ -166,5 +166,127 @@ export function TablePagination({
         </div>
       </div>
     </nav>
+  )
+}
+
+export interface ReorderableListProps<Item> {
+  readonly label: string
+  readonly items: readonly Item[]
+  readonly getId: (item: Item) => string
+  readonly getLabel: (item: Item) => string
+  readonly renderItem?: (item: Item) => ReactNode
+  readonly onReorder: (items: Item[]) => void
+}
+
+export function ReorderableList<Item>({
+  label,
+  items,
+  getId,
+  getLabel,
+  renderItem,
+  onReorder,
+}: ReorderableListProps<Item>) {
+  const list = useRef<HTMLOListElement>(null)
+  const [drag, setDrag] = useState<{ id: string; over: number } | null>(null)
+  const [announcement, announce] = useState('')
+  const pending = useRef<{ id: string; to: number; focus: HTMLElement } | null>(null)
+
+  useLayoutEffect(() => {
+    const move = pending.current
+    if (!move) return
+    pending.current = null
+    const item = items[move.to]
+    if (item === undefined || getId(item) !== move.id) return
+    move.focus.focus()
+    announce(`${getLabel(item)} moved to position ${move.to + 1} of ${items.length}.`)
+  }, [items, getId, getLabel])
+
+  function move(from: number, to: number, focus: HTMLElement) {
+    if (from === to || to < 0 || to >= items.length) return
+    const ordered = [...items]
+    const [item] = ordered.splice(from, 1)
+    if (item === undefined) return
+    ordered.splice(to, 0, item)
+    pending.current = { id: getId(item), to, focus }
+    onReorder(ordered)
+  }
+
+  function target(x: number, y: number) {
+    const row = document.elementFromPoint(x, y)?.closest('[data-reorder-row]')
+    if (!list.current || !row || row.parentElement !== list.current) return -1
+    return Array.from(list.current.children).indexOf(row)
+  }
+
+  return (
+    <>
+      <ol ref={list} data-slot="reorderable-list" aria-label={label}>
+        {items.map((item, index) => {
+          const name = getLabel(item)
+          const id = getId(item)
+          return (
+            <li
+              key={id}
+              tabIndex={-1}
+              data-reorder-row=""
+              aria-label={name}
+              className="flex flex-wrap items-center gap-2 border-b border-ds-line py-2 focus-visible:outline-2"
+              data-drop={drag?.over === index && drag.id !== id ? 'true' : undefined}
+            >
+              <span
+                aria-hidden="true"
+                data-slot="drag-handle"
+                className="inline-flex size-11 touch-none cursor-grab items-center justify-center text-ds-muted select-none active:cursor-grabbing"
+                onPointerDown={(event) => {
+                  if (!event.isPrimary || event.button !== 0) return
+                  event.currentTarget.setPointerCapture(event.pointerId)
+                  setDrag({ id, over: index })
+                }}
+                onPointerMove={(event) => {
+                  if (!event.currentTarget.hasPointerCapture(event.pointerId)) return
+                  const over = target(event.clientX, event.clientY)
+                  if (over !== drag?.over) setDrag({ id, over })
+                }}
+                onPointerUp={(event) => {
+                  if (!event.currentTarget.hasPointerCapture(event.pointerId)) return
+                  setDrag(null)
+                  move(
+                    index,
+                    target(event.clientX, event.clientY),
+                    event.currentTarget.parentElement!
+                  )
+                }}
+                onLostPointerCapture={() => setDrag(null)}
+              >
+                <GripVertical size={16} />
+              </span>
+              <div className="min-w-0 flex-1 basis-32 wrap-anywhere">
+                {renderItem ? renderItem(item) : name}
+              </div>
+              <div className="ml-auto flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  aria-label={`Move ${name} up`}
+                  aria-disabled={index === 0}
+                  onClick={(event) => move(index, index - 1, event.currentTarget)}
+                >
+                  Move up
+                </Button>
+                <Button
+                  size="sm"
+                  aria-label={`Move ${name} down`}
+                  aria-disabled={index === items.length - 1}
+                  onClick={(event) => move(index, index + 1, event.currentTarget)}
+                >
+                  Move down
+                </Button>
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+      <span className="sr-only" role="status">
+        {announcement}
+      </span>
+    </>
   )
 }

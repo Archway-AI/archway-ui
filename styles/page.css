@@ -271,3 +271,11 @@
 .aui-toaster > [data-slot='toast'] {
   pointer-events: auto;
 }
+
+[data-slot='reorderable-list'] > [data-drop='true'] {
+  background: var(--ds-selected);
+}
+[data-slot='reorderable-list'] button[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.5;
+}

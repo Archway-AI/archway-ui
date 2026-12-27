@@ -19,7 +19,7 @@ export async function extraChecks(check) {
         await button(page, 'Archive').click()
         const undo = button(page, 'Undo')
         await undo.hover()
-        const toast = page.getByRole('status')
+        const toast = page.getByRole('status').filter({ hasText: 'Order archived' })
         assert.equal(await toast.count(), 1)
         assert.equal(await toast.locator('[aria-live], [role=alert]').count(), 0)
         const box = await toast.boundingBox()
@@ -93,4 +93,29 @@ export async function extraChecks(check) {
       assert.equal(middle.x + middle.width / 2, tick.x + tick.width / 2)
     }
   )
+
+  await check('Moves keep focus, name the new position and work by drag', async (page) => {
+    await page.goto('/extra-cases')
+    const up = button(page, 'Move Products up')
+    await up.press('Enter')
+    const list = page.getByRole('list', { name: 'Menu' })
+    const rows = list.getByRole('listitem')
+    assert.equal(await rows.first().getAttribute('aria-label'), 'Products')
+    assert.equal(await up.getAttribute('aria-disabled'), 'true')
+    assert.ok(await up.evaluate((node) => node === document.activeElement))
+    await page
+      .getByRole('status')
+      .filter({ hasText: 'Products moved to position 1 of 3.' })
+      .waitFor()
+    await page.keyboard.press('Space')
+    assert.equal(await rows.first().getAttribute('aria-label'), 'Products')
+    const down = button(page, 'Move Products down')
+    await down.press('Space')
+    assert.ok(await down.evaluate((node) => node === document.activeElement))
+    await page.setViewportSize({ width: 390, height: 844 })
+    await rows.first().locator('[data-slot=drag-handle]').dragTo(rows.last())
+    assert.equal(await rows.last().getAttribute('aria-label'), 'Home')
+    assert.ok(await rows.last().evaluate((node) => node === document.activeElement))
+    await page.getByRole('status').filter({ hasText: 'Home moved to position 3 of 3.' }).waitFor()
+  })
 }

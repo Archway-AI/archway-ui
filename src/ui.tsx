@@ -70,6 +70,8 @@ export {
 } from './display.js'
 export { type DataTableColumn, type DataTableProps, DataTable, EditableCell } from './data-table.js'
 export {
+  type ReorderableListProps,
+  ReorderableList,
   type AppliedFilter,
   type ListControlsProps,
   ListControls,
