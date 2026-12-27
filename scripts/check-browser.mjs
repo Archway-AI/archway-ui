@@ -2,7 +2,7 @@
 import { once } from 'node:events'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
-import { accountSwap } from '../examples/frame/account-checks.mjs'
+import { accountSwap, accountTwins } from '../examples/frame/account-checks.mjs'
 import { appChecks } from '../examples/parts/app-checks.mjs'
 import { chartChecks } from '../examples/parts/chart-checks.mjs'
 import { extraChecks } from '../examples/parts/extra-checks.mjs'
@@ -59,6 +59,7 @@ async function check(browser, suite) {
     if (suite === 'frame' && /^passed/i.test(report)) {
       for (const width of [1440, 390]) {
         for (const input of ['keyboard', 'mouse']) await accountSwap(page, width, input)
+        await accountTwins(page, width)
       }
     }
     if (suite === 'parts' && /^passed/i.test(report)) await interactions(page)

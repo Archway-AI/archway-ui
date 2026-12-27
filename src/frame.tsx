@@ -1360,7 +1360,11 @@ function AccountMenu({
   const settings = opened ? opened.mySettings : mySettings
   const shown = opened?.items ?? account.items
   const rows = shown.map((entry, place) => {
-    const same = account.items.find((item) => item.label === entry.label)
+    const shares = (item: FrameAction) => item.label === entry.label
+    // Rows with one name cannot be told apart, so each keeps the action it opened with.
+    if (shown.filter(shares).length > 1 || account.items.filter(shares).length > 1)
+      return { place, personal: entry.personal, entry }
+    const same = account.items.find(shares)
     const candidate = account.items[place]
     // A row that moved already belongs to its original label.
     const renamed =

@@ -38,6 +38,7 @@ the first npm release of that package. Check npm for it before you start.
   line, then the app's entries with Sign out last. The arrow keys pass through the three themes
   as they pass through the entries. An open menu keeps its rows. An in-place rename updates the
   words and action together. When the entry count changes, a rename waits until the next open.
+  Give each entry a name of its own. Entries that share one keep the action they opened with.
   On a wide screen an organization menu with only links has no title. A phone shows the title and
   Close.
 - **Use the store's initials.** Pass the store name to `StoreIcon` for a soft square with its

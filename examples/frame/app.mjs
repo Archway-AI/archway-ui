@@ -63,6 +63,8 @@ export function readOptions(url) {
     /* The answer adds the number of new notifications to their entry. */
     news: query.get('news') === '1',
     swap: query.get('swap') === '1',
+    /* Two entries share a name and change places with the answer. */
+    twins: query.get('twins') === '1',
     /* The app's chosen store is one Console does not list. */
     unlisted: query.get('unlisted') === '1',
     /* Exercise the bar without approvals and the assistant. */
@@ -994,6 +996,13 @@ function Frame({ options, searchOverride, children }) {
       label,
       onSelect: () => setStatus('Opened ' + label),
     }))
+  }
+  if (options.twins) {
+    const pages = state === 'loading' ? ['first', 'second'] : ['second', 'first']
+    account.items = [
+      ...pages.map((name) => ({ label: 'Open', onSelect: () => setStatus('Opened ' + name) })),
+      { label: 'Sign out', onSelect: () => setStatus('Opened Sign out') },
+    ]
   }
   const showInbox = inbox && !issue
   const assistant = options.bare

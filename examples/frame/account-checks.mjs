@@ -33,3 +33,26 @@ export async function accountSwap(page, width, input) {
   assert.equal(await menu.getByRole('menuitem', { name: 'Help' }).count(), 0)
   await page.keyboard.press('Escape')
 }
+
+/* Two entries with one name: each row runs the action it opened with, also after an update. */
+export async function accountTwins(page, width) {
+  await page.setViewportSize({ width, height: 844 })
+  for (const updated of [false, true]) {
+    for (const [place, name] of ['first', 'second'].entries()) {
+      await page.goto('/inbox?console=late&hold=1&twins=1')
+      await page.getByRole('button', { name: /^Account,/ }).click()
+      const rows = page.getByRole('menuitem', { name: 'Open', exact: true })
+      await rows.first().waitFor()
+      if (updated) {
+        await page.evaluate(() => window.dispatchEvent(new Event('ex:answer')))
+        await page.locator('.aui-frame:not([data-console="loading"])').waitFor()
+      }
+      assert.equal(await rows.count(), 2)
+      await rows.nth(place).click()
+      assert.equal(
+        await page.getByRole('status').filter({ hasText: 'Opened' }).innerText(),
+        'Opened ' + name
+      )
+    }
+  }
+}
