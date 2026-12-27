@@ -286,7 +286,8 @@ test('the pages of a menu entry are a list inside it, and their links are made s
 test('menu and tab counts distinguish zero, loading and an omitted count', async () => {
   const pages = [
     { id: 'all', label: 'All', href: '/', count: 0, showZero: true },
-    { id: 'open', label: 'Open', href: '/open', count: 7, countLoading: true },
+    { id: 'open', label: 'Waiting', href: '/open', count: 7, countLoading: true },
+    { id: 'first', label: 'First load', href: '/first', countLoading: true },
     { id: 'closed', label: 'Closed', href: '/closed', count: 0 },
     { id: 'other', label: 'Other', href: '/other', showZero: true },
   ]
@@ -296,9 +297,15 @@ test('menu and tab counts distinguish zero, loading and an omitted count', async
   })
   for (const label of ['Help Desk', 'Inbox pages']) {
     const nav = named(tags(page, 'nav'), label)
-    assert.deepEqual(tags(nav, 'a').map(name), ['All 0', 'Open Loading count', 'Closed', 'Other'])
-    assert.equal(classed(nav, 'aui-frame-count').length, 2)
-    assert.deepEqual(drawn(tags(nav, 'a')[1]!), ['…'])
+    assert.deepEqual(tags(nav, 'a').map(name), [
+      'All 0',
+      'Waiting, count loading',
+      'First load, count loading',
+      'Closed',
+      'Other',
+    ])
+    assert.equal(classed(nav, 'aui-frame-count').length, 3)
+    for (const link of tags(nav, 'a').slice(1, 3)) assert.deepEqual(drawn(link), ['…'])
   }
 })
 

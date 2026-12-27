@@ -16,6 +16,13 @@ export async function appChecks(check) {
     assert.ok(await link.getByTitle('at least 14 open items').isVisible())
   })
 
+  await check('A loading count reads as a phrase after the tab name', async (page) => {
+    await load(page, '?tabs&loading')
+    const waiting = page.getByRole('link', { name: 'Waiting, count loading', exact: true })
+    assert.equal(await waiting.count(), 1)
+    assert.equal(await waiting.locator('.aui-frame-count').innerText(), '…')
+  })
+
   await check('App and Console notices can be retried separately', async (page) => {
     await load(page, '?notices')
     const unavailable = page.getByText('Console is not answering.')

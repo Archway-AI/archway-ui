@@ -547,9 +547,8 @@ function Count({
 }) {
   if (loading)
     return (
-      <span className="aui-frame-count">
-        <span aria-hidden="true">…</span>
-        <span className="aui-frame-sr">Loading count</span>
+      <span className="aui-frame-count" aria-hidden="true">
+        …
       </span>
     )
   return value || (showZero && value === 0) ? (
@@ -1109,7 +1108,12 @@ function NavLink({
   readonly Link: ArchwayShellLink
 } & Omit<ArchwayShellLinkProps, 'href'>) {
   return (
-    <Link {...rest} href={safeShellHref(item.href)} aria-current={current ? 'page' : undefined}>
+    <Link
+      aria-label={item.countLoading ? item.label + ', count loading' : undefined}
+      {...rest}
+      href={safeShellHref(item.href)}
+      aria-current={current ? 'page' : undefined}
+    >
       {item.icon ? <Glyph name={item.icon} /> : null}
       <span className="aui-frame-menu__label" title={item.label}>
         {item.label}

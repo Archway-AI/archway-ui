@@ -105,6 +105,9 @@ export function AppCases() {
               pages: [
                 { id: 'all', label: 'All', count: 2, href: '/app-cases' },
                 { id: 'new', label: 'New', count: 1, href: '/app-cases?new' },
+                ...(params.has('loading')
+                  ? [{ id: 'waiting', label: 'Waiting', href: '/waiting', countLoading: true }]
+                  : []),
               ],
             }
           : undefined
