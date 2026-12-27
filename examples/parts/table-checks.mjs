@@ -3,6 +3,52 @@ import assert from 'node:assert/strict'
 const phone = { width: 390, height: 844 }
 
 export async function tableChecks(check) {
+  await check('Select all is unchecked and disabled while placeholders load', async (page) => {
+    await page.goto('/table-cases')
+    const box = page.getByRole('checkbox', { name: 'Select all rows' })
+    await box.click()
+    assert.ok(await box.isChecked())
+    await page.getByRole('button', { name: 'Start reload' }).click()
+    assert.ok(await box.isDisabled())
+    assert.equal(await box.getAttribute('aria-checked'), 'false')
+    await page.getByRole('button', { name: 'Finish reload' }).click()
+    assert.ok((await box.isEnabled()) && (await box.isChecked()))
+  })
+
+  await check('Keyboard focus follows a removed row through the last customer', async (page) => {
+    await page.goto('/table-cases?keys')
+    const group = page.getByRole('group', { name: 'Customers' })
+    const remove = page.getByRole('button', { name: 'Remove first customer' })
+    await group.locator('tbody tr').first().focus()
+    for (const name of ['Ruth', 'Eve']) {
+      await remove.evaluate((button) => button.click())
+      assert.equal(await group.locator('tr:focus').getAttribute('data-row-id'), name)
+    }
+    await remove.evaluate((button) => button.click())
+    assert.ok(await group.evaluate((node) => node.matches(':focus')))
+    await page.goto('/table-cases?keys')
+    await group.locator('tbody tr').first().focus()
+    await remove.press('Enter')
+    assert.ok(await remove.evaluate((node) => node.matches(':focus')))
+  })
+
+  await check('A slow reorder announces the move after the saved order arrives', async (page) => {
+    await page.goto('/table-cases?slow')
+    const move = page.getByRole('button', { name: 'Move Print down' })
+    const status = page.getByRole('status').filter({ hasText: 'Print moved to position 2 of 2.' })
+    await move.press('Enter')
+    const finish = page.getByRole('button', { name: 'Finish saving' })
+    assert.ok(await finish.isEnabled())
+    assert.equal(await status.count(), 0)
+    await finish.evaluate((button) => button.click())
+    await status.waitFor()
+    assert.ok(await move.evaluate((node) => node.matches(':focus')))
+    await page.getByRole('button', { name: 'Move Print up' }).press('Enter')
+    await finish.press('Enter')
+    await page.getByRole('status').filter({ hasText: 'Print moved to position 1 of 2.' }).waitFor()
+    assert.ok(await finish.evaluate((node) => node.matches(':focus')))
+  })
+
   await check('Phone edits keep the server sort and restore focus', async (page) => {
     await page.setViewportSize(phone)
     await page.goto('/table-cases')

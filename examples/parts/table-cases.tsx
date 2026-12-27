@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { DecisionCard } from '@archwayai/ui/decision'
-import { Button, DataTable, EditableCell, EmptyState } from '@archwayai/ui/ui'
+import { Button, DataTable, EditableCell, EmptyState, ReorderableList } from '@archwayai/ui/ui'
 
 const records = ['Maya', 'Ruth', 'Eve']
 const compare = (a: string, b: string) => a.localeCompare(b)
@@ -66,8 +66,36 @@ function EditExample() {
   )
 }
 
+function SlowSaveExample() {
+  const [items, setItems] = useState(['Print', 'Pack'])
+  const [pending, setPending] = useState<string[] | null>(null)
+  return (
+    <>
+      <ReorderableList
+        label="Tasks"
+        items={items}
+        getId={(item) => item}
+        getLabel={(item) => item}
+        onReorder={setPending}
+      />
+      <Button
+        aria-disabled={!pending}
+        onClick={() => {
+          if (!pending) return
+          setItems(pending)
+          setPending(null)
+        }}
+      >
+        Finish saving
+      </Button>
+    </>
+  )
+}
+
 export function TableCases() {
-  return new URLSearchParams(location.search).has('editing') ? <EditExample /> : <OrdersExample />
+  const params = new URLSearchParams(location.search)
+  if (params.has('slow')) return <SlowSaveExample />
+  return params.has('editing') ? <EditExample /> : <OrdersExample />
 }
 
 function OrdersExample() {
@@ -106,6 +134,11 @@ function OrdersExample() {
       <Button onClick={() => setLoading(!loading)}>
         {loading ? 'Finish reload' : 'Start reload'}
       </Button>
+      {keys && (
+        <Button onClick={() => setRows(rows.slice(1))} disabled={!rows.length}>
+          Remove first customer
+        </Button>
+      )}
       <DataTable
         label="Customers"
         keyboardNavigation={keys}

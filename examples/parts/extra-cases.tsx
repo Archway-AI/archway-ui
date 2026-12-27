@@ -6,6 +6,12 @@ import {
   Disclosure,
   Input,
   Button,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+  DialogTrigger,
+  SidePanel,
   ToastProvider,
   useToast,
 } from '@archwayai/ui/ui'
@@ -13,16 +19,51 @@ import {
 function UndoExample() {
   const show = useToast()
   const [archived, setArchived] = useState(false)
+  const [undos, setUndos] = useState(0)
   return (
-    <Button
-      variant="primary"
-      onClick={() => {
-        setArchived(true)
-        show({ title: 'Order archived', actionLabel: 'Undo', onAction: () => setArchived(false) })
-      }}
-    >
-      {archived ? 'Archived' : 'Archive'}
-    </Button>
+    <>
+      <Button
+        variant="primary"
+        onClick={() => {
+          setArchived(true)
+          show({
+            title: 'Order archived',
+            actionLabel: 'Undo',
+            onAction: () => {
+              setArchived(false)
+              setUndos((n) => n + 1)
+            },
+          })
+        }}
+      >
+        {archived ? 'Archived' : 'Archive'}
+      </Button>
+      {undos > 0 && <span>Restored {undos}</span>}
+    </>
+  )
+}
+
+function ModalExample() {
+  const [open, setOpen] = useState(false)
+  return (
+    <main>
+      <Button onClick={() => setOpen(true)}>Open panel</Button>
+      {open && (
+        <SidePanel title="Orders" onClose={() => setOpen(false)}>
+          <UndoExample />
+        </SidePanel>
+      )}
+      <Dialog>
+        <DialogTrigger asChild>
+          <Button>Open dialog</Button>
+        </DialogTrigger>
+        <DialogContent>
+          <DialogTitle>Orders</DialogTitle>
+          <DialogDescription>Archive an order or close this window.</DialogDescription>
+          <UndoExample />
+        </DialogContent>
+      </Dialog>
+    </main>
   )
 }
 
@@ -61,6 +102,12 @@ function MenuExample() {
 }
 
 export function ExtraCases() {
+  if (new URLSearchParams(location.search).has('modal'))
+    return (
+      <ToastProvider>
+        <ModalExample />
+      </ToastProvider>
+    )
   return (
     <ToastProvider>
       <main className="grid min-w-0 gap-5 p-4 pb-24">

@@ -118,4 +118,96 @@ export async function extraChecks(check) {
     assert.ok(await rows.last().evaluate((node) => node === document.activeElement))
     await page.getByRole('status').filter({ hasText: 'Home moved to position 3 of 3.' }).waitFor()
   })
+
+  for (const kind of ['panel', 'dialog']) {
+    const open = async (page) => {
+      if (kind === 'panel') await page.setViewportSize({ width: 390, height: 844 })
+      await page.goto('/extra-cases?modal')
+      await button(page, 'Open ' + kind).click()
+      await button(page, 'Archive').press('Enter')
+    }
+    await check('Undo is visible and clickable above a ' + kind, async (page) => {
+      await open(page)
+      const undo = button(page, 'Undo')
+      await undo.waitFor()
+      const live = page.getByRole('status').filter({ hasText: 'Order archived' })
+      assert.equal(await live.count(), 1)
+      assert.equal(await live.getAttribute('aria-live'), 'polite')
+      assert.ok(
+        await live.evaluate(
+          (n) => n.parentNode === document.body && !n.closest('[inert],[aria-hidden=true]')
+        )
+      )
+      assert.equal(await live.locator('[aria-live], [role=status], [role=alert]').count(), 0)
+      await undo.click()
+      await page.getByText('Restored 1').waitFor()
+      assert.ok(await page.getByRole('dialog').isVisible())
+      assert.ok(await button(page, 'Archive').evaluate((n) => n.matches(':focus')))
+    })
+    await check(
+      'Keyboard users can undo, return and close the ' + kind + ' with Escape',
+      async (page) => {
+        await open(page)
+        const undo = button(page, 'Undo')
+        const reach = async () => {
+          for (let i = 0; i < 4; i++) {
+            await page.keyboard.press('Tab')
+            if (await undo.evaluate((n) => n.matches(':focus'))) return
+          }
+          assert.fail('Tab never reached Undo')
+        }
+        await reach()
+        await page.keyboard.press('Shift+Tab')
+        assert.ok(
+          await page.getByRole('dialog').evaluate((n) => n.contains(document.activeElement))
+        )
+        await reach()
+        await page.keyboard.press('Enter')
+        assert.ok(await button(page, 'Archive').evaluate((n) => n.matches(':focus')))
+        await page.keyboard.press('Enter')
+        await reach()
+        await page.keyboard.press('Escape')
+        await page.getByRole('dialog').waitFor({ state: 'detached' })
+        assert.ok(await undo.isVisible())
+        await page.waitForFunction(() => document.activeElement?.textContent?.startsWith('Open '))
+        assert.ok(await button(page, 'Open ' + kind).evaluate((n) => n.matches(':focus')))
+      }
+    )
+  }
+  await check('Undo runs only once for two synchronous activations', async (page) => {
+    await page.goto('/extra-cases')
+    await button(page, 'Archive').click()
+    await button(page, 'Undo').evaluate((n) => {
+      n.click()
+      n.click()
+    })
+    assert.equal(await page.getByText(/^Restored/).innerText(), 'Restored 1')
+  })
+  await check('Undo restores keyboard focus outside a modal', async (page) => {
+    await page.goto('/extra-cases')
+    await button(page, 'Archive').press('Enter')
+    await button(page, 'Undo').press('Enter')
+    assert.ok(await button(page, 'Archive').evaluate((n) => n.matches(':focus')))
+  })
+  await check('A replacement toast stays paused under a stationary pointer', async (host) => {
+    const page = await host
+      .context()
+      .browser()
+      .newPage({ baseURL: (await host.goto('/extra-cases')).url() })
+    try {
+      await page.clock.install()
+      await page.goto('/extra-cases')
+      await button(page, 'Archive').click()
+      const undo = button(page, 'Undo')
+      await undo.hover()
+      await button(page, 'Archived').evaluate((n) => n.click())
+      await page.clock.fastForward(5000)
+      assert.ok(await undo.isVisible())
+      await page.mouse.move(0, 0)
+      await page.clock.fastForward(5000)
+      await undo.waitFor({ state: 'detached', timeout: 3000 })
+    } finally {
+      await page.close()
+    }
+  })
 }

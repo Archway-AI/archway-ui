@@ -8,6 +8,27 @@ async function load(page, query = '') {
 }
 
 export async function appChecks(check) {
+  await check('A labelled partial count keeps its lower bound', async (page) => {
+    await load(page, '?partial')
+    const link = page.getByRole('link', { name: /^All reviews/ })
+    assert.equal(await link.locator('[aria-hidden=true]').innerText(), '14+')
+    assert.match(await link.ariaSnapshot(), /All reviews at least 14 open items/)
+    assert.ok(await link.getByTitle('at least 14 open items').isVisible())
+  })
+
+  await check('App and Console notices can be retried separately', async (page) => {
+    await load(page, '?notices')
+    const unavailable = page.getByText('Console is not answering.')
+    const reviews = page.getByText('Reviews could not load.')
+    assert.ok(await unavailable.isVisible())
+    assert.ok(await reviews.isVisible())
+    await button(page, 'Retry reviews').click()
+    assert.ok(await reviews.isHidden())
+    assert.ok(await unavailable.isVisible())
+    await button(page, 'Try again').click()
+    assert.ok(await unavailable.isHidden())
+  })
+
   await check('Search keeps successful groups usable while others wait or fail', async (page) => {
     await page.goto('/group-search')
     await page.getByRole('button', { name: 'Find' }).click()

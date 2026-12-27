@@ -31,6 +31,11 @@ export function AppCases() {
   const [open, setOpen] = useState(false)
   const [ready, setReady] = useState(true)
   const [route, setRoute] = useState(false)
+  const [offline, setOffline] = useState(params.has('notices'))
+  const [failed, setFailed] = useState(params.has('notices'))
+  const count = params.has('partial')
+    ? { count: 14, countLabel: '14 open items', countAtLeast: true }
+    : {}
   const organization = params.get('org') ?? 'Example organization'
   const store = demo.stores[0]!
   const plain = params.has('plain')
@@ -41,24 +46,35 @@ export function AppCases() {
       appName={name}
       organizationName={organization}
       console={
-        arrows === 'none'
-          ? 'none'
-          : {
-              ...demo,
-              stores: params.has('paused')
-                ? [store, { ...demo.stores[1]!, disabledReason: 'Paused' }]
-                : demo.stores,
-              org: { ...demo.org, name: organization },
-              apps: arrows === 'all' ? demo.apps : [],
-              links: {
-                home: '/',
-                stores: '/stores',
-                people: null,
-                attention: '/attention',
-                orgSettings: null,
-                mySettings: '/settings',
-              },
+        offline
+          ? 'unavailable'
+          : arrows === 'none'
+            ? 'none'
+            : {
+                ...demo,
+                stores: params.has('paused')
+                  ? [store, { ...demo.stores[1]!, disabledReason: 'Paused' }]
+                  : demo.stores,
+                org: { ...demo.org, name: organization },
+                apps: arrows === 'all' ? demo.apps : [],
+                links: {
+                  home: '/',
+                  stores: '/stores',
+                  people: null,
+                  attention: '/attention',
+                  orgSettings: null,
+                  mySettings: '/settings',
+                },
+              }
+      }
+      onRetryConsole={() => setOffline(false)}
+      notice={
+        failed
+          ? {
+              text: 'Reviews could not load.',
+              action: { label: 'Retry reviews', onSelect: () => setFailed(false) },
             }
+          : undefined
       }
       store={
         arrows === 'all'
@@ -67,7 +83,7 @@ export function AppCases() {
       }
       nav={{
         kind: 'menu',
-        groups: [{ items: [{ id: 'list', label: 'All reviews', href: '/app-cases' }] }],
+        groups: [{ items: [{ id: 'list', label: 'All reviews', href: '/app-cases', ...count }] }],
       }}
       title="Reviews"
       titleBadge={<Badge>Sample data</Badge>}

@@ -22,9 +22,12 @@ export function FormCases() {
 }
 
 export function GuardCases() {
+  const [multi] = useState(() => new URLSearchParams(location.search).has('multi'))
   const [draft, setDraft] = useState('')
+  const [second, setSecond] = useState('')
   const [tab, setTab] = useState('note')
   const guard = useRef<UnsavedChangesHandle>(null)
+  const navigate = (href: string) => history.pushState(null, '', href)
   return (
     <main className="grid gap-4 p-4">
       <Tabs
@@ -39,14 +42,28 @@ export function GuardCases() {
       </Tabs>
       <Input aria-label="Draft" value={draft} onChange={(e) => setDraft(e.target.value)} />
       <a href="/records?view=list#latest">All records</a>
+      <a href="#section">Jump to details</a>
+      <h2 id="section">Details</h2>
       <UnsavedChanges
         ref={guard}
         changes={draft ? [{ label: 'Note', before: '', after: draft }] : []}
         onSave={() => setDraft('')}
         onDiscard={() => setDraft('')}
-        onNavigate={(href) => history.pushState(null, '', href)}
+        onNavigate={navigate}
         leaveDialog={{ description: 'Your note will be lost.' }}
       />
+      {multi && (
+        <>
+          <Input aria-label="Details" value={second} onChange={(e) => setSecond(e.target.value)} />
+          <UnsavedChanges
+            changes={second ? [{ label: 'Details', before: '', after: second }] : []}
+            onSave={() => setSecond('')}
+            onDiscard={() => setSecond('')}
+            onNavigate={navigate}
+            leaveDialog={{ description: 'Your details will be lost.' }}
+          />
+        </>
+      )}
     </main>
   )
 }
