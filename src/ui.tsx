@@ -179,7 +179,7 @@ export function CardHeader({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
       data-slot="card-header"
-      className={cn('flex flex-col gap-1 border-b border-ds-line px-4 py-2.5', className)}
+      className={cn('flex flex-col gap-1 border-b border-ds-line px-4 py-[0.6875rem]', className)}
       {...props}
     />
   )
@@ -365,7 +365,7 @@ export function DialogContent({
       <RadixDialog.Content
         data-slot="dialog-content"
         className={cn(
-          'fixed top-1/2 left-1/2 z-50 w-[calc(100%-1rem)] max-w-lg max-h-[calc(100dvh-1rem)] overflow-auto wrap-break-word -translate-x-1/2 -translate-y-1/2 rounded-ds-lg border border-ds-line bg-ds-card p-6 text-ds-foreground shadow-lg',
+          'fixed top-1/2 left-1/2 z-50 w-[calc(100%-1rem)] max-w-lg max-h-[calc(100dvh-1rem)] overflow-auto wrap-break-word -translate-x-1/2 -translate-y-1/2 rounded-ds-lg border border-ds-line bg-ds-card text-ds-foreground shadow-lg',
           className
         )}
         {...props}

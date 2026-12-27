@@ -81,12 +81,23 @@
   min-width: 0;
 }
 
-/* The gray foot reaches the edges of the dialog. A dialog with other padding sets --aui-dialog-pad. */
-.aui-dialog-footer {
-  align-items: center;
-  margin: 1.5rem calc(-1 * var(--aui-dialog-pad, 1.5rem)) calc(-1 * var(--aui-dialog-pad, 1.5rem));
-  padding: 0.8125rem var(--aui-dialog-pad, 1.5rem);
-  background-color: var(--ds-rail);
+/* The gray foot reaches the edges of its dialog. Both read --aui-dialog-pad. The layer lets an
+   app's utility classes win. */
+@layer components {
+  [data-slot='dialog-content'] {
+    --aui-dialog-pad: 1.5rem;
+    padding: var(--aui-dialog-pad);
+  }
+  @media (max-width: 25rem) {
+    [data-slot='dialog-content'] {
+      --aui-dialog-pad: min(1.5rem, 5vw);
+    }
+  }
+  .aui-dialog-footer {
+    margin: 1.5rem calc(-1 * var(--aui-dialog-pad)) calc(-1 * var(--aui-dialog-pad));
+    padding: 0.8125rem var(--aui-dialog-pad);
+    background-color: var(--ds-rail);
+  }
 }
 
 .aui-change-list {

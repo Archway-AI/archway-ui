@@ -350,7 +350,7 @@ export function ExecutiveAwarenessList({
       data-read-only="true"
       className={cn('rounded-ds-md border border-ds-line bg-ds-card', className)}
     >
-      <CardHeader className="border-b border-ds-line px-4 py-3">
+      <CardHeader>
         <CardTitle>{title}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col divide-y divide-ds-line px-4 py-2">

@@ -22,7 +22,7 @@ type RenderPage = (body: ReactNode, actions: ReactNode) => ReactNode
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Card className="min-w-0">
-      <CardHeader className="border-b border-ds-line px-4 py-3">
+      <CardHeader>
         <CardTitle className="text-sm font-medium tracking-normal">{title}</CardTitle>
       </CardHeader>
       {children}

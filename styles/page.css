@@ -168,16 +168,6 @@
   margin: 0;
 }
 
-@media (max-width: 25rem) {
-  [data-slot='dialog-content']:has(.aui-dialog-footer) {
-    padding: min(1.5rem, 5vw);
-  }
-  [data-slot='dialog-content'] .aui-dialog-footer {
-    margin: 1rem max(-1.5rem, -5vw) max(-1.5rem, -5vw);
-    padding: 0.75rem min(1.5rem, 5vw);
-  }
-}
-
 [data-slot='tabs-list'][data-variant='page'] {
   display: flex;
   flex-wrap: wrap;

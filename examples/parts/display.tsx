@@ -16,7 +16,7 @@ import {
 
 function Heading({ title, note }: { title: string; note?: string }) {
   return (
-    <CardHeader className="gap-0.5 border-b border-ds-line px-4 py-3">
+    <CardHeader className="gap-0.5">
       <CardTitle className="text-sm font-medium tracking-normal">{title}</CardTitle>
       {note && <p className="text-[0.8125rem] leading-[1.125rem] text-ds-muted">{note}</p>}
     </CardHeader>
@@ -206,7 +206,7 @@ export function ChartExample({ kind }: Pick<ChartProps, 'kind'>) {
   if (kind === 'line') {
     return (
       <Card>
-        <CardHeader className="flex-row flex-wrap items-baseline justify-between px-5 py-3">
+        <CardHeader className="flex-row flex-wrap items-baseline justify-between">
           <CardTitle className="text-sm tracking-normal">Delivered by hour</CardTitle>
           <span className="text-[0.8125rem] text-ds-muted">Target 99%</span>
         </CardHeader>

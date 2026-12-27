@@ -1355,9 +1355,10 @@ function AccountMenu({
   readonly defaultOpen: boolean
 }) {
   /* An open menu keeps the rows it opened with, so none moves under a pointer. */
-  const [opened, setOpened] = useState(defaultOpen ? { mySettings } : null)
+  const now = { mySettings, labels: account.items.map((entry) => entry.label) }
+  const [opened, setOpened] = useState(defaultOpen ? now : null)
   const settings = opened ? opened.mySettings : mySettings
-  const items = account.items
+  const items = account.items.filter((entry) => !opened || opened.labels.includes(entry.label))
   const own = items.filter((entry) => entry.personal)
   const others = items.filter((entry) => !entry.personal)
   const rowOf = (entry: (typeof items)[number]) => {
@@ -1372,13 +1373,18 @@ function AccountMenu({
       <DropdownMenu.Item
         key={entry.label}
         className="aui-frame-menu__row"
+        aria-keyshortcuts={entry.shortcut}
         onSelect={entry.onSelect}
       >
         {row}
       </DropdownMenu.Item>
     ) : (
       <DropdownMenu.Item key={entry.label} asChild>
-        <Link href={safeShellHref(entry.href)} className="aui-frame-menu__row">
+        <Link
+          href={safeShellHref(entry.href)}
+          className="aui-frame-menu__row"
+          aria-keyshortcuts={entry.shortcut}
+        >
           {row}
         </Link>
       </DropdownMenu.Item>
@@ -1402,7 +1408,7 @@ function AccountMenu({
   return (
     <DropdownMenu.Root
       defaultOpen={defaultOpen}
-      onOpenChange={(open) => setOpened(open ? { mySettings } : null)}
+      onOpenChange={(open) => setOpened(open ? now : null)}
     >
       <DropdownMenu.Trigger asChild>
         <button type="button" className="aui-frame__person" aria-label={`Account, ${label}`}>

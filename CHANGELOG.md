@@ -34,15 +34,23 @@ These changes apply even if you leave your app code as it is.
   the question is open can leave without confirmation.
 - Missing and non-finite chart readings leave gaps. Check the spoken “No data” and that
   zero still draws a reading. `ChartPoint.value` remains a number.
-- `DialogFooter` now draws a gray band to the edges of the dialog. It expects the standard
-  dialog padding. Set `--aui-dialog-pad` on a dialog with other padding, and remove your own
-  negative margins and borders from the footer.
-- `CardHeader` is a compact row with a line below it, and `CardContent` has the same padding on
-  all four sides. Remove your own header borders and check content that set its top padding to
-  zero. `EmptyState` has a smaller title and an icon tile without a border.
-- The account menu lists My settings, the theme on one line, and then the app's entries. Put
-  Sign out last. Remove an own My settings entry. Entries accept `icon`, `shortcut` and `personal`, which
-  puts an entry such as My accounts beside My settings.
+- `DialogFooter` now draws a gray band to the edges of the dialog. Nothing may follow it. Dialog
+  padding comes from `--aui-dialog-pad`, which is narrower on small phones. For other padding set
+  that variable, for example `[--aui-dialog-pad:1rem]`, in place of a `p-*` class. Remove your own
+  negative margins, borders and backgrounds from the footer.
+- `CardHeader` is a compact row with a line below it, `CardTitle` is 13 px in medium weight, and
+  `CardContent` has 16 px on all four sides. `CardFooter` has 16 px at the sides and 12 px above
+  and below. In your cards, remove `border-*`, `p*-*` and title size classes from the header, a
+  `border-t` from the part after it, and `pt-0` or `pt-6` from the content. Check headers with a
+  description or controls, and wrappers of your own around these parts.
+- `EmptyState` has a smaller title and an icon tile without a border. It draws every icon at 14 px
+  in the text color, so remove a size or color from the icon.
+- The account menu lists My settings, entries marked `personal` such as My accounts, the theme on
+  one line, and then the app's entries. Put Sign out last. Remove your own My settings entry.
+  `icon` takes the name of a frame icon. `shortcut` shows a key that your app handles itself. The
+  menu keeps the entries it opened with until it closes.
+- On a wide screen the organization menu has no title when there is nothing to search. Its name
+  for screen readers and the Close button for the keyboard remain. Phones show both.
 - A frame notice can appear alongside the Console outage message. Check that each action
   retries the right request.
 

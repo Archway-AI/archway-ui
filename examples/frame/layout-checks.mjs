@@ -214,3 +214,24 @@ export async function landmarks(load) {
       'The skip target must be one main with the title and action, outside any named region'
     )
 }
+
+/* A menu with only links covers a phone and a zoomed page, so its title and Close stay there. */
+export async function bareMenu(load) {
+  for (const size of [
+    [390, 844],
+    [720, 450],
+  ]) {
+    const page = await load('/inbox?open=org&orgs=one&switch=none', size, 100)
+    const close = await until(
+      () => page.querySelector('[data-picker="org"] [data-close]'),
+      'Close in the organization menu'
+    )
+    const title = page.querySelector('.aui-frame-picker__title').getBoundingClientRect()
+    const style = page.defaultView.getComputedStyle(close)
+    const { width, height } = close.getBoundingClientRect()
+    if (title.width < 40 || title.height < 12 || style.opacity !== '1' || width < 24 || height < 24)
+      throw new Error('The organization menu hides its title or Close at ' + size[0])
+    close.click()
+    await until(() => !page.querySelector('[data-picker="org"]'), 'closed organization menu')
+  }
+}

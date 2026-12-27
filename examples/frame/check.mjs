@@ -11,6 +11,7 @@
 import { organizationLinks, appState, pickerEnter, phoneAlignment } from './choice-checks.mjs'
 import {
   layout,
+  bareMenu,
   modal,
   inlineSearch,
   landmarks,
@@ -725,6 +726,7 @@ async function run() {
     phoneCanvas,
     canvasInsets,
     nonModalSearch,
+    bareMenu,
     modal,
     inlineSearch,
     appState,
