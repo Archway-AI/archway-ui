@@ -560,6 +560,9 @@ export function DataTable<T>({
                         data-align={column.align}
                         data-phone={phone}
                       >
+                        {phone === 'extra' && (
+                          <span className="aui-table__extra-label">{column.label}</span>
+                        )}
                         {column === primary && canExpand ? (
                           <div className="aui-table__expand">
                             <button
@@ -601,6 +604,9 @@ export function DataTable<T>({
                             data-align={column.align}
                             data-compact-hidden={hiddenWhenCompact(column)}
                           >
+                            {phonePosition(column, index) === 'extra' && (
+                              <span className="aui-table__extra-label">{column.label}</span>
+                            )}
                             {column.cell(child)}
                             {column.detail && (
                               <div className="aui-table__detail">{column.detail(child)}</div>
@@ -683,9 +689,11 @@ export function EditableCell({
   label,
   value,
   onSave,
+  labels = {},
 }: {
   readonly label: string
   readonly value: string
+  readonly labels?: { edit?: string; save?: string; cancel?: string; error?: string }
   readonly onSave: (draft: string) => void | Promise<void>
 }) {
   const [draft, setDraft] = useState<string | null>(null)
@@ -696,6 +704,21 @@ export function EditableCell({
   const field = useRef<HTMLInputElement>(null)
   const editing = draft !== null
   const restore = useRef(false)
+  const submitting = useRef(false)
+  const editLabel = labels.edit ?? 'Edit'
+  useLayoutEffect(
+    () => () => {
+      const editor = field.current?.parentElement
+      if (!editor?.contains(document.activeElement)) return
+      const container = editor.closest<HTMLElement>('[data-slot="data-table"]')
+      // A successful save can filter this row out, including the last row.
+      queueMicrotask(() => {
+        if (container?.isConnected && document.activeElement === document.body)
+          focusDestination(container.querySelector('table') ?? container, { preventScroll: true })
+      })
+    },
+    []
+  )
   useLayoutEffect(() => {
     if (editing) field.current?.focus()
     else if (restore.current) {
@@ -709,14 +732,16 @@ export function EditableCell({
     setError('')
   }
   async function save() {
-    if (saving || draft === null) return
+    if (submitting.current || draft === null) return
+    submitting.current = true
     setSaving(true)
     try {
       await onSave(draft)
       close()
     } catch (reason) {
-      setError((reason instanceof Error && reason.message) || 'Could not save.')
+      setError((reason instanceof Error && reason.message) || (labels.error ?? 'Could not save.'))
     } finally {
+      submitting.current = false
       setSaving(false)
     }
   }
@@ -727,10 +752,10 @@ export function EditableCell({
         size="sm"
         variant="ghost"
         ref={trigger}
-        aria-label={'Edit ' + label + ', ' + value}
+        aria-label={editLabel + ' ' + label + (value ? ', ' + value : '')}
         onClick={() => setDraft(value)}
       >
-        {value || 'Edit'}
+        {value || editLabel}
       </Button>
     )
   return (
@@ -747,7 +772,12 @@ export function EditableCell({
           setError('')
         }}
         onKeyDown={(event) => {
-          if (event.nativeEvent.isComposing || !['Enter', 'Escape'].includes(event.key)) return
+          if (
+            event.nativeEvent.isComposing ||
+            event.nativeEvent.keyCode === 229 ||
+            !['Enter', 'Escape'].includes(event.key)
+          )
+            return
           event.preventDefault()
           event.stopPropagation()
           if (saving) return
@@ -761,10 +791,10 @@ export function EditableCell({
         </div>
       )}
       <Button type="button" size="sm" disabled={saving} onClick={save}>
-        Save
+        {labels.save ?? 'Save'}
       </Button>
       <Button type="button" size="sm" variant="ghost" disabled={saving} onClick={close}>
-        Cancel
+        {labels.cancel ?? 'Cancel'}
       </Button>
     </div>
   )

@@ -1,4 +1,4 @@
-import { useState, type ReactNode, type ComponentProps } from 'react'
+import { useRef, useState, type ReactNode, type ComponentProps } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   AppFrame,
@@ -388,25 +388,57 @@ function RouteExample({ host = false }: { host?: boolean }) {
   )
 }
 
+function SearchExamples() {
+  const [selected, setSelected] = useState('')
+  const shared = { id: 'one', label: 'Open order', onSelect: () => setSelected('Order') }
+  const params = new URLSearchParams(location.search)
+  const attempts = useRef(0)
+  const recent = async (query: string) => {
+    if (params.has('offline')) throw new Error()
+    if (!params.has('late')) return new Promise<never>(() => {})
+    if (query !== 'new') await new Promise((resolve) => setTimeout(resolve, 350))
+    if (query === 'old') return [{ ...shared, label: 'Outdated' }]
+    return [shared]
+  }
+  return (
+    <>
+      <FrameSearchControl
+        appName="Orders"
+        search={{
+          label: 'Find',
+          groups: [
+            { heading: 'Recent', onSearchApp: recent },
+            {
+              heading: 'People',
+              onSearchApp: () => {
+                if (++attempts.current === 1) return Promise.reject()
+                return [
+                  { id: 'people', label: 'Customer', onSelect: () => setSelected('Customer') },
+                ]
+              },
+            },
+            {
+              heading: 'Orders',
+              onSearchApp: () =>
+                params.has('offline')
+                  ? Promise.reject()
+                  : [
+                      shared,
+                      { id: 'next', label: 'New order', onSelect: () => setSelected('Create') },
+                    ],
+            },
+          ],
+        }}
+      />
+      <p>{selected}</p>
+    </>
+  )
+}
+
 function Examples() {
   switch (route) {
     case '/group-search':
-      return (
-        <FrameSearchControl
-          appName="Orders"
-          search={{
-            label: 'Find',
-            groups: [
-              { heading: 'Recent', onSearchApp: () => new Promise(() => {}) },
-              { heading: 'People', onSearchApp: () => Promise.reject() },
-              {
-                heading: 'Orders',
-                onSearchApp: () => [{ id: 'one', label: 'Open order', onSelect: () => {} }],
-              },
-            ],
-          }}
-        />
-      )
+      return <SearchExamples />
     case '/chart-cases':
       return <ChartCases />
     case '/app-cases':

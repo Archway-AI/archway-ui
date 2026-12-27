@@ -65,6 +65,7 @@ export {
   type StepsProps,
   Steps,
   type ChartPoint,
+  type ChartReading,
   type ChartProps,
   Chart,
 } from './display.js'

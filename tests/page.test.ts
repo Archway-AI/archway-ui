@@ -1,4 +1,6 @@
 import test from 'node:test'
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup as render } from 'react-dom/server'
@@ -60,6 +62,8 @@ test('A controlled table counts local rows and preserves the caller’s selectio
     })
   )
   assert.match(html, /<table aria-label="Orders"/)
+  assert.match(html, /<tr role="row"/)
+  assert.match(html, /<td role="cell"/)
   assert.match(html, /Export 12/)
   assert.match(html, /aria-checked="mixed"/)
   assert.match(html, /2 of 64/)
@@ -163,4 +167,22 @@ test('Missing points break the line and retain keyboard and table readings', () 
   assert.equal(html.match(/aui-chart__dot/g)?.length, 4)
   assert.match(html, /aria-label="2, No data"/)
   assert.equal(html.match(/<td>No data<\/td>/g)?.length, 2)
+})
+
+test('The public point stays numeric and chart data can contain gaps', () => {
+  execFileSync(
+    process.execPath,
+    [
+      fileURLToPath(import.meta.resolve('typescript/bin/tsc')),
+      '--strict',
+      '--skipLibCheck',
+      '--noEmit',
+      '--target',
+      'es2022',
+      '--module',
+      'nodenext',
+      'tests/chart-types.ts',
+    ],
+    { stdio: 'inherit' }
+  )
 })

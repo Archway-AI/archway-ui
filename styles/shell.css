@@ -2433,6 +2433,19 @@ button.aui-frame-search__scope {
   overscroll-behavior: contain;
 }
 
+.aui-frame-search__states {
+  max-height: 40%;
+  overflow-y: auto;
+}
+.aui-frame-search__states .aui-frame-search__status {
+  padding: 0.5rem 1.125rem;
+}
+.aui-frame-search__scroll > [role='group'] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
 .aui-frame-search__scroll:not(:empty),
 .aui-frame-search__last {
   display: flex;

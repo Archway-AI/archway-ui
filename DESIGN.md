@@ -57,7 +57,7 @@ the first npm release of that package. Check npm for it before you start.
   `main` to fill the space below the title. Keep phone actions in the title row.
   Let long text wrap. Assistant opens alongside the page when there is room.
 - **Search starts in the current app.** Use Command or Control plus K. The app supplies results
-  with `onSearchApp(query, signal)` for an app alone. Only the existing
+  with `onSearchApp(query, signal)` for one app source or `groups` for several independent app sources. Only the existing
   `onSearch(query, scope, signal)` provider offers both the app and Everywhere. The last row asks Assistant when available. Leave the slash
   key to the list on the page. Modal dialogs keep keyboard focus. Search still works beside an open non-modal panel or popover. Refresh a search on a changed
   query, scope, app, organization, store or an explicit retry.
@@ -171,6 +171,60 @@ app's Tailwind scan. See [the running examples](examples/parts/README.md).
 - Use `Facts` for label and value pairs. Send `History` events newest first with a person
   and a readable time. Add an ISO date or timestamp when available.
 
+### Table options
+
+Give DataTable an `initialSort` such as `{id:'date', direction:'descending'}` with
+`onSort` to preserve server order. Use `phone:'extra'` for each additional column
+that needs its own line below the main cells. Explicit table roles preserve grid row semantics.
+Return `<EditableCell label="Note" value={row.note} onSave={saveNote} />` from a
+non-opener cell. Update the row on success. Reject with a user-facing Error to keep the draft.
+Enter saves and Escape cancels. Both return focus to the edit button. If saving removes
+that row, focus returns to the table. Composition keys leave edits alone and a pending save
+ignores repeat submissions and Escape. Supply `labels={{edit:'Change',save:'Apply',cancel:'Keep',error:'Try again.'}}`
+to set the controls and fallback error. On phones an extra cell shows its column label.
+
+### Expandable rows and totals
+
+Set `rowExpansion={row => ({ rows: row.items })}` for read-only children, or return
+`{ content: <Steps … /> }` for a full-width detail. Return `null` for a leaf. Use stable
+IDs for parents and siblings. Enter or Space toggles the arrow. Sorting, selection and
+pagination count the parents. Supply `totals={{ scope: 'page', cells: { units: 20 } }}`
+for the rows shown or `scope: 'all'` for the whole result. The app computes these figures.
+
+Return two short buttons or links together from `rowActions`, for example Edit item and
+Save copy in a fragment. The table gives the pair more room on a wide screen. On a phone
+they get a separate line and wrap between actions. Set `--aui-table-actions-width` on the
+table parent to reserve a specific column width for longer labels.
+
+### Loading in place
+
+Keep the tabs, search and filters mounted above the table. Pass the same columns with
+`state="loading" loadingRows={10}` to reserve ten records. The header stays visible, the
+placeholders use the real phone positions and a single status announces loading.
+Omit `loadingRows` for the original generic placeholder.
+
+### Row shortcuts
+
+Opt in with `<DataTable keyboardNavigation … />`. Tab to a row, move with J or Down and
+K or Up, press X to toggle selection, or Enter to open the record (or expand it when
+there is no opener). Controls inside rows keep their usual keys. A single live status
+announces the selected count, including selected IDs on other pages.
+
+### Phone panel focus
+
+In the panel example, open an order on a phone. While `<SidePanel title="Order" onClose={close}>`
+covers the list, the app behind it is inert. Tab stays inside, including menus opened
+from the panel. Escape closes the panel and returns to the opener. A wide split view
+keeps both areas available.
+
+### Reorder a list
+
+Use `<ReorderableList label="Menu" items={links} getId={link => link.id} getLabel={link => link.title} onReorder={setLinks} />`.
+Supply stable unique IDs and update the order in the callback. Use `renderItem` for
+custom content. Drag the grip onto another row, or use Move up and Move down. The item
+keeps focus and its new position is announced. At the ends the unavailable direction
+stays focusable so a keyboard user can reverse direction.
+
 ### Forms and feedback
 
 - Use `LonePage` for sign-in or one question. Supply the person's email when known and one
@@ -195,13 +249,70 @@ app's Tailwind scan. See [the running examples](examples/parts/README.md).
   successful load, Escape, Close and a click outside ask before hiding an uncopied key.
   Done always hides it.
 
+### Guard unsaved edits
+
+Give `UnsavedChanges` a `leaveDialog={{ description: 'Your note will be lost.' }}`.
+It asks “Leave without saving?” with Stay here and Leave. Override `title`, `stayLabel`
+or `leaveLabel` for local wording. Clear changes in `onDiscard`. Route same-origin links
+with `onNavigate={href => router.push(href)}`. Without it the browser loads the address.
+For controlled tabs and commands use `ref.current?.requestLeave(() => setTab(next))`.
+Cancellable same-document Back and Forward use the browser Navigation API to resume the
+original entry. Without that API, use the router's blocker with the same handle.
+Closing the window or reloading uses the browser's own warning and wording.
+
+### A single place for feedback
+
+Wrap the app once in `<ToastProvider>`. Inside it, call `const show = useToast()`, then
+`show({ title: 'Order archived', actionLabel: 'Undo', onAction: restore })`.
+The latest message replaces the previous one in one polite status region. Hover or focus
+keeps it open. The four-second timer restarts when both leave. Set `durationMs: 0` for
+manual dismissal. The toast sits above the bottom actions and safe area. Set
+`--aui-toast-clearance` on a parent for a taller action bar. Standalone `Toast` still works.
+
+### Reveal a field error
+
+Use `<Disclosure summary="Delivery address" openOnError>` around the fields.
+It opens on a native validation failure or a field marked `aria-invalid="true"`,
+including errors added after a save. Clearing the error leaves the section open.
+Omit `openOnError` to keep manual control.
+
+### Decline reasons
+
+On DeclineReasonPicker set `labels={{title:'Reason', hint:'', submit:'Decline'}}`.
+Override section, group, placeholder, note and cancel the same way. Pass
+`options={[{code:'timing_only', label:'Too late', learningHint:'Try earlier'}]}` to
+choose the reasons and their wording. Reserve `submitVariant="danger"` for the final decision.
+
+### Account access
+
+Set `labels={{bindings:'What it can use', assignments:'Who has it', add:'Add account', slug:'Address name', save:'Apply'}}`
+on ConnectProfilePanel or ConnectProfileDrawer. Omitted labels keep their defaults.
+Set editDescription and editFooter for custom revision wording. Keep warnings accurate.
+
+### Shop preview
+
+`<DevicePreview title="Shop preview" srcDoc={html} />` displays the HTML the app renders.
+Desktop and Phone switch the sandboxed frame between 1440 and 390 CSS pixels.
+The preview scales down to fit its container while media queries still see the device
+width. Supply `desktopWidth`, `phoneWidth` or `height` for different dimensions.
+Use positive pixel values. Scripts and form submissions are disabled.
+
 ### Charts
 
 Pass `Chart` a label and nonnegative points. Use `bars` for comparisons, `line` for a series
 and `share` for fractions of one, or pass the total as `max` for counts. The same `formatValue`
-supplies hover and focus readings and the screen-reader table. Pass `value: null` for a gap. Missing and non-finite readings break the line, show
+supplies hover and focus readings and the screen-reader table. Pass `value: null` for a gap.
+`ChartPoint.value` stays numeric for readers. `ChartProps.data` accepts `ChartReading` with a
+number or null. Null and all non-finite values, including NaN and either infinity, break the line, show
 “No data” and contribute no height to the chart. Tab enters the chart once.
 Arrow keys move between points. Home and End jump to the first and last.
+
+### Range of a result
+
+`<RangePlot low={-2} middle={1} high={4} formatValue={n => n + '%'} />` draws the
+interval, a dot for the estimate and a dashed line at zero. The accessible name includes
+all three numbers. Supply a common `extent` at least as large as every absolute value
+to compare several results. Missing, non-finite or out-of-order values draw no plot.
 
 ## Put an app in the frame
 
@@ -226,6 +337,40 @@ store. The frame makes no Console request. If an expected Console connection fai
 
 The options and one full example are in the README, under "App frame". `examples/frame` in this
 repository runs every case.
+
+### In-app navigation
+
+Give `AppFrame` the router's `LinkComponent`. Tables and other page links inherit it,
+including inside panels. Outside a frame, or to override it, pass `LinkComponent` directly.
+Forward the anchor props, including `href`, its children and accessibility attributes. The
+primary cell names a row link unless you supply `rowLabel`. Empty states, navigation items,
+product cards, evidence, decision cards, domain batches and awareness lists accept the same
+adapter. Tabs and pagination use callbacks.
+Closing a side panel returns focus only if it was still in that panel.
+
+### Independent search results
+
+For several app sources pass `search={{label:'Find', groups:[{heading:'Orders', onSearchApp:findOrders}, {heading:'People', onSearchApp:findPeople}]}}`.
+Each provider gets the query and abort signal. Return an empty list for no matches and reject
+on failure. Keyboard selection stays on the first available result or the chosen row as other
+groups arrive. Group headings name the options. Retry runs just the failed group. When every
+group fails the dialog says “Search failed.”
+
+### Frame feedback
+
+Use `AppFrame.notice={{text:'Some apps could not be loaded', action:{label:'Retry', onSelect:reload}}}`.
+The unavailable message takes priority. Give a store `disabledReason:'Paused'` to explain why
+it cannot be chosen. Set `hideUnreadText` on AppFrame or ArchwayMenu to omit missing count
+messages. Keep lower bounds on partial counts. Use `countLabel:'14 open items'` alongside
+`count:14` on navigation items, pages, back links or phone approvals for hover and speech.
+
+Keep `max(0.25rem, 4px)` of padding inside the clipped line plot so the keyboard
+outline fits even with small root text. A reading between gaps keeps its dot visible.
+
+### Menu icons
+
+Use `icon:'pencil'` for editing, `icon:'lock'` for access and `icon:'dollar'` for
+dollar amounts. Keep the text label beside the icon.
 
 ## What the frame cannot do yet
 
@@ -258,140 +403,3 @@ Keep it under a page. Link it from `AGENTS.md`, or from the README when there is
 - **How to run it** and look at it.
 
 Change it in the same pull request as the screens.
-
-### Table options
-
-Give DataTable an `initialSort` such as `{id:'date', direction:'descending'}` with
-`onSort` to preserve server order. Use `phone:'extra'` for each additional column
-that needs its own line below the main cells. Explicit table roles preserve grid row semantics.
-Return `<EditableCell label="Note" value={row.note} onSave={saveNote} />` from a
-non-opener cell. Update the row on success. Reject with a user-facing Error to keep the draft.
-Enter saves and Escape cancels. Both return focus to the edit button.
-
-### Independent search results
-
-For several app sources pass `search={{label:'Find', groups:[{heading:'Orders', onSearchApp:findOrders}, {heading:'People', onSearchApp:findPeople}]}}`.
-Each provider gets the query and abort signal. Return an empty list for no matches and reject
-on failure. Keyboard selection stays on the chosen result as other groups arrive.
-
-### Frame feedback
-
-Use `AppFrame.notice={{text:'Some apps could not be loaded', action:{label:'Retry', onSelect:reload}}}`.
-The unavailable message takes priority. Give a store `disabledReason:'Paused'` to explain why
-it cannot be chosen. Set `hideUnreadText` on AppFrame or ArchwayMenu to omit missing count
-messages. Keep lower bounds on partial counts. Use `countLabel:'14 open items'` alongside
-`count:14` on navigation items, pages, back links or phone approvals for hover and speech.
-
-Keep `max(0.25rem, 4px)` of padding inside the clipped line plot so the keyboard
-outline fits even with small root text. A reading between gaps keeps its dot visible.
-
-### Decline reasons
-
-On DeclineReasonPicker set `labels={{title:'Reason', hint:'', submit:'Decline'}}`.
-Override section, group, placeholder, note and cancel the same way. Pass
-`options={[{code:'timing_only', label:'Too late', learningHint:'Try earlier'}]}` to
-choose the reasons and their wording. Reserve `submitVariant="danger"` for the final decision.
-
-### Account access
-
-Set `labels={{bindings:'What it can use', assignments:'Who has it', add:'Add account', slug:'Address name', save:'Apply'}}`
-on ConnectProfilePanel or ConnectProfileDrawer. Omitted labels keep their defaults.
-Set editDescription and editFooter for custom revision wording. Keep warnings accurate.
-
-### Menu icons
-
-Use `icon:'pencil'` for editing, `icon:'lock'` for access and `icon:'dollar'` for
-dollar amounts. Keep the text label beside the icon.
-
-### In-app navigation
-
-Give `AppFrame` the router's `LinkComponent`. Tables and other page links inherit it,
-including inside panels. Outside a frame, or to override it, pass `LinkComponent` directly.
-Forward the anchor props, including `href`, its children and accessibility attributes. The
-primary cell names a row link unless you supply `rowLabel`. Empty states, navigation items,
-product cards, evidence, decision cards, domain batches and awareness lists accept the same
-adapter. Tabs and pagination use callbacks.
-Closing a side panel returns focus only if it was still in that panel.
-
-### Expandable rows and totals
-
-Set `rowExpansion={row => ({ rows: row.items })}` for read-only children, or return
-`{ content: <Steps … /> }` for a full-width detail. Return `null` for a leaf. Use stable
-IDs for parents and siblings. Enter or Space toggles the arrow. Sorting, selection and
-pagination count the parents. Supply `totals={{ scope: 'page', cells: { units: 20 } }}`
-for the rows shown or `scope: 'all'` for the whole result. The app computes these figures.
-
-Return two short buttons or links together from `rowActions`, for example Edit item and
-Save copy in a fragment. The table gives the pair more room on a wide screen. On a phone
-they get a separate line and wrap between actions.
-
-### Loading in place
-
-Keep the tabs, search and filters mounted above the table. Pass the same columns with
-`state="loading" loadingRows={10}` to reserve ten records. The header stays visible, the
-placeholders use the real phone positions and a single status announces loading.
-Omit `loadingRows` for the original generic placeholder.
-
-### Row shortcuts
-
-Opt in with `<DataTable keyboardNavigation … />`. Tab to a row, move with J or Down and
-K or Up, press X to toggle selection, or Enter to open the record (or expand it when
-there is no opener). Controls inside rows keep their usual keys. A single live status
-announces the selected count, including selected IDs on other pages.
-
-### Guard unsaved edits
-
-Give `UnsavedChanges` a `leaveDialog={{ description: 'Your note will be lost.' }}`.
-It asks “Leave without saving?” with Stay here and Leave. Override `title`, `stayLabel`
-or `leaveLabel` for local wording. Clear changes in `onDiscard`. Route same-origin links
-with `onNavigate={href => router.push(href)}`. Without it the browser loads the address.
-For controlled tabs and commands use `ref.current?.requestLeave(() => setTab(next))`.
-Cancellable same-document Back and Forward use the browser Navigation API to resume the
-original entry. Without that API, use the router's blocker with the same handle.
-Closing the window or reloading uses the browser's own warning and wording.
-
-### A single place for feedback
-
-Wrap the app once in `<ToastProvider>`. Inside it, call `const show = useToast()`, then
-`show({ title: 'Order archived', actionLabel: 'Undo', onAction: restore })`.
-The latest message replaces the previous one in one polite status region. Hover or focus
-keeps it open. The four-second timer restarts when both leave. Set `durationMs: 0` for
-manual dismissal. The toast sits above the bottom actions and safe area. Set
-`--aui-toast-clearance` on a parent for a taller action bar. Standalone `Toast` still works.
-
-### Phone panel focus
-
-In the panel example, open an order on a phone. While `<SidePanel title="Order" onClose={close}>`
-covers the list, the app behind it is inert. Tab stays inside, including menus opened
-from the panel. Escape closes the panel and returns to the opener. A wide split view
-keeps both areas available.
-
-### Reveal a field error
-
-Use `<Disclosure summary="Delivery address" openOnError>` around the fields.
-It opens on a native validation failure or a field marked `aria-invalid="true"`,
-including errors added after a save. Clearing the error leaves the section open.
-Omit `openOnError` to keep manual control.
-
-### Shop preview
-
-`<DevicePreview title="Shop preview" srcDoc={html} />` displays the HTML the app renders.
-Desktop and Phone switch the sandboxed frame between 1440 and 390 CSS pixels.
-The preview scales down to fit its container while media queries still see the device
-width. Supply `desktopWidth`, `phoneWidth` or `height` for different dimensions.
-Use positive pixel values. Scripts and form submissions are disabled.
-
-### Range of a result
-
-`<RangePlot low={-2} middle={1} high={4} formatValue={n => n + '%'} />` draws the
-interval, a dot for the estimate and a dashed line at zero. The accessible name includes
-all three numbers. Supply a common `extent` at least as large as every absolute value
-to compare several results. Missing, non-finite or out-of-order values draw no plot.
-
-### Reorder a list
-
-Use `<ReorderableList label="Menu" items={links} getId={link => link.id} getLabel={link => link.title} onReorder={setLinks} />`.
-Supply stable unique IDs and update the order in the callback. Use `renderItem` for
-custom content. Drag the grip onto another row, or use Move up and Move down. The item
-keeps focus and its new position is announced. At the ends the unavailable direction
-stays focusable so a keyboard user can reverse direction.

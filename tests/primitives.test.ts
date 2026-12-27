@@ -420,6 +420,10 @@ test('@archwayai/ui/commerce exports client-only RatingStars, QuantityStepper, P
 
 test('A final decline uses caller wording and the danger button', async () => {
   const { DeclineReasonPicker } = await import('../dist/decision.js')
+  assert.match(
+    renderToStaticMarkup(h(DeclineReasonPicker, { selected: 'timing_only' })),
+    /Why decline\?/
+  )
   const html = renderToStaticMarkup(
     h(DeclineReasonPicker, {
       labels: { title: 'Reason', submit: 'Decline', hint: '' },

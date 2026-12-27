@@ -12,11 +12,9 @@ export async function appChecks(check) {
     await page.goto('/group-search')
     await page.getByRole('button', { name: 'Find' }).click()
     await page.getByRole('option', { name: 'Open order' }).waitFor()
-    assert.deepEqual(await page.getByRole('heading').allTextContents(), [
-      'Recent',
-      'People',
-      'Orders',
-    ])
+    const box = page.getByRole('listbox')
+    assert.equal(await box.locator('[role=heading],[role=status]').count(), 0)
+    assert.equal(await box.getByRole('group', { name: 'Orders' }).getByRole('option').count(), 2)
     await page.getByRole('status').filter({ hasText: 'People Could not load' }).waitFor()
     await page.getByRole('status').filter({ hasText: 'Recent Searching' }).waitFor()
     await page.keyboard.press('Enter')
@@ -161,5 +159,57 @@ export async function appChecks(check) {
     assert.equal(await avatar.getAttribute('role'), 'img')
     assert.equal(await avatar.getAttribute('aria-label'), 'Maya Chen, Ready for calls')
     assert.ok(await dot.isVisible())
+  })
+
+  await check('The store menu opens even if the only alternative is disabled', async (page) => {
+    await load(page, '?arrows=all&paused')
+    await page.locator('.aui-frame__bar [data-part=store] .aui-frame__change').click()
+    const option = page.getByRole('button', { name: /Paused/ })
+    await option.waitFor()
+    assert.ok(await option.isDisabled())
+  })
+
+  await check('Late groups keep the first choice, including shared results', async (page) => {
+    await page.goto('/group-search?late')
+    await button(page, 'Find').click()
+    const active = page.getByRole('option', { selected: true })
+    const order = page.getByRole('option', { name: 'Open order' })
+    await order.first().waitFor()
+    const first = await active.getAttribute('id')
+    await order.nth(1).waitFor()
+    assert.equal(await active.getAttribute('id'), first)
+    assert.equal(
+      await page
+        .getByRole('group', { name: 'Orders' })
+        .getByRole('option', { selected: true })
+        .count(),
+      1
+    )
+    await page.keyboard.press('ArrowUp')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
+    assert.equal(await active.innerText(), 'New order')
+    await page.keyboard.press('Enter')
+    await page.getByText('Create', { exact: true }).waitFor()
+  })
+  await check('A failed source retries without disturbing the other groups', async (page) => {
+    await page.goto('/group-search?offline')
+    await button(page, 'Find').click()
+    await page.getByText('Search failed.', { exact: true }).waitFor()
+    await button(page, 'Retry People').click()
+    await page.getByRole('option', { name: 'Customer' }).waitFor()
+    assert.equal(await page.getByRole('button', { name: /^Retry / }).count(), 2)
+    assert.ok(await page.getByRole('combobox').evaluate((node) => document.activeElement === node))
+  })
+  await check('Late search replies cannot replace the latest query', async (page) => {
+    await page.goto('/group-search?late')
+    await button(page, 'Find').click()
+    const input = page.getByRole('combobox')
+    await input.fill('old')
+    await input.fill('new')
+    await page.getByRole('option', { name: 'Open order' }).nth(1).waitFor()
+    await page.waitForTimeout(500)
+    assert.equal(await page.getByRole('option', { name: 'Outdated' }).count(), 0)
+    assert.equal(await page.getByRole('option', { name: 'Open order' }).count(), 2)
   })
 }

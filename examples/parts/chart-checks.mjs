@@ -154,4 +154,13 @@ export async function chartChecks(check) {
       assert.ok(error < 0.05, 'Marker offset in pixels: ' + error)
     })
   }
+
+  await check('A real zero between missing readings keeps a visible dot', async (page) => {
+    await page.goto('/chart-cases?gap')
+    const point = page.getByRole('button', { name: '1, 0', exact: true })
+    const dot = point.locator('.aui-chart__dot')
+    await dot.waitFor()
+    assert.ok((await dot.boundingBox()).width > 0)
+    assert.ok(await page.getByRole('button', { name: '2, No data' }).isVisible())
+  })
 }

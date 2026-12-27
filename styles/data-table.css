@@ -43,12 +43,15 @@
   width: 2.5rem;
 }
 
+.aui-table__extra-label {
+  display: none;
+}
 .aui-table__actions {
-  width: 7rem;
+  width: var(--aui-table-actions-width, 7rem);
 }
 
 .aui-table:has([data-phone='actions'] :is(button, a) ~ :is(button, a)) .aui-table__actions {
-  width: min(15rem, 38%);
+  width: var(--aui-table-actions-width, min(15rem, 38%));
 }
 
 .aui-table [data-phone='actions'] :is(button, a) {
@@ -427,6 +430,10 @@
   .aui-table tfoot [data-total='value'] > span:first-child {
     display: inline;
     font-weight: 400;
+  }
+  .aui-table__extra-label {
+    display: block;
+    color: var(--ds-muted);
   }
   .aui-table [data-phone='extra'] {
     grid-column: 2 / -1;

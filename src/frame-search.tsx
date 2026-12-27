@@ -228,22 +228,27 @@ function SearchPanel({
   const [request, setRequest] = useState<Request>({ query: initialQuery, scope: 'app', contextKey })
   const { query, scope } = request
   const [reply, setReply] = useState<Reply>()
-  const [cursor, setCursor] = useState<FrameSearchResult | 'ask' | null>(null)
+  const [cursor, setCursor] = useState<string | null>(null)
+  const retrySource = useRef<(index: number) => void>(null)
   // Drop stale choices before paint, keeping the same query, scope and focused input.
-  if (request.contextKey !== contextKey || (appOnly && scope === 'everywhere')) {
+  const changed = request.contextKey !== contextKey || (appOnly && scope === 'everywhere')
+  if (changed) {
     setRequest({ ...request, contextKey, scope: appOnly ? 'app' : scope })
     setCursor(null)
   }
-  const results = reply?.request === request ? reply.results : []
+  const results = !changed && reply?.request === request ? reply.results : []
   const grouped = sources[0].heading !== undefined
   const pending = sources.some((_, i) => results[i] === undefined)
-  const failed = !grouped && results[0] === null
-  const rows = results.flatMap((result) => result ?? [])
+  const failed = sources.every((_, index) => results[index] === null)
+  // Position within a source survives late arrivals and shared result objects.
+  const rows = results.flatMap(
+    (items, source) => items?.map((result, index) => ({ key: source + '-' + index, result })) ?? []
+  )
   const status = pending ? 'Searching…' : failed ? 'Search failed.' : 'No results found.'
   const count = rows.length + (onAsk ? 1 : 0)
-  const active =
-    cursor === 'ask' ? rows.length : cursor ? rows.indexOf(cursor) : rows.length ? 0 : -1
-  const activeId = active >= 0 && active < count ? `${id}-row-${active}` : undefined
+  if (cursor === null && rows.length) setCursor(rows[0].key)
+  const active = cursor === 'ask' ? rows.length : rows.findIndex((row) => row.key === cursor)
+  const activeId = cursor === null ? undefined : id + '-row-' + cursor
 
   useEffect(() => {
     dialog.current?.showModal()
@@ -259,21 +264,31 @@ function SearchPanel({
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
-    provider.current.forEach(async ({ load }, index) => {
-      let result: readonly FrameSearchResult[] | null
-      try {
-        result = await load(request.query, request.scope, signal)
-      } catch {
-        result = null
-      }
+    function record(index: number, result: Reply['results'][number]) {
       if (signal.aborted) return
       setReply((previous) => {
         const results = previous?.request === request ? [...previous.results] : []
         results[index] = result
         return { request, results }
       })
-    })
-    return () => controller.abort()
+    }
+    async function search(index: number) {
+      try {
+        record(index, await provider.current[index].load(request.query, request.scope, signal))
+      } catch {
+        record(index, null)
+      }
+    }
+    provider.current.forEach((_, index) => void search(index))
+    retrySource.current = (index) => {
+      record(index, undefined)
+      void search(index)
+      input.current?.focus()
+    }
+    return () => {
+      controller.abort()
+      retrySource.current = null
+    }
   }, [request])
 
   useEffect(() => {
@@ -293,7 +308,7 @@ function SearchPanel({
   }
 
   function choose(index: number) {
-    const result = rows[index]
+    const result = rows[index]?.result
     if (result) {
       close()
       result.onSelect()
@@ -321,7 +336,7 @@ function SearchPanel({
       if (!count) return
       const next =
         event.key === 'ArrowDown' ? (active + 1) % count : (active > 0 ? active : count) - 1
-      setCursor(next === rows.length ? 'ask' : rows[next])
+      setCursor(next === rows.length ? 'ask' : rows[next].key)
     } else if (event.target === input.current && event.key === 'Enter') {
       event.preventDefault()
       choose(active)
@@ -413,11 +428,13 @@ function SearchPanel({
         className="aui-frame-search__panel"
       >
         <div
-          className={grouped || rows.length ? 'aui-frame-sr' : 'aui-frame-search__status'}
+          className={
+            (grouped && !failed) || rows.length ? 'aui-frame-sr' : 'aui-frame-search__status'
+          }
           role="status"
         >
           {rows.length ? `${rows.length} ${rows.length === 1 ? 'result' : 'results'}` : status}
-          {failed ? (
+          {!grouped && failed ? (
             <button
               className="aui-frame-search__retry"
               type="button"
@@ -430,6 +447,36 @@ function SearchPanel({
             </button>
           ) : null}
         </div>
+        {grouped && (
+          <div className="aui-frame-search__states">
+            {sources.map(({ heading }, index) => {
+              const items = results[index]
+              if (items?.length) return null
+              return (
+                <div key={index} className="aui-frame-search__status">
+                  <span role="status">
+                    {heading}{' '}
+                    {items === undefined
+                      ? 'Searching…'
+                      : items === null
+                        ? 'Could not load'
+                        : 'No results found.'}
+                  </span>
+                  {items === null && (
+                    <button
+                      className="aui-frame-search__retry"
+                      type="button"
+                      aria-label={'Retry ' + heading}
+                      onClick={() => retrySource.current?.(index)}
+                    >
+                      Retry
+                    </button>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        )}
         <div
           role="listbox"
           className="aui-frame-search__results"
@@ -440,65 +487,53 @@ function SearchPanel({
           <div role="presentation" className="aui-frame-search__scroll">
             {sources.map(({ heading }, sourceIndex) => {
               const items = results[sourceIndex]
+              if (!items?.length) return null
               const offset = results
                 .slice(0, sourceIndex)
                 .reduce((n, list) => n + (list?.length ?? 0), 0)
-              return (
-                <Fragment key={sourceIndex}>
-                  {heading !== undefined && (
-                    <>
-                      <div className="aui-frame-search__group" role="heading" aria-level={2}>
-                        {heading}
+              const choices = items.map((row, i) => {
+                const index = offset + i
+                return (
+                  <Fragment key={row.id}>
+                    {row.group && row.group !== rows[index - 1]?.result.group ? (
+                      <div className="aui-frame-search__group" aria-hidden="true">
+                        {row.group}
                       </div>
-                      {!items?.length && (
-                        <div className="aui-frame-search__status" role="status">
-                          <span className="aui-frame-sr">{heading} </span>
-                          {items === undefined
-                            ? 'Searching…'
-                            : items === null
-                              ? 'Could not load'
-                              : 'No results found.'}
-                        </div>
-                      )}
-                    </>
-                  )}
-                  {items?.map((row, i) => {
-                    const index = offset + i
-                    return (
-                      <Fragment key={row.id}>
-                        {row.group && row.group !== rows[index - 1]?.group ? (
-                          <div className="aui-frame-search__group" role="presentation">
-                            {row.group}
-                          </div>
+                    ) : null}
+                    <button
+                      type="button"
+                      role="option"
+                      tabIndex={-1}
+                      id={`${id}-row-${rows[index].key}`}
+                      aria-selected={active === index}
+                      className="aui-frame-search__row"
+                      onClick={() => choose(index)}
+                    >
+                      {row.icon ? (
+                        <span className="aui-frame-search__icon" aria-hidden="true">
+                          {row.icon}
+                        </span>
+                      ) : null}
+                      <span className="aui-frame-search__words">
+                        {row.label}
+                        {row.detail ? (
+                          <span className="aui-frame-search__detail">{row.detail}</span>
                         ) : null}
-                        <button
-                          type="button"
-                          role="option"
-                          tabIndex={-1}
-                          id={`${id}-row-${index}`}
-                          aria-selected={active === index}
-                          className="aui-frame-search__row"
-                          onClick={() => choose(index)}
-                        >
-                          {row.icon ? (
-                            <span className="aui-frame-search__icon" aria-hidden="true">
-                              {row.icon}
-                            </span>
-                          ) : null}
-                          <span className="aui-frame-search__words">
-                            {row.label}
-                            {row.detail ? (
-                              <span className="aui-frame-search__detail">{row.detail}</span>
-                            ) : null}
-                          </span>
-                          {row.hint ? (
-                            <span className="aui-frame-search__hint">{row.hint}</span>
-                          ) : null}
-                        </button>
-                      </Fragment>
-                    )
-                  })}
-                </Fragment>
+                      </span>
+                      {row.hint ? <span className="aui-frame-search__hint">{row.hint}</span> : null}
+                    </button>
+                  </Fragment>
+                )
+              })
+              if (heading === undefined) return <Fragment key={sourceIndex}>{choices}</Fragment>
+              const headingId = id + '-heading-' + sourceIndex
+              return (
+                <div role="group" aria-labelledby={headingId} key={sourceIndex}>
+                  <div aria-hidden="true" id={headingId} className="aui-frame-search__group">
+                    {heading}
+                  </div>
+                  {choices}
+                </div>
               )
             })}
           </div>
@@ -508,7 +543,7 @@ function SearchPanel({
                 type="button"
                 role="option"
                 tabIndex={-1}
-                id={`${id}-row-${rows.length}`}
+                id={`${id}-row-ask`}
                 aria-selected={active === rows.length}
                 className="aui-frame-search__row aui-frame-search__ask"
                 onClick={() => choose(rows.length)}

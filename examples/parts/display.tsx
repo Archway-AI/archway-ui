@@ -147,6 +147,14 @@ const delivery = [
 const ratings = [330, 55, 16, 7, 4]
 
 export function ChartCases() {
+  if (new URLSearchParams(location.search).has('gap'))
+    return (
+      <Chart
+        label="With gaps"
+        kind="line"
+        data={[null, 0, Infinity].map((value, i) => ({ label: String(i), value }))}
+      />
+    )
   const pair = [650, 450]
   return (
     // A composited layer exposes stroke smearing that can be absent on a plain page.
@@ -166,6 +174,7 @@ export function ChartCases() {
           }))}
         />
       ))}
+
       {(['bars', 'share'] as const).map((kind) => (
         <Chart
           key={kind}

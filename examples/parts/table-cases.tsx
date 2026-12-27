@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { DecisionCard } from '@archwayai/ui/decision'
 import { Button, DataTable, EditableCell, EmptyState } from '@archwayai/ui/ui'
 
@@ -10,7 +10,67 @@ const groups = [
   { name: 'In store', units: 8 },
 ]
 
+function EditExample() {
+  const [items, setItems] = useState(['Print', 'Pack'])
+  const [saves, setSaves] = useState(0)
+  const finish = useRef<() => void>(null)
+  return (
+    <>
+      <DataTable
+        label="Tasks"
+        rows={items}
+        rowId={String}
+        columns={[
+          { id: 'task', label: 'Task', cell: String },
+          {
+            id: 'detail',
+            label: 'Instruction',
+            phone: 'extra',
+            cell: (name) => (
+              <EditableCell
+                label="Note"
+                value={name}
+                onSave={async () => {
+                  setSaves((count) => count + 1)
+                  await new Promise<void>((resolve) => {
+                    finish.current = resolve
+                  })
+                  setItems(items.filter((item) => item !== name))
+                }}
+              />
+            ),
+          },
+          {
+            id: 'alias',
+            label: 'Alias',
+            phone: 'extra',
+            cell: () => (
+              <EditableCell
+                label="Alias"
+                value=""
+                labels={{
+                  edit: 'Change',
+                  save: 'Apply',
+                  cancel: 'Keep',
+                  error: 'Try another name.',
+                }}
+                onSave={() => Promise.reject()}
+              />
+            ),
+          },
+        ]}
+      />
+      <p>Save requests {saves}</p>
+      <Button onClick={() => finish.current?.()}>Finish saving</Button>
+    </>
+  )
+}
+
 export function TableCases() {
+  return new URLSearchParams(location.search).has('editing') ? <EditExample /> : <OrdersExample />
+}
+
+function OrdersExample() {
   const keys = new URLSearchParams(location.search).has('keys')
   const [note, setNote] = useState('Draft')
   const [loading, setLoading] = useState(false)

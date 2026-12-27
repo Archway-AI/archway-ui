@@ -8,6 +8,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Shared controls for app pages
 
+- `ChartPoint.value` remains a number. Chart data also accepts null. Null, NaN and both
+  infinities now show “No data” and leave gaps. A real zero still draws a reading.
+- Grouped search keeps its active result as answers arrive. Retry reloads only the failed group.
+- Inline edits ignore composition keys and repeated submissions while saving. Apps can label
+  edit controls and the fallback error. Extra phone cells show their column names.
 - Line charts keep a sharp 2 px stroke inside the plot and show a single reading as a dot.
 - The bar sizes organization, app and store names to their contents. The arrows follow their
   names. A longer name can move the next name while search and account controls stay anchored.

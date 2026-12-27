@@ -45,6 +45,9 @@ export function AppCases() {
           ? 'none'
           : {
               ...demo,
+              stores: params.has('paused')
+                ? [store, { ...demo.stores[1]!, disabledReason: 'Paused' }]
+                : demo.stores,
               org: { ...demo.org, name: organization },
               apps: arrows === 'all' ? demo.apps : [],
               links: {

@@ -2252,6 +2252,7 @@ test('@archwayai/ui Wave 2 Connector Profiles list, panel, drawer, and Config-as
   assert.match(editBindingsHtml, /removed from server/)
   assert.match(editBindingsHtml, /Pinned to connection revision \(required for governed writes\)/)
   assert.match(editBindingsHtml, /Account needs reconnect/)
+  assert.match(editBindingsHtml, /Bound accounts/)
   assert.match(editBindingsHtml, /Revoke profile/)
   assert.match(editBindingsHtml, /Assignments \(2\)/)
 
@@ -2272,6 +2273,24 @@ test('@archwayai/ui Wave 2 Connector Profiles list, panel, drawer, and Config-as
   assert.match(editAssignmentsHtml, /merlin/)
   assert.match(editAssignmentsHtml, /growth_analyst/)
   assert.match(editAssignmentsHtml, /Expired/)
+  assert.match(editAssignmentsHtml, /data-slot="connect-profile-assignment-row"[^]*?>Bot<\/span>/)
+  const customAssignments = renderToStaticMarkup(
+    h(connect.ConnectProfilePanel, {
+      profile: sampleProfile,
+      activeTab: 'assignments',
+      onTabChange: () => {},
+      availableConnections,
+      botInstances: [],
+      busy: false,
+      now,
+      onSaveProfile: () => true,
+      labels: { bot: 'Assistant account' },
+    })
+  )
+  assert.match(
+    customAssignments,
+    /data-slot="connect-profile-assignment-row"[^]*?>Assistant account<\/span>/
+  )
 
   // ConnectProfileDrawer & ConnectProfilesConfigDialog render SSR-cleanly (empty portal HTML).
   assert.equal(

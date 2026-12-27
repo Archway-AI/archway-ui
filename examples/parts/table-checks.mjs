@@ -240,4 +240,68 @@ export async function tableChecks(check) {
       )
     }
   )
+
+  await check('Extra phone cells name the column and stack on their own lines', async (page) => {
+    await page.setViewportSize(phone)
+    await page.goto('/table-cases?editing')
+    const row = page.locator('tbody tr').first()
+    const extra = row.locator('td[data-phone=extra]')
+    const upper = await extra.first().boundingBox()
+    const lower = await extra.last().boundingBox()
+    assert.ok(upper.y + upper.height <= lower.y)
+    assert.ok(upper.width > (await row.boundingBox()).width * 0.75)
+    assert.ok(await extra.first().getByText('Instruction', { exact: true }).isVisible())
+    assert.match(await extra.first().ariaSnapshot(), /Instruction/)
+  })
+  await check('An empty inline edit has a clean name and accepts custom words', async (page) => {
+    await page.goto('/table-cases?editing')
+    const edit = page.getByRole('button', { name: 'Change Alias', exact: true }).first()
+    await edit.click()
+    await page.getByRole('button', { name: 'Apply', exact: true }).click()
+    await page.getByRole('alert').getByText('Try another name.').waitFor()
+    await page.getByRole('button', { name: 'Keep', exact: true }).click()
+    assert.ok(await edit.evaluate((node) => node.matches(':focus')))
+  })
+  await check('Composing Enter and key code 229 do not send an edit', async (page) => {
+    await page.goto('/table-cases?editing')
+    await page.getByRole('button', { name: 'Edit Note, Print' }).click()
+    const field = page.getByRole('textbox', { name: 'Note' })
+    for (const options of [{ isComposing: true }, { keyCode: 229 }]) {
+      await field.dispatchEvent('keydown', { key: 'Enter', ...options })
+      assert.equal(await field.isEditable(), true)
+    }
+    await page.getByText('Save requests 0').waitFor()
+  })
+  await check(
+    'Rapid Save clicks submit once and Escape waits for an in-flight save',
+    async (page) => {
+      await page.goto('/table-cases?editing')
+      await page.getByRole('button', { name: 'Edit Note, Print' }).click()
+      await page.getByRole('button', { name: 'Save', exact: true }).evaluate((node) => {
+        node.click()
+        node.click()
+      })
+      await page.keyboard.press('Escape')
+      const field = page.getByRole('textbox', { name: 'Note' })
+      assert.ok(await field.evaluate((node) => node.readOnly && node.matches(':focus')))
+      assert.ok(await page.getByText('Save requests 1').isVisible())
+    }
+  )
+  await check('When saving removes the focused row the table receives focus', async (page) => {
+    await page.goto('/table-cases?editing')
+    await page.getByRole('button', { name: 'Edit Note, Print' }).click()
+    await page.getByRole('textbox', { name: 'Note' }).press('Enter')
+    await page.getByRole('button', { name: 'Finish saving' }).evaluate((node) => node.click())
+    await page.getByRole('textbox', { name: 'Note' }).waitFor({ state: 'detached' })
+    assert.ok(
+      await page.getByRole('table', { name: 'Tasks' }).evaluate((node) => node.matches(':focus'))
+    )
+  })
+
+  await check('The app can reserve the width of its action column', async (page) => {
+    await page.goto('/table-cases')
+    const table = page.getByRole('table', { name: 'Sales' })
+    await table.evaluate((node) => node.style.setProperty('--aui-table-actions-width', '219px'))
+    assert.equal((await table.locator('td[data-phone=actions]').first().boundingBox()).width, 219)
+  })
 }

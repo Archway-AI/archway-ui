@@ -115,13 +115,19 @@ export function Steps({ items, current, className, ...props }: StepsProps) {
 export interface ChartPoint {
   readonly label: string
   /** A nonnegative count or measurement. */
+  readonly value: number
+}
+
+/** A null or non-finite reading is a gap. Numeric ChartPoint consumers stay unchanged. */
+export interface ChartReading {
+  readonly label: string
   readonly value: number | null
 }
 
 export interface ChartProps extends Omit<ComponentProps<'div'>, 'children'> {
   readonly label: string
   readonly kind: 'bars' | 'line' | 'share'
-  readonly data: readonly ChartPoint[]
+  readonly data: readonly ChartReading[]
   /** Upper bound. For shares, pass the total or use fractions of one. */
   readonly max?: number
   readonly formatValue?: (value: number) => string
