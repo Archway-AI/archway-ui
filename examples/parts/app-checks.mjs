@@ -201,6 +201,53 @@ export async function appChecks(check) {
     assert.ok(await dot.isVisible())
   })
 
+  await check('Phone pickers show Change and a heading above the finder', async (page) => {
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 844 })
+      for (const name of ['Change organization', 'Change app', 'Change store']) {
+        await load(page, '?arrows=all&setup')
+        if (width === 390) await button(page, 'Open menu').click()
+        const change = button(width === 390 ? page.getByRole('dialog') : page, name)
+        if (width === 390) assert.equal(await change.innerText(), 'Change')
+        await change.click()
+        const sheet = page.getByRole('dialog', { name })
+        const title = await sheet.getByRole('heading', { name }).boundingBox()
+        const finder = await sheet.getByRole('textbox').boundingBox()
+        assert.ok(finder.width > 100)
+        if (width === 390) {
+          assert.ok(title.height >= 16 && title.y + title.height <= finder.y, name)
+          const close = await button(sheet, 'Close').boundingBox()
+          assert.ok(close.x + close.width <= title.x)
+        } else assert.ok(title.height <= 1)
+      }
+    }
+  })
+
+  await check('The store picker marks setup and keeps the add link at the foot', async (page) => {
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 844 })
+      await load(page, '?arrows=all&setup')
+      await button(page, 'Change store').click()
+      const sheet = page.getByRole('dialog', { name: 'Change store' })
+      const pending = sheet.getByRole('button', { name: /Setting up/ })
+      assert.ok(await pending.isDisabled())
+      const dot = await pending.getByText('Setting up').evaluate((node) => {
+        const style = getComputedStyle(node, '::before')
+        return [style.width, style.height, style.backgroundColor]
+      })
+      assert.deepEqual(dot.slice(0, 2), ['6px', '6px'])
+      assert.notEqual(dot[2], 'rgba(0, 0, 0, 0)')
+      const add = sheet.getByRole('link', { name: 'Add a store', exact: true })
+      assert.equal(await add.getAttribute('href'), '/stores/add')
+      const box = await add.boundingBox()
+      const last = await pending.boundingBox()
+      assert.ok(box.y >= last.y + last.height)
+      if (width === 390) {
+        assert.ok(box.width >= width - 36 && box.y + box.height >= 824)
+      } else assert.ok(await add.locator('svg').isVisible())
+    }
+  })
+
   await check('The store menu opens even if the only alternative is disabled', async (page) => {
     await load(page, '?arrows=all&paused')
     await page.locator('.aui-frame__bar [data-part=store] .aui-frame__change').click()

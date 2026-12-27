@@ -110,6 +110,7 @@ export type FrameIconName = keyof typeof GLYPHS
 
 /* Controls the frame draws for itself. Apps cannot name these. */
 const CONTROL_GLYPHS = {
+  plus: <path d="M3 8h10M8 3v10" />,
   menu: <path d="M2 4h12M2 8h12M2 12h12" />,
   bell: (
     <path d="M3.6 11.2h8.8c-.8-.9-1.1-1.8-1.1-3.4 0-2.2-1.2-3.9-3.3-3.9S4.7 5.6 4.7 7.8c0 1.6-.3 2.5-1.1 3.4zM8 2.4v1.5M6.8 13.3a1.4 1.4 0 0 0 2.4 0" />
@@ -2271,7 +2272,7 @@ function FrameLayout(props: AppFrameProps) {
                 className="aui-frame-picker__head"
                 data-bare={picker === 'org' && !finder ? '' : undefined}
               >
-                <Dialog.Title className={finder ? 'aui-frame-sr' : 'aui-frame-picker__title'}>
+                <Dialog.Title className="aui-frame-picker__title">
                   {picker === 'org' && !canSwitchOrg ? ORG_MENU : PICKER_NAMES[picker]}
                 </Dialog.Title>
                 {finder ? (
@@ -2356,7 +2357,10 @@ function FrameLayout(props: AppFrameProps) {
                         </span>
                         {option.key === chosen ? <Glyph name="check" /> : null}
                         {option.off ? (
-                          <span className="aui-frame-menu__off">
+                          <span
+                            className="aui-frame-menu__off"
+                            data-setup={option.disabledReason === 'Setting up' || undefined}
+                          >
                             {option.disabledReason ?? 'Off'}
                           </span>
                         ) : null}
@@ -2369,6 +2373,7 @@ function FrameLayout(props: AppFrameProps) {
                         className="aui-frame-menu__row"
                         href={safeShellHref(answer.links.addStore)}
                       >
+                        <Glyph name="plus" />
                         Add a store
                       </Link>
                     </div>

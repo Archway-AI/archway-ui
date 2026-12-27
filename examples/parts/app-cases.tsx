@@ -3,7 +3,7 @@ import { AppFrame, PageActions, type FrameConsole } from '@archwayai/ui/frame'
 import { Badge, Card, DataTable, SidePanel, type DataTableColumn } from '@archwayai/ui/ui'
 import { sample } from '../frame/data.mjs'
 
-const demo = sample({}) as Omit<FrameConsole, 'links'>
+const demo = sample({ manyOrgs: true }) as Omit<FrameConsole, 'links'>
 const row = {
   rating: '5',
   review: 'Easy to use',
@@ -38,6 +38,8 @@ export function AppCases() {
     : {}
   const organization = params.get('org') ?? 'Example organization'
   const store = demo.stores[0]!
+  const setup = params.has('setup')
+  const disabledReason = setup ? 'Setting up' : params.has('paused') ? 'Paused' : undefined
   const plain = params.has('plain')
   const Container = params.has('card') ? Card : Fragment
   return (
@@ -52,14 +54,15 @@ export function AppCases() {
             ? 'none'
             : {
                 ...demo,
-                stores: params.has('paused')
-                  ? [store, { ...demo.stores[1]!, disabledReason: 'Paused' }]
+                stores: disabledReason
+                  ? [store, { ...demo.stores[1]!, disabledReason }]
                   : demo.stores,
                 org: { ...demo.org, name: organization },
                 apps: arrows === 'all' ? demo.apps : [],
                 links: {
                   home: '/',
                   stores: '/stores',
+                  addStore: setup ? '/stores/add' : undefined,
                   people: null,
                   attention: '/attention',
                   orgSettings: null,
@@ -67,6 +70,7 @@ export function AppCases() {
                 },
               }
       }
+      onSwitchOrg={setup ? () => {} : undefined}
       onRetryConsole={() => setOffline(false)}
       notice={
         failed

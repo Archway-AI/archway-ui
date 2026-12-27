@@ -99,7 +99,8 @@ organizations. A single organization or an app without a switch callback still h
 menu for the supplied links, including Attention and Stores. An empty store list does not indicate
 whether an app is installed. The app finder groups results by `group` and shows attention counts. Supply
 `links.turnOnApp`, `links.addStore`, `links.invite` and `links.newOrg` only for authorized actions.
-Join optional paths to the Console address just as you join `home`.
+Join optional paths to the Console address just as you join `home`. A store with
+`disabledReason: 'Setting up'` shows an amber dot beside the reason. Other reasons stay plain.
 
 | `console`       | What the frame shows                                                                      |
 | --------------- | ----------------------------------------------------------------------------------------- |
