@@ -1,7 +1,10 @@
 'use client'
 
+import { PageLink } from './page-link.js'
+
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown, CircleAlert, Inbox, Search } from 'lucide-react'
+import type { ArchwayShellLink } from './shell.js'
 import { safeShellHref } from './helpers.js'
 import { Button, Checkbox, EmptyState, Input } from './ui.js'
 
@@ -25,10 +28,11 @@ export interface DataTableProps<T> {
   /** Data column IDs to keep at intermediate widths. The record opener always stays. */
   readonly compactColumns?: readonly string[]
   readonly rowId: (row: T) => string
-  /** The accessible name for opening or selecting a row. Defaults to the ID. */
+  /** The accessible name for opening or selecting a row. Defaults to the primary cell text. */
   readonly rowLabel?: (row: T) => string
   /** The primary cell becomes a link, or a button when using onOpen. */
   readonly rowHref?: (row: T) => string
+  readonly LinkComponent?: ArchwayShellLink
   readonly onOpen?: (row: T) => void
   readonly currentId?: string
   readonly rowActions?: (row: T) => ReactNode
@@ -43,8 +47,9 @@ export interface DataTableProps<T> {
     readonly onChange: (ids: readonly string[]) => void
   }
   readonly total?: number
-  /** Request a sorted page from the app. Supplied rows retain their server order. */
+  /** The column and direction shown on the first render. */
   readonly initialSort?: Sort
+  /** Request a sorted page from the app. Supplied rows retain their server order. */
   readonly onSort?: (sort: Sort) => void
   readonly onShowMore?: () => void
   readonly loadingMore?: boolean
@@ -93,7 +98,8 @@ export function DataTable<T>({
   columns,
   compactColumns,
   rowId,
-  rowLabel = rowId,
+  rowLabel,
+  LinkComponent,
   rowHref,
   onOpen,
   currentId,
@@ -344,10 +350,11 @@ export function DataTable<T>({
           </tr>
         </thead>
         <tbody role="rowgroup">
-          {ordered.map((row) => {
+          {ordered.map((row, rowIndex) => {
             const id = rowId(row)
             const checked = selected.has(id)
-            const title = rowLabel(row)
+            const title = rowLabel?.(row)
+            const cellId = selectAllId + '-row-' + rowIndex
             return (
               <tr
                 role="row"
@@ -359,7 +366,9 @@ export function DataTable<T>({
                 {selectable ? (
                   <td role="cell" data-phone="check">
                     <Checkbox
-                      aria-label={'Select ' + title}
+                      id={cellId + '-select'}
+                      aria-label={title ? 'Select ' + title : 'Select'}
+                      aria-labelledby={title ? undefined : cellId + '-select ' + cellId}
                       checked={checked}
                       onCheckedChange={(value) => toggle([id], value === true)}
                     />
@@ -373,24 +382,26 @@ export function DataTable<T>({
                     <td
                       role="cell"
                       key={column.id}
+                      id={selectable && !title && column === primary ? cellId : undefined}
                       data-compact-hidden={hiddenWhenCompact(column)}
                       data-align={column.align}
                       data-phone={phone}
                     >
                       {opens && rowHref ? (
-                        <a
+                        <PageLink
+                          LinkComponent={LinkComponent}
                           data-slot="table-open"
                           href={safeShellHref(rowHref(row))}
-                          aria-label={'Open ' + title}
+                          aria-label={title ? 'Open ' + title : undefined}
                         >
                           {cell}
-                        </a>
+                        </PageLink>
                       ) : opens && onOpen ? (
                         <button
                           type="button"
                           data-slot="table-open"
                           onClick={() => onOpen(row)}
-                          aria-label={'Open ' + title}
+                          aria-label={title ? 'Open ' + title : undefined}
                         >
                           {cell}
                         </button>

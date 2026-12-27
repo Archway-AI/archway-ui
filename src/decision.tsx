@@ -1,5 +1,8 @@
 'use client'
 
+import { PageLink } from './page-link.js'
+
+import type { ArchwayShellLink } from './shell.js'
 import type { ReactNode } from 'react'
 import { AlertTriangle, Check, EyeOff, Lock } from 'lucide-react'
 import { cn } from './tokens.js'
@@ -8,6 +11,7 @@ import { Badge, Button, CardHeader, CardTitle, CardContent, type BadgeTone } fro
 export type EvidenceRenderMode = 'inline' | 'blur_with_details_link' | 'omit_link_only'
 
 export interface EvidenceThumbProps {
+  readonly LinkComponent?: ArchwayShellLink
   readonly src?: string
   readonly alt: string
   readonly mode: EvidenceRenderMode
@@ -23,6 +27,7 @@ export interface EvidenceThumbProps {
  * - `omit_link_only`: never renders an <img> element at all (zero PII/media leak).
  */
 export function EvidenceThumb({
+  LinkComponent,
   src,
   alt,
   mode,
@@ -32,7 +37,8 @@ export function EvidenceThumb({
 }: EvidenceThumbProps) {
   if (mode === 'omit_link_only' || !src) {
     return (
-      <a
+      <PageLink
+        LinkComponent={LinkComponent}
         href={detailsHref}
         data-evidence-mode="omit_link_only"
         className={cn(
@@ -42,7 +48,7 @@ export function EvidenceThumb({
       >
         <Lock className="size-3.5" aria-hidden="true" />
         <span>Evidence hidden on this surface. View details →</span>
-      </a>
+      </PageLink>
     )
   }
 
@@ -58,13 +64,14 @@ export function EvidenceThumb({
     >
       <img src={src} alt={alt} className="block size-full object-cover" />
       {blurred ? (
-        <a
+        <PageLink
+          LinkComponent={LinkComponent}
           href={detailsHref}
           className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-ds-foreground/75 p-2 text-center text-xs font-medium text-ds-card focus-visible:outline-none"
         >
           <EyeOff className="size-4" aria-hidden="true" />
           <span>Sensitive detail blurred. View details →</span>
-        </a>
+        </PageLink>
       ) : badge ? (
         <span className="absolute right-2 bottom-2 rounded-full bg-ds-foreground/75 px-2 py-0.5 text-[0.6875rem] font-medium text-ds-card">
           {badge}
@@ -75,6 +82,7 @@ export function EvidenceThumb({
 }
 
 export interface DecisionCardProps {
+  readonly LinkComponent?: ArchwayShellLink
   readonly eyebrow?: string
   readonly urgencyLabel?: string
   readonly highRisk?: boolean
@@ -102,6 +110,7 @@ export interface DecisionCardProps {
  * place them strictly inside `<ReceiptAuditSection />` behind `View details`.
  */
 export function DecisionCard({
+  LinkComponent,
   eyebrow,
   urgencyLabel,
   highRisk = false,
@@ -165,12 +174,13 @@ export function DecisionCard({
           </Button>
         ) : null}
         <span className="flex-1" />
-        <a
+        <PageLink
+          LinkComponent={LinkComponent}
           href={detailsHref}
           className="text-[0.8125rem] font-medium whitespace-nowrap text-ds-muted hover:text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground"
         >
           View details →
-        </a>
+        </PageLink>
       </div>
     </article>
   )
@@ -189,9 +199,11 @@ export interface DomainBatchCardData {
 }
 
 export function DomainBatchGrid({
+  LinkComponent,
   batches,
   className,
 }: {
+  readonly LinkComponent?: ArchwayShellLink
   readonly batches: readonly DomainBatchCardData[]
   readonly className?: string
 }) {
@@ -229,7 +241,8 @@ export function DomainBatchGrid({
           </div>
           <div className="mt-auto flex items-center justify-between gap-2 border-t border-ds-line pt-3 text-[0.78125rem]">
             <span className="truncate text-ds-muted">{batch.ownerChannel}</span>
-            <a
+            <PageLink
+              LinkComponent={LinkComponent}
               href={batch.href}
               className={cn(
                 'inline-flex items-center gap-1.5 font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
@@ -242,7 +255,7 @@ export function DomainBatchGrid({
                   {batch.shortcutKey}
                 </kbd>
               ) : null}
-            </a>
+            </PageLink>
           </div>
         </article>
       ))}
@@ -319,11 +332,13 @@ export interface ExecutiveAwarenessRow {
  * Read-only Executive Awareness list: inspection links only, never approval buttons.
  */
 export function ExecutiveAwarenessList({
+  LinkComponent,
   title = 'Notable manager decisions',
   linkLabel = 'Inspect →',
   rows,
   className,
 }: {
+  readonly LinkComponent?: ArchwayShellLink
   readonly title?: string
   readonly linkLabel?: string
   readonly rows: readonly ExecutiveAwarenessRow[]
@@ -350,12 +365,13 @@ export function ExecutiveAwarenessList({
               </span>
               <span className="text-[0.84375rem] text-ds-foreground">{row.summary}</span>
             </div>
-            <a
+            <PageLink
+              LinkComponent={LinkComponent}
               href={row.inspectHref}
               className="text-[0.8125rem] font-medium whitespace-nowrap text-ds-muted hover:text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground"
             >
               {linkLabel}
-            </a>
+            </PageLink>
           </div>
         ))}
       </CardContent>

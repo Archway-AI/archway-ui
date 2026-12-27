@@ -33,6 +33,7 @@ export function PanelCases() {
         query={query}
         onSearch={(value) => {
           setQuery(value)
+          if (value === 'close') setOpen(false)
           // Resolve the pending title while the person is typing in the list.
           void Promise.resolve('Order 1284').then(setTitle)
         }}

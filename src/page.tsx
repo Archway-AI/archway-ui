@@ -88,9 +88,14 @@ function PanelDialog({ title, recordKey, onClose, children, footer }: SidePanelP
     resize.observe(document.documentElement)
     return () => {
       resize.disconnect()
+      if (!panel.current?.contains(document.activeElement)) return
       // Wait for the modal focus trap to release its controls.
       queueMicrotask(() => {
-        if (!panel.current && opener.current?.isConnected)
+        if (
+          !panel.current &&
+          document.activeElement === document.body &&
+          opener.current?.isConnected
+        )
           opener.current.focus({ preventScroll: true })
       })
     }

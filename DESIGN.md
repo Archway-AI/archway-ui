@@ -302,3 +302,13 @@ Set editDescription and editFooter for custom revision wording. Keep warnings ac
 
 Use `icon:'pencil'` for editing, `icon:'lock'` for access and `icon:'dollar'` for
 dollar amounts. Keep the text label beside the icon.
+
+### In-app navigation
+
+Give `AppFrame` the router's `LinkComponent`. Tables and other page links inherit it,
+including inside panels. Outside a frame, or to override it, pass `LinkComponent` directly.
+Forward the anchor props, including `href`, its children and accessibility attributes. The
+primary cell names a row link unless you supply `rowLabel`. Empty states, navigation items,
+product cards, evidence, decision cards, domain batches and awareness lists accept the same
+adapter. Tabs and pagination use callbacks.
+Closing a side panel returns focus only if it was still in that panel.

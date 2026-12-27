@@ -1,5 +1,8 @@
 'use client'
 
+import { PageLink } from './page-link.js'
+
+import type { ArchwayShellLink } from './shell.js'
 import type { ComponentProps, ReactNode } from 'react'
 import { Minus, Plus, Star } from 'lucide-react'
 import { clampQuantity, formatRatingAriaLabel, isSafeNavigationHref } from './helpers.js'
@@ -142,6 +145,7 @@ export function QuantityStepper({
 }
 
 export interface ProductCardProps extends Omit<ComponentProps<'article'>, 'title'> {
+  readonly LinkComponent?: ArchwayShellLink
   readonly title: string
   readonly subtitle?: string
   readonly price: string
@@ -159,6 +163,7 @@ export interface ProductCardProps extends Omit<ComponentProps<'article'>, 'title
 }
 
 export function ProductCard({
+  LinkComponent,
   title,
   subtitle,
   price,
@@ -178,12 +183,13 @@ export function ProductCard({
 }: ProductCardProps) {
   const safeHref = href && isSafeNavigationHref(href) ? href : undefined
   const titleNode = safeHref ? (
-    <a
+    <PageLink
+      LinkComponent={LinkComponent}
       href={safeHref}
       className="text-[0.9375rem] font-semibold leading-snug text-ds-foreground no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground"
     >
       {title}
-    </a>
+    </PageLink>
   ) : (
     <div className="text-[0.9375rem] font-semibold leading-snug text-ds-foreground">{title}</div>
   )

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState, type ReactNode, type ComponentProps } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   AppFrame,
@@ -81,6 +81,20 @@ const pages = {
 }
 const links = Object.entries(pages)
 const demo = sample({}) as Omit<FrameConsole, 'links'>
+function RouterLink({ href, ...props }: ComponentProps<'a'>) {
+  return (
+    <a
+      {...props}
+      href={href}
+      data-router=""
+      onClick={(event) => {
+        event.preventDefault()
+        history.pushState(null, '', href)
+      }}
+    />
+  )
+}
+
 function Frame({
   title,
   app = 'commerce',
@@ -105,6 +119,7 @@ function Frame({
   const to = (path: string) => links.find(([href]) => path.endsWith(href))?.[0] ?? '/'
   return (
     <AppFrame
+      LinkComponent={route === '/table-cases' ? RouterLink : undefined}
       appSlug={app}
       appName={name}
       appHome="/"

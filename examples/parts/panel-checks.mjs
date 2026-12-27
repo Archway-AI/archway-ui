@@ -132,4 +132,13 @@ export async function panelChecks(check) {
       .waitFor({ state: 'hidden' })
     assert.equal(await field.innerText(), 'Paid')
   })
+
+  await check('Closing from the app leaves focus in the search field', async (page) => {
+    await open(page)
+    const field = page.getByLabel('Find orders')
+    await field.fill('close')
+    await page.locator('.aui-side-panel').waitFor({ state: 'detached' })
+    await page.keyboard.press('Space')
+    assert.equal(await field.inputValue(), 'close ')
+  })
 }

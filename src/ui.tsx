@@ -1,5 +1,8 @@
 'use client'
 
+import { PageLink } from './page-link.js'
+
+import type { ArchwayShellLink } from './shell.js'
 import { useState, type ComponentProps, type ReactNode } from 'react'
 import {
   Checkbox as RadixCheckbox,
@@ -715,6 +718,7 @@ export function Toast({
 }
 
 export interface EmptyStateProps extends Omit<ComponentProps<'div'>, 'title'> {
+  readonly LinkComponent?: ArchwayShellLink
   readonly eyebrow?: string
   readonly title: ReactNode
   readonly description?: ReactNode
@@ -731,11 +735,13 @@ function renderAction(
   label: string,
   variant: ButtonVariant,
   href: string | undefined,
-  onClick: (() => void) | undefined
+  onClick: (() => void) | undefined,
+  LinkComponent?: ArchwayShellLink
 ) {
   if (href && isSafeNavigationHref(href)) {
     return (
-      <a
+      <PageLink
+        LinkComponent={LinkComponent}
         href={href}
         className={cn(
           'inline-flex h-[1.9375rem] items-center justify-center rounded-ds-sm border px-3 text-[0.8125rem] font-medium whitespace-nowrap no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
@@ -743,7 +749,7 @@ function renderAction(
         )}
       >
         {label}
-      </a>
+      </PageLink>
     )
   }
   return (
@@ -754,6 +760,7 @@ function renderAction(
 }
 
 export function EmptyState({
+  LinkComponent,
   eyebrow,
   title,
   description,
@@ -791,9 +798,11 @@ export function EmptyState({
       {children}
       {primaryLabel || secondaryLabel ? (
         <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1.5">
-          {primaryLabel ? renderAction(primaryLabel, 'primary', primaryHref, onPrimary) : null}
+          {primaryLabel
+            ? renderAction(primaryLabel, 'primary', primaryHref, onPrimary, LinkComponent)
+            : null}
           {secondaryLabel
-            ? renderAction(secondaryLabel, 'secondary', secondaryHref, onSecondary)
+            ? renderAction(secondaryLabel, 'secondary', secondaryHref, onSecondary, LinkComponent)
             : null}
         </div>
       ) : null}
@@ -987,6 +996,7 @@ export function FilterChips<Value extends string = string>({
 }
 
 export interface NavItemProps {
+  readonly LinkComponent?: ArchwayShellLink
   readonly label: string
   readonly href?: string
   readonly active?: boolean
@@ -997,6 +1007,7 @@ export interface NavItemProps {
 }
 
 export function NavItem({
+  LinkComponent,
   label,
   href,
   active = false,
@@ -1020,7 +1031,8 @@ export function NavItem({
 
   if (href && isSafeNavigationHref(href)) {
     return (
-      <a
+      <PageLink
+        LinkComponent={LinkComponent}
         data-slot="nav-item"
         data-active={active ? 'true' : undefined}
         aria-current={active ? 'page' : undefined}
@@ -1029,7 +1041,7 @@ export function NavItem({
         className={sharedClass}
       >
         {inner}
-      </a>
+      </PageLink>
     )
   }
 

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Button, DataTable, EditableCell } from '@archwayai/ui/ui'
+import { DecisionCard } from '@archwayai/ui/decision'
+import { Button, DataTable, EditableCell, EmptyState } from '@archwayai/ui/ui'
 
 const records = ['Maya', 'Ruth', 'Eve']
 const compare = (a: string, b: string) => a.localeCompare(b)
@@ -53,6 +54,20 @@ export function TableCases() {
           const sorted = [...records].sort(compare)
           setRows(direction === 'ascending' ? sorted : sorted.reverse())
         }}
+      />
+      <DataTable
+        label="Destinations"
+        rows={[{ key: '83', name: 'Library' }]}
+        rowId={(item) => item.key}
+        rowHref={(item) => '/library/' + item.key}
+        columns={[{ id: 'name', label: 'Name', cell: (item) => <strong>{item.name}</strong> }]}
+      />
+      <EmptyState title="Nothing here" primaryLabel="Browse items" primaryHref="/items" />
+      <DecisionCard
+        headline="Review item"
+        primaryLabel="Approve"
+        trustLine="One update"
+        detailsHref="/item"
       />
     </>
   )

@@ -116,4 +116,18 @@ export async function tableChecks(check) {
     await label.click()
     assert.equal(await page.locator('tbody [aria-checked=true]').count(), 0)
   })
+
+  await check('Row names come from the cell and page links inherit the router', async (page) => {
+    await page.goto('/table-cases')
+    for (const [name, path] of [
+      ['Library', '/library/83'],
+      ['Browse items', '/items'],
+      [/View details/, '/item'],
+    ]) {
+      const link = page.getByRole('link', { name })
+      await link.press('Enter')
+      assert.equal(new URL(page.url()).pathname, path)
+      assert.ok(await page.getByRole('table', { name: 'Destinations' }).isVisible())
+    }
+  })
 }

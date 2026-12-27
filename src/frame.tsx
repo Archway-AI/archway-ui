@@ -34,6 +34,7 @@ export type { FrameSearch, FrameSearchProvider, FrameSearchResult } from './fram
 import { ArchwayMark, AssistantBadge } from './brand.js'
 export { AssistantBadge, type AssistantBadgeProps } from './brand.js'
 import { initialsOf, isSafeNavigationHref, safeShellHref } from './helpers.js'
+import { PageLinkContext } from './page-link.js'
 import type { ArchwayShellLink, ArchwayShellLinkProps } from './shell.js'
 import type { ArchwayMode } from './tokens.js'
 
@@ -440,9 +441,11 @@ export interface AppFrameProps {
    * Without an answer the frame leaves out the organization, the other apps, the store list and
    * the attention count. Keep the last answer while you read a new one.
    */
-  readonly notice?: ArchwayMenuNotice
-  readonly hideUnreadText?: boolean
   readonly console: FrameConsole | 'loading' | 'unavailable' | 'none'
+  /** Message and optional retry action in the app menu. */
+  readonly notice?: ArchwayMenuNotice
+  /** Omit unread text when a count is unavailable. */
+  readonly hideUnreadText?: boolean
   readonly onSwitchOrg?: (orgId: string) => void
   readonly nav: FrameNav
   readonly title: string
@@ -583,6 +586,7 @@ export interface ArchwayMenuNotice {
 }
 
 export interface ArchwayMenuProps {
+  /** Omit unread text when a count is unavailable. */
   readonly hideUnreadText?: boolean
   /** Console's answer. Until it is there, draw the button without this menu. */
   readonly console: FrameConsole
@@ -1736,6 +1740,14 @@ function StoreConfirmation({
 
 /** One full-width bar above the app navigation and the current page. */
 export function AppFrame(props: AppFrameProps) {
+  return (
+    <PageLinkContext.Provider value={props.LinkComponent}>
+      <FrameLayout {...props} />
+    </PageLinkContext.Provider>
+  )
+}
+
+function FrameLayout(props: AppFrameProps) {
   const {
     appSlug,
     appName,
