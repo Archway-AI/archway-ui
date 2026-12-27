@@ -2,7 +2,6 @@
 
 import { Children, createContext, useContext, useLayoutEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { watchButtonGroup } from './button-target.js'
 import type { FrameBackLink } from './frame.js'
 
 export interface PageActionsProps {
@@ -58,11 +57,7 @@ export function PageActions({ title, titleBadge, back, children }: PageActionsPr
     return () => slots.setPage(null)
   }, [slots, title, label, href, topLevel, hasActions, hasTitleBadge])
 
-  const actions = hasActions ? (
-    <div className="aui-frame__actions" ref={watchButtonGroup}>
-      {children}
-    </div>
-  ) : null
+  const actions = hasActions ? <div className="aui-frame__actions">{children}</div> : null
   if (slots === undefined) return actions
   if (!slots) return null
   return (

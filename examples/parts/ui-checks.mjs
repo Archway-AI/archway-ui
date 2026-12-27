@@ -1,4 +1,4 @@
-/* global document, getComputedStyle */
+/* global document, getComputedStyle, Element, location, requestAnimationFrame, window */
 import assert from 'node:assert/strict'
 const phone = { width: 390, height: 844 }
 const button = (page, name) => page.getByRole('button', { name, exact: true })
@@ -14,114 +14,126 @@ async function lines(locator) {
     return range.getClientRects().length
   })
 }
+async function checkTarget(target, margin) {
+  await target.scrollIntoViewIfNeeded()
+  const hits = await target.evaluate((node, margin) => {
+    const rect = node.getBoundingClientRect()
+    const hit = (y) => node.contains(document.elementFromPoint(rect.left + rect.width / 2, y))
+    const top = rect.top - margin
+    const bottom = rect.bottom + margin
+    return [hit(top - 1), hit(top), hit(bottom - 1), hit(bottom)]
+  }, margin)
+  assert.deepEqual(hits, [false, true, true, false], await target.innerText())
+}
+async function checkGap(first, last, margin = 4) {
+  const top = await first.boundingBox()
+  const bottom = await last.boundingBox()
+  assert.equal(bottom.y - top.y - top.height, 2 * margin)
+  await checkTarget(first, margin)
+  await checkTarget(last, margin)
+}
 export async function uiChecks(check) {
   await check('Buttons wrap between words', async (page) => {
     await open(page)
     assert.equal(await lines(button(page, 'Reload')), 1)
     assert.equal(await lines(button(page, 'Release switch')), 2)
   })
-  await check('Phone buttons split short gaps and keep a 44px target elsewhere', async (page) => {
+  await check('Phone buttons add 4px above and below, including after wrapping', async (page) => {
     await page.setViewportSize(phone)
-    const hits = async (target, offsets) =>
-      target.evaluate((node, offsets) => {
-        const rect = node.getBoundingClientRect()
-        return offsets.map(
-          (offset) =>
-            document
-              .elementFromPoint(rect.x + rect.width / 2, rect.y + 16 + offset)
-              ?.closest('a,button')?.textContent
-        )
-      }, offsets)
-    await open(page)
+    await page.goto('/ui-cases?neighbors')
+    await page.evaluate(() => document.fonts.ready)
     const up = button(page, 'Move up')
     const down = button(page, 'Move down')
     assert.equal((await up.boundingBox()).height, 32)
-    assert.deepEqual(await hits(up, [-21.5, 17, 19]), ['Move up', 'Move up', 'Move down'])
-    assert.deepEqual(await hits(down, [-19, -17, 21.5]), ['Move up', 'Move down', 'Move down'])
-
+    await checkGap(up, down)
     await down.click()
-    const undo = button(page, 'Undo move')
-    await undo.waitFor()
-    assert.deepEqual(await hits(undo, [-19, -17, 21.5]), ['Move up', 'Undo move', 'Undo move'])
-
+    await checkGap(up, button(page, 'Undo move'))
+    await checkGap(button(page, 'Earlier'), button(page, 'Later'))
+    const compact = button(page, 'Refresh')
+    assert.equal((await compact.boundingBox()).height, 28)
+    await checkTarget(compact, 4)
+  })
+  await check('Frame actions keep separate 44px phone targets on wrapped rows', async (page) => {
+    await page.setViewportSize(phone)
     await page.goto('/app-cases?actions')
     await page.evaluate(() => document.fonts.ready)
     const actions = page.locator('.aui-frame__actions')
     const first = actions.getByRole('link', { name: 'Export' })
     const last = button(page, 'Import')
-    for (const [target, name] of [
-      [first, 'Export'],
-      [last, 'Import'],
-    ]) {
+    for (const target of [first, last]) {
       assert.equal((await target.boundingBox()).height, 32)
-      assert.deepEqual(await hits(target, [-21.5, 21.5]), [name, name])
+      await checkTarget(target, 6)
     }
     await actions.evaluate((node) => {
-      node.style.flexDirection = 'column'
+      node.style.width = '100px'
     })
-    await page.waitForFunction(() => {
-      const first = document.querySelector('.aui-frame__actions a')
-      const rect = first.getBoundingClientRect()
-      return document.elementFromPoint(rect.x + rect.width / 2, rect.bottom + 3) === first
-    })
-    assert.deepEqual(await hits(first, [19, 21]), ['Export', 'Import'])
-    assert.deepEqual(await hits(last, [-21, -19]), ['Export', 'Import'])
+    await checkGap(first, last, 6)
   })
   await check('Phone targets leave adjacent controls and table rows available', async (page) => {
     await page.setViewportSize(phone)
-    const overlaps = []
-    async function checkEdges(name, offsets) {
-      const target = button(page, name)
-      await target.scrollIntoViewIfNeeded()
-      const stolen = await target.evaluate((node, offsets) => {
-        const rect = node.getBoundingClientRect()
-        return offsets.filter((offset) => {
-          const y = (offset < 0 ? rect.top : rect.bottom) + offset
-          return node.contains(document.elementFromPoint(rect.left + rect.width / 2, y))
-        })
-      }, offsets)
-      if (stolen.length) overlaps.push([name, stolen])
+    for (const [url, names] of [
+      ['/panel-cases', ['Open order', 'Filter']],
+      ['/table-cases', ['Start reload']],
+      ['/extra-cases', ['Save address', 'Check street']],
+      ['/settings', ['Cancel subscription']],
+    ]) {
+      await page.goto(url)
+      for (const name of names) await checkTarget(button(page, name), 4)
     }
-    await page.goto('/panel-cases')
-    await checkEdges('Open order', [-3, 3])
-    await checkEdges('Filter', [4])
-    await page.goto('/table-cases')
-    await checkEdges('Start reload', [-4, 4])
-    await page.goto('/extra-cases')
-    await checkEdges('Save address', [-3])
-    await checkEdges('Check street', [-3])
-    await page.goto('/settings')
-    await checkEdges('Cancel subscription', [-10])
     await page.goto('/ui-cases?neighbors')
-    await checkEdges('Earlier', [3])
-    await checkEdges('Later', [-3])
-    await checkEdges('Choose day', [-4, 4])
-    assert.deepEqual(overlaps, [])
+    const edit = button(page, 'Edit day')
+    await checkTarget(button(page, 'Choose day'), 0)
+    await checkTarget(edit, 0)
+    assert.equal((await edit.boundingBox()).width, 28)
+    assert.equal((await button(page, 'Go').boundingBox()).width, 28)
+    assert.equal((await button(page, 'OK').boundingBox()).width, 40)
   })
-  await check('Small button height and phone hit area', async (page) => {
-    await open(page)
-    const small = button(page, 'Refresh')
-    assert.equal((await small.boundingBox()).height, 28)
+  await check('A field added below a phone button receives taps immediately', async (page) => {
     await page.setViewportSize(phone)
-    const hit = await small.evaluate((b) => {
-      const r = b.getBoundingClientRect()
-      return [-21.5, 21.5].every((offset) =>
-        b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2 + offset))
-      )
-    })
-    assert.ok(hit)
+    await page.goto('/ui-cases?neighbors')
+    const go = button(page, 'Go')
+    await go.click()
+    const field = page.getByRole('textbox', { name: 'Destination' })
+    const box = await field.boundingBox()
+    const target = await go.boundingBox()
+    assert.equal(box.y - target.y - target.height, 4)
+    await page.mouse.click(target.x + 10, box.y + 1)
+    assert.ok(await field.evaluate((node) => node === document.activeElement))
   })
-  await check('Phone tap boundaries switch off again on desktop', async (page) => {
+  await check('Phone touch areas switch off again on desktop', async (page) => {
     await open(page)
     const up = button(page, 'Move up')
-    const clip = () => up.evaluate((node) => node.style.getPropertyValue('--aui-hit-clip'))
-    assert.equal(await clip(), '')
+    await checkTarget(up, 0)
     await page.setViewportSize(phone)
-    const clipped = up.and(page.locator('[style*="--aui-hit-clip"]'))
-    await clipped.waitFor()
+    await checkTarget(up, 4)
     await page.setViewportSize({ width: 1440, height: 900 })
-    await clipped.waitFor({ state: 'detached' })
-    assert.equal(await clip(), '')
+    await checkTarget(up, 0)
+  })
+  await check('Button rows need no layout reads on mount or resize', async (page) => {
+    await page.addInitScript(() => {
+      if (location.pathname !== '/button-rows') return
+      const measure = Element.prototype.getBoundingClientRect
+      window.reads = 0
+      Element.prototype.getBoundingClientRect = function () {
+        window.reads++
+        return measure.call(this)
+      }
+    })
+    for (const rows of [1, 100, 500]) {
+      await page.setViewportSize(phone)
+      await page.goto('/button-rows?rows=' + rows)
+      assert.equal(await page.locator('main button').count(), 2 * rows)
+      for (const width of [390, 360]) {
+        await page.setViewportSize({ ...phone, width })
+        const reads = await page.evaluate(async () => {
+          await new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve))
+          )
+          return window.reads
+        })
+        assert.equal(reads, 0, `Measured button layout in ${rows} rows at ${width}px`)
+      }
+    }
   })
   await check('An icon without a label still reserves a full phone target', async (page) => {
     await page.setViewportSize(phone)

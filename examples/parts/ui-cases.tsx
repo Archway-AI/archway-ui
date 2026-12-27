@@ -35,6 +35,7 @@ const note = 'The next renewal has been rescheduled to allow the customer to rev
 export function UiCases() {
   const [regions, setRegions] = useState(['North', 'East'])
   const [moved, setMoved] = useState(false)
+  const [showField, setShowField] = useState(false)
   return (
     <div className="grid min-w-0 grid-cols-1 gap-6">
       {['Reload', 'Release switch'].map((label) => (
@@ -43,7 +44,7 @@ export function UiCases() {
           <Button size="sm">{label}</Button>
         </div>
       ))}
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-2">
         <Button>Move up</Button>
         {moved ? (
           <Button key="undo" onClick={() => setMoved(false)}>
@@ -56,12 +57,26 @@ export function UiCases() {
         )}
       </div>
       {new URLSearchParams(location.search).has('neighbors') && (
-        <div className="grid gap-1">
-          <div>
-            <Button>Earlier</Button>
+        <div className="grid gap-4">
+          <div className="flex w-28 flex-wrap gap-2">
+            <div>
+              <Button>Earlier</Button>
+            </div>
+            <div>
+              <Button>Later</Button>
+            </div>
           </div>
           <div>
-            <Button>Later</Button>
+            <div className="flex gap-2">
+              <Button className="w-7 p-0" onClick={() => setShowField(true)}>
+                Go
+              </Button>
+              <Button className="w-10 p-0">
+                <Pencil size={12} />
+                OK
+              </Button>
+            </div>
+            {showField && <input aria-label="Destination" className="mt-1 block" />}
           </div>
           <table>
             <tbody>
@@ -71,6 +86,9 @@ export function UiCases() {
               <tr>
                 <td className="p-0">
                   <Button>Choose day</Button>
+                  <Button className="size-7 p-0" aria-label="Edit day">
+                    <Pencil size={16} />
+                  </Button>
                 </td>
               </tr>
               <tr>

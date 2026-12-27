@@ -39,7 +39,9 @@ export function PanelCases() {
         }}
         filters={<StatusField />}
       />
-      <Button onClick={() => setOpen(true)}>Open order</Button>
+      <Button className="my-2" onClick={() => setOpen(true)}>
+        Open order
+      </Button>
       <a href="/orders/new">New order</a>
       {open && (
         <SidePanel title={title} subtitle="Purchased yesterday" onClose={() => setOpen(false)}>

@@ -1,13 +1,13 @@
 'use client'
 
-import { DismissableLayer, useComposedRefs } from 'radix-ui/internal'
-import { watchButton } from './button-target.js'
+import { DismissableLayer } from 'radix-ui/internal'
 import { ActiveToaster, ToastAccess } from './toast-focus.js'
 import { PageLink } from './page-link.js'
 
 import type { ArchwayShellLink } from './shell.js'
 import {
   createContext,
+  isValidElement,
   useContext,
   useCallback,
   useEffect,
@@ -111,6 +111,7 @@ export function Button({
   return (
     <button
       data-slot="button"
+      data-single-element={isValidElement(props.children) || undefined}
       data-variant={variant}
       type={type}
       className={cn(
@@ -120,7 +121,6 @@ export function Button({
         className
       )}
       {...props}
-      ref={useComposedRefs(props.ref, watchButton)}
     />
   )
 }

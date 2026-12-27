@@ -344,23 +344,25 @@
   color: var(--aui-brand-color, currentColor);
 }
 
-/* Extend the hit target without overriding a compact button's visible height. */
 @media (max-width: 48rem), (pointer: coarse) {
-  :where([data-slot='button']) {
+  :where(
+    [data-slot='button']:not(
+      :is(table, [role='table'], [role='grid'], [role='cell'], [role='gridcell']) *
+    )
+  ) {
     position: relative;
-  }
-  /* Reserve the width in layout even when an icon has no explicit label. */
-  [data-slot='button'] {
-    min-inline-size: 44px;
-  }
-  [data-slot='button']::after {
-    content: '';
-    position: absolute;
-    inset: min(0px, 50% - 22px) -1px;
-    clip-path: inset(var(--aui-hit-clip, 0));
-  }
-  :is(table, [role='table'], [role='grid'], [role='cell'], [role='gridcell'])
-    [data-slot='button']::after {
-    content: none;
+
+    /* Start at the outer edge of the 1px border. Each button gets 4px of an 8px gap. */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      margin-block: -4px;
+    }
+
+    /* :only-child alone also matches an icon next to a text node. */
+    &[data-single-element]:has(:is(svg, img):only-child) {
+      min-inline-size: 44px;
+    }
   }
 }

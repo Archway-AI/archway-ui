@@ -131,11 +131,11 @@ function OrdersExample() {
           },
         ]}
       />
-      <Button onClick={() => setLoading(!loading)}>
+      <Button className="my-2" onClick={() => setLoading(!loading)}>
         {loading ? 'Finish reload' : 'Start reload'}
       </Button>
       {keys && (
-        <Button onClick={() => setRows(rows.slice(1))} disabled={!rows.length}>
+        <Button className="mb-2" onClick={() => setRows(rows.slice(1))} disabled={!rows.length}>
           Remove first customer
         </Button>
       )}

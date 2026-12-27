@@ -456,6 +456,17 @@ function Examples() {
       return <ChartCases />
     case '/app-cases':
       return <AppCases />
+    case '/button-rows':
+      return (
+        <main className="grid gap-2">
+          {Array.from({ length: Math.min(500, Number(params.get('rows'))) }, (_, i) => (
+            <div className="flex gap-2" key={i}>
+              <Button>View {i}</Button>
+              <Button>Edit {i}</Button>
+            </div>
+          ))}
+        </main>
+      )
     case '/ui-cases':
       return (
         <Frame title="Ui controls" actions={{ primary: { label: 'Create', href: '/orders' } }}>

@@ -103,10 +103,12 @@ function AddressExample() {
         />
         {invalid && <p>Check this street.</p>}
       </Disclosure>
-      <Button type="submit">Save address</Button>
-      <Button type="button" onClick={() => setInvalid(true)}>
-        Check street
-      </Button>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Button type="submit">Save address</Button>
+        <Button type="button" onClick={() => setInvalid(true)}>
+          Check street
+        </Button>
+      </div>
     </form>
   )
 }
