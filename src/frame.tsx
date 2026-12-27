@@ -303,6 +303,10 @@ interface FrameCount {
 }
 
 export interface FrameNavPage extends FrameCount {
+  /** Show a supplied zero. An omitted count still leaves the column empty. */
+  readonly showZero?: boolean
+  /** Show an ellipsis instead of the previous count until the next value arrives. */
+  readonly countLoading?: boolean
   readonly id: string
   readonly label: string
   readonly href: string
@@ -523,6 +527,8 @@ function AtLeast({ value, label }: { readonly value: number; readonly label?: st
 }
 
 function Count({
+  showZero,
+  loading,
   label,
   value,
   atLeast,
@@ -530,8 +536,17 @@ function Count({
   readonly value: number | undefined
   readonly label?: string
   readonly atLeast?: boolean
+  readonly showZero?: boolean
+  readonly loading?: boolean
 }) {
-  return value ? (
+  if (loading)
+    return (
+      <span className="aui-frame-count">
+        <span aria-hidden="true">…</span>
+        <span className="aui-frame-sr">Loading count</span>
+      </span>
+    )
+  return value || (showZero && value === 0) ? (
     <span className="aui-frame-count" title={atLeast && label ? 'at least ' + label : label}>
       {atLeast ? (
         <AtLeast value={value} label={label} />
@@ -1088,7 +1103,13 @@ function NavLink({
       <span className="aui-frame-menu__label" title={item.label}>
         {item.label}
       </span>
-      <Count label={item.countLabel} value={item.count} atLeast={item.countAtLeast} />
+      <Count
+        label={item.countLabel}
+        value={item.count}
+        atLeast={item.countAtLeast}
+        showZero={item.showZero}
+        loading={item.countLoading}
+      />
     </Link>
   )
 }

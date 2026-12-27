@@ -80,7 +80,9 @@ the first npm release of that package. Check npm for it before you start.
 - **For an embedded host**, mount `FrameSearchControl` from `@archwayai/ui/frame` in the host's bar.
   Supply `appName` and the same `search` object. Set `contextKey` to a stable value that changes
   when the store or organization changes. The control owns the shortcut. Load both the base and
-  shell styles. Menu counts use thousands separators.
+  shell styles. Menu counts use thousands separators. For menu links and page tabs, set
+  `showZero` to show a supplied zero and `countLoading` to show an ellipsis while loading.
+  Omit the count when it is unknown.
 - **On phones**, put the menu, app, search, Assistant and account in the first row. Keep the store
   below. The menu reaches the organization, app and store controls with one more tap.
 - **An entry with its own pages lists them below it** while that part of the app is open.
