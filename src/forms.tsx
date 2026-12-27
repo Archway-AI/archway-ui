@@ -426,7 +426,7 @@ export function UnsavedChanges({
               Could not apply changes. Try again.
             </p>
           )}
-          <DialogFooter className="aui-form-footer">
+          <DialogFooter>
             <Button size="sm" disabled={saving} onClick={close}>
               {review ? 'Cancel' : (leaveDialog?.stayLabel ?? (leaveDialog ? 'Stay here' : 'Stay'))}
             </Button>
@@ -575,7 +575,7 @@ export function SecretOnce({
           </DialogDescription>
         </DialogHeader>
         {confirming ? (
-          <DialogFooter className="aui-form-footer">
+          <DialogFooter>
             <Button size="sm" autoFocus onClick={() => setConfirming(false)}>
               Keep open
             </Button>
@@ -592,7 +592,7 @@ export function SecretOnce({
             ) : (
               <p role="alert">Could not load the key.</p>
             )}
-            <DialogFooter className="aui-form-footer">
+            <DialogFooter>
               {key === '' && (
                 <Button size="sm" autoFocus onClick={() => setKey(null)}>
                   Try again

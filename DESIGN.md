@@ -166,6 +166,8 @@ app's Tailwind scan. See [the running examples](examples/parts/README.md).
 - Use `Disclosure` for extra details. Pass a short `summary` and the content as children.
   The arrow stands before the words, so the summary needs no icon of its own.
   Native details properties, including `open` and `onToggle`, work as usual.
+- Give a card with a heading a `CardHeader` with a `CardTitle`. It draws a compact row with a line
+  below it. A table or a list of rows follows it directly, without `CardContent`.
 - Place `Facts` and `History` directly inside `CardContent` with the same horizontal padding as
   `CardHeader`. `ExecutiveAwarenessList` supplies its own card title and accepts a `linkLabel` for
   read-only links such as Open.
@@ -242,7 +244,8 @@ stays focusable so a keyboard user can reverse direction.
   Pass only changed fields with their before and after text. Restore the saved values on discard.
   Reject a failed save to keep the review open. On success, update the saved values.
   See [Guard unsaved edits](#guard-unsaved-edits) for links, tabs and browser history.
-- Put confirm and cancel buttons in `DialogFooter`. Use one short `Toast` for a saved result.
+- Put confirm and cancel buttons in `DialogFooter`, the last part of the dialog. It draws the gray
+  band under the buttons, so it needs no border or background. Use one short `Toast` for a saved result.
   Give an `EmptyState` a useful next action.
 - Use `CodeBlock` for repeatable instructions. Use `SecretOnce` for a newly issued key.
   Supply a client-side `reveal` callback and clear the app's copy on dismissal. The server

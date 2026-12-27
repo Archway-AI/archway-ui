@@ -715,6 +715,27 @@ test('a theme can be changed from the account even when the app supplies no link
   )
 })
 
+test('the account menu shows my settings, the theme and then the entries of the app', async () => {
+  const account = {
+    name: ACCOUNT.name,
+    items: [
+      { label: 'Keyboard shortcuts', icon: 'grid', shortcut: '?', onSelect: () => {} },
+      { label: 'Sign out', icon: 'arrow', href: '/sign-out' },
+      { label: 'My accounts', icon: 'chain', personal: true, href: '/accounts' },
+    ],
+    theme: { value: 'light', onChange: () => {} },
+  }
+  const page = await render({ ...answered({}), account, defaultOpen: 'account' })
+  const panel = named(role(page, 'menu'), 'Account, Nora Reyes')
+  assert.match(
+    text(panel),
+    /My settings.*My accounts.*Light.*Dark.*Auto.*Keyboard shortcuts.*Sign out/s
+  )
+  named(role(panel, 'group'), 'Theme')
+  assert.equal(role(panel, 'separator').length, 1)
+  named(role(panel, 'menuitem'), 'Keyboard shortcuts')
+})
+
 test('app-owned search keeps its shortcut and one button before the assistant', async () => {
   const page = await render({
     search: { label: 'Jump to', shortcut: 'Ctrl K', onOpen: () => assert.fail() },

@@ -331,8 +331,16 @@ export type FrameAction =
 export interface FrameAccount {
   /** The signed-in person. The frame draws their initials and starts the menu with the name. */
   readonly name: string
-  /** The app's own entries, such as Sign out. My settings comes first once Console answers. */
-  readonly items: readonly FrameAction[]
+  /**
+   * The app's own entries, with Sign out last. My settings and the theme stand above them. An
+   * icon and the shortcut key are optional.
+   */
+  readonly items: readonly (FrameAction & {
+    readonly icon?: FrameIconName
+    readonly shortcut?: string
+    /** Stands with My settings, above the theme. */
+    readonly personal?: boolean
+  })[]
   /** Current availability. The label accompanies the dot in the accessible name and menu. */
   readonly status?: { readonly tone: 'idle' | 'ok' | 'warn' | 'bad'; readonly label: string }
   readonly email?: string
@@ -1349,10 +1357,33 @@ function AccountMenu({
   /* An open menu keeps the rows it opened with, so none moves under a pointer. */
   const [opened, setOpened] = useState(defaultOpen ? { mySettings } : null)
   const settings = opened ? opened.mySettings : mySettings
-  const entries: readonly FrameAction[] = [
-    ...(settings === undefined ? [] : [{ label: 'My settings', href: settings }]),
-    ...account.items,
-  ]
+  const items = account.items
+  const own = items.filter((entry) => entry.personal)
+  const others = items.filter((entry) => !entry.personal)
+  const rowOf = (entry: (typeof items)[number]) => {
+    const row = (
+      <>
+        {entry.icon ? <Glyph name={entry.icon} /> : null}
+        <span className="aui-frame-menu__label">{entry.label}</span>
+        {entry.shortcut ? <kbd aria-hidden="true">{entry.shortcut}</kbd> : null}
+      </>
+    )
+    return entry.href === undefined ? (
+      <DropdownMenu.Item
+        key={entry.label}
+        className="aui-frame-menu__row"
+        onSelect={entry.onSelect}
+      >
+        {row}
+      </DropdownMenu.Item>
+    ) : (
+      <DropdownMenu.Item key={entry.label} asChild>
+        <Link href={safeShellHref(entry.href)} className="aui-frame-menu__row">
+          {row}
+        </Link>
+      </DropdownMenu.Item>
+    )
+  }
   const label = account.status ? `${account.name}, ${account.status.label}` : account.name
   const initials = (
     <>
@@ -1362,7 +1393,7 @@ function AccountMenu({
       )}
     </>
   )
-  if (entries.length === 0 && !account.theme)
+  if (items.length === 0 && settings === undefined && !account.theme)
     return (
       <span className="aui-frame__person" role="img" aria-label={label}>
         {initials}
@@ -1390,45 +1421,43 @@ function AccountMenu({
           {account.email ? <span>{account.email}</span> : null}
           {account.status && <span>{account.status.label}</span>}
         </DropdownMenu.Label>
-        {entries.map((entry) =>
-          entry.href === undefined ? (
-            <DropdownMenu.Item
-              key={entry.label}
-              className="aui-frame-menu__row"
-              onSelect={entry.onSelect}
-            >
-              {entry.label}
-            </DropdownMenu.Item>
-          ) : (
-            <DropdownMenu.Item key={entry.label} asChild>
-              <Link href={safeShellHref(entry.href)} className="aui-frame-menu__row">
-                {entry.label}
-              </Link>
-            </DropdownMenu.Item>
-          )
+        {settings === undefined ? null : (
+          <DropdownMenu.Item asChild>
+            <Link href={safeShellHref(settings)} className="aui-frame-menu__row">
+              <Glyph name="contact" />
+              <span className="aui-frame-menu__label">My settings</span>
+            </Link>
+          </DropdownMenu.Item>
         )}
+        {own.map(rowOf)}
         {account.theme ? (
           <DropdownMenu.RadioGroup
             aria-label="Theme"
             className="aui-frame-account__theme"
             value={account.theme.value}
           >
-            Theme
-            {(['light', 'dark', 'auto'] as const).map((value) => (
-              <DropdownMenu.RadioItem
-                className="aui-frame-menu__row"
-                key={value}
-                value={value}
-                onSelect={(event) => {
-                  event.preventDefault()
-                  account.theme?.onChange(value)
-                }}
-              >
-                {value[0].toUpperCase() + value.slice(1)}
-              </DropdownMenu.RadioItem>
-            ))}
+            <span aria-hidden="true">Theme</span>
+            <span className="aui-frame-account__modes" role="presentation">
+              {(['light', 'dark', 'auto'] as const).map((value) => (
+                <DropdownMenu.RadioItem
+                  className="aui-frame-account__mode"
+                  key={value}
+                  value={value}
+                  onSelect={(event) => {
+                    event.preventDefault()
+                    account.theme?.onChange(value)
+                  }}
+                >
+                  {value[0].toUpperCase() + value.slice(1)}
+                </DropdownMenu.RadioItem>
+              ))}
+            </span>
           </DropdownMenu.RadioGroup>
         ) : null}
+        {others.length > 0 && (settings !== undefined || own.length > 0 || account.theme) ? (
+          <DropdownMenu.Separator className="aui-frame-menu__sep" />
+        ) : null}
+        {others.map(rowOf)}
       </DropdownMenu.Content>
     </DropdownMenu.Root>
   )
@@ -2110,6 +2139,7 @@ function FrameLayout(props: AppFrameProps) {
         </div>
         {source === 'unavailable' ? (
           <div className="aui-frame__notice" role="status">
+            <Glyph name="warning" />
             <span>
               <strong>Console is not answering.</strong> You can keep working here. You cannot
               change organization or app until it is back.
@@ -2192,7 +2222,10 @@ function FrameLayout(props: AppFrameProps) {
           ) : null}
           {typeof picker === 'string' ? (
             <>
-              <div className="aui-frame-picker__head">
+              <div
+                className="aui-frame-picker__head"
+                data-bare={picker === 'org' && !finder ? '' : undefined}
+              >
                 <Dialog.Title className={finder ? 'aui-frame-sr' : 'aui-frame-picker__title'}>
                   {picker === 'org' && !canSwitchOrg ? ORG_MENU : PICKER_NAMES[picker]}
                 </Dialog.Title>

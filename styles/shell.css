@@ -1032,16 +1032,31 @@ body:has(:is([role='dialog'], [role='alertdialog'])[data-state='open'])
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  margin-left: auto;
   gap: 0.5rem;
 }
+.aui-frame__actions {
+  margin-left: auto;
+}
+.aui-frame__notice > .aui-frame-glyph {
+  flex: none;
+  color: var(--ds-warning);
+}
+.aui-frame__notice > span {
+  flex: 1 1 12rem;
+  min-width: 0;
+  color: var(--ds-muted);
+}
+.aui-frame__notice strong {
+  margin-right: 0.25rem;
+  font-weight: 600;
+  color: var(--ds-foreground);
+}
 .aui-frame__notice {
-  padding: 0.875rem 1rem;
+  padding: 0.75rem 1rem;
   border: 1px solid var(--ds-line);
   border-radius: var(--ds-radius-sm);
   margin-bottom: 1.25rem;
-  background: var(--ds-subtle);
-  justify-content: space-between;
+  background: var(--ds-rail);
 }
 .aui-frame__actions > * {
   max-width: 100%;
@@ -1059,13 +1074,32 @@ body:has(:is([role='dialog'], [role='alertdialog'])[data-state='open'])
   flex-wrap: wrap;
   padding: 0.375rem 0.75rem;
 }
-.aui-frame-account__theme .aui-frame-menu__row {
-  min-height: 1.75rem;
-  padding: 0.125rem 0.5rem;
-  font-size: 0.8125rem;
-}
-.aui-frame-account__theme .aui-frame-menu__row:first-child {
+.aui-frame-account__modes {
+  display: flex;
   margin-left: auto;
+  padding: 0.125rem;
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-subtle);
+}
+.aui-frame-account__mode {
+  min-height: 1.5rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: calc(var(--ds-radius-sm) - 0.125rem);
+  color: var(--ds-muted);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.aui-frame-account__mode[data-state='checked'] {
+  background: var(--ds-card);
+  box-shadow: 0 0 0 1px var(--ds-line);
+  color: var(--ds-foreground);
+}
+.aui-frame-account__mode[data-highlighted] {
+  outline: 2px solid var(--ds-foreground);
+  outline-offset: -1px;
+}
+.aui-frame-account .aui-frame-menu__sep {
+  margin: 0.25rem -0.375rem;
 }
 .aui-frame-picker__overlay {
   position: fixed;
@@ -1128,6 +1162,23 @@ body:has(:is([role='dialog'], [role='alertdialog'])[data-state='open'])
   border-bottom: 1px solid var(--ds-line);
   padding: 0 0.75rem;
   min-height: 2.75rem;
+}
+/* Only links to follow and nothing to find: the menu needs no title on a wide screen. */
+.aui-frame-picker__head[data-bare] {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  min-height: 0;
+  height: 1px;
+  overflow: hidden;
+}
+.aui-frame-picker__head[data-bare]:focus-within {
+  position: static;
+  clip-path: none;
+  width: auto;
+  min-height: 2.75rem;
+  height: auto;
+  overflow: visible;
 }
 .aui-frame-picker__title {
   margin: 0;
@@ -2274,9 +2325,6 @@ button.aui-frame__ask-send {
 }
 .aui-frame-account .aui-frame-menu__row {
   min-height: 2.5rem;
-}
-.aui-frame-account__theme .aui-frame-menu__row {
-  min-height: 1.75rem;
 }
 .aui-frame-picker__apps .aui-app-icon .aui-frame-glyph {
   width: 80%;

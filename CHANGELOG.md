@@ -34,6 +34,15 @@ These changes apply even if you leave your app code as it is.
   the question is open can leave without confirmation.
 - Missing and non-finite chart readings leave gaps. Check the spoken “No data” and that
   zero still draws a reading. `ChartPoint.value` remains a number.
+- `DialogFooter` now draws a gray band to the edges of the dialog. It expects the standard
+  dialog padding. Set `--aui-dialog-pad` on a dialog with other padding, and remove your own
+  negative margins and borders from the footer.
+- `CardHeader` is a compact row with a line below it, and `CardContent` has the same padding on
+  all four sides. Remove your own header borders and check content that set its top padding to
+  zero. `EmptyState` has a smaller title and an icon tile without a border.
+- The account menu lists My settings, the theme on one line, and then the app's entries. Put
+  Sign out last. Remove an own My settings entry. Entries accept `icon`, `shortcut` and `personal`, which
+  puts an entry such as My accounts beside My settings.
 - A frame notice can appear alongside the Console outage message. Check that each action
   retries the right request.
 

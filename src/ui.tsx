@@ -179,7 +179,7 @@ export function CardHeader({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
       data-slot="card-header"
-      className={cn('flex flex-col gap-1.5 p-6 pb-3', className)}
+      className={cn('flex flex-col gap-1 border-b border-ds-line px-4 py-2.5', className)}
       {...props}
     />
   )
@@ -189,7 +189,10 @@ export function CardTitle({ className, ...props }: ComponentProps<'h3'>) {
   return (
     <h3
       data-slot="card-title"
-      className={cn('text-base font-semibold tracking-tight text-ds-foreground', className)}
+      className={cn(
+        'text-[0.8125rem] leading-[1.125rem] font-medium text-ds-foreground',
+        className
+      )}
       {...props}
     />
   )
@@ -206,14 +209,14 @@ export function CardDescription({ className, ...props }: ComponentProps<'p'>) {
 }
 
 export function CardContent({ className, ...props }: ComponentProps<'div'>) {
-  return <div data-slot="card-content" className={cn('px-6 pb-6', className)} {...props} />
+  return <div data-slot="card-content" className={cn('p-4', className)} {...props} />
 }
 
 export function CardFooter({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
       data-slot="card-footer"
-      className={cn('flex items-center gap-2 border-t border-ds-line px-6 py-4', className)}
+      className={cn('flex items-center gap-2 border-t border-ds-line px-4 py-3', className)}
       {...props}
     />
   )
@@ -384,7 +387,7 @@ export function DialogFooter({ className, ...props }: ComponentProps<'div'>) {
     <div
       data-slot="dialog-footer"
       className={cn(
-        'mt-5 flex flex-wrap justify-end gap-2 border-t border-ds-line pt-4',
+        'aui-dialog-footer flex flex-wrap items-center justify-end gap-2 border-t border-ds-line',
         className
       )}
       {...props}
@@ -927,14 +930,16 @@ export function EmptyState({
     >
       <div
         aria-hidden="true"
-        className="flex size-10 items-center justify-center rounded-[0.625rem] border border-ds-line bg-ds-subtle text-ds-accent"
+        className="flex size-10 items-center justify-center rounded-ds-sm bg-ds-subtle text-ds-foreground [&_svg]:size-3.5"
       >
         {icon ?? <Check className="size-4" strokeWidth={2} />}
       </div>
       {eyebrow ? <div className="text-[0.6875rem] text-ds-dim">{eyebrow}</div> : null}
-      <div className="text-lg font-semibold tracking-tight text-ds-foreground">{title}</div>
+      <div className="mt-2 text-[0.9375rem] leading-5 font-semibold text-ds-foreground">
+        {title}
+      </div>
       {description ? (
-        <p className="max-w-sm text-[0.84375rem] leading-relaxed text-ds-muted">{description}</p>
+        <p className="max-w-[26.5rem] text-[0.84375rem] leading-5 text-ds-muted">{description}</p>
       ) : null}
       {children}
       {primaryLabel || secondaryLabel ? (
