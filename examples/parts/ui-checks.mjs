@@ -111,6 +111,27 @@ export async function uiChecks(check) {
     })
     assert.ok(hit)
   })
+  await check('Phone tap boundaries switch off again on desktop', async (page) => {
+    await open(page)
+    const up = button(page, 'Move up')
+    const clip = () => up.evaluate((node) => node.style.getPropertyValue('--aui-hit-clip'))
+    assert.equal(await clip(), '')
+    await page.setViewportSize(phone)
+    const clipped = up.and(page.locator('[style*="--aui-hit-clip"]'))
+    await clipped.waitFor()
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await clipped.waitFor({ state: 'detached' })
+    assert.equal(await clip(), '')
+  })
+  await check('An icon without a label still reserves a full phone target', async (page) => {
+    await page.setViewportSize(phone)
+    await open(page)
+    const width = await button(page, 'Edit').evaluate((node) => {
+      node.removeAttribute('aria-label')
+      return node.getBoundingClientRect().width
+    })
+    assert.ok(width >= 44, String(width))
+  })
   await check('Neighboring icon buttons keep separate phone touch targets', async (page) => {
     await page.setViewportSize(phone)
     await open(page)
