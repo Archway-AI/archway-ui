@@ -56,6 +56,9 @@ export type AppSlug =
 
 /* 16 by 16 line icons, drawn with the current color. */
 const GLYPHS = {
+  pencil: <path d="M2.5 13.5l.8-3.4 7.6-7.6a1.8 1.8 0 0 1 2.6 2.6l-7.6 7.6zM9.5 3.9l2.6 2.6" />,
+  lock: <path d="M3.5 7h9v6.5h-9zM5.2 7V5a2.8 2.8 0 1 1 5.6 0v2M8 9.5V11" />,
+  dollar: <path d="M8 1.8v12.4M11 4.4C9.6 3 5 3 5 5.7c0 3.1 6 1.5 6 4.6 0 2.7-4.6 2.7-6 1.3" />,
   arrow: <path d="M4.5 11.5l7-7M5.5 4.5h6v6" />,
   book: (
     <path d="M8 4C6 2.8 4.5 2.5 2 2.5v10c2.5 0 4 .3 6 1.5 2-1.2 3.5-1.5 6-1.5v-10c-2.5 0-4 .3-6 1.5v10" />

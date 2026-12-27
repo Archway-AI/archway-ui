@@ -1707,3 +1707,22 @@ test('Frame notice, disabled store and descriptive menu counts', async () => {
   })
   assert.doesNotMatch(text(apps), /Not read/)
 })
+
+test('Edit, access and currency icons match the menu stroke and view box', async () => {
+  const items = ['pencil', 'lock', 'dollar'].map((icon) => ({
+    id: icon,
+    icon,
+    label: icon,
+    href: '/' + icon,
+  }))
+  const page = await render({ nav: { ...BASE.nav, groups: [{ items }] } })
+  const paths = new Set()
+  for (const item of items) {
+    const link = tags(page, 'a').find((a) => a.attrs.href === item.href)!
+    const svg = tags(link, 'svg')[0]!
+    assert.equal(svg.attrs.viewBox, '0 0 16 16')
+    assert.equal(svg.attrs['stroke-width'], '1.5')
+    paths.add(tags(svg, 'path')[0]!.attrs.d)
+  }
+  assert.equal(paths.size, 3)
+})

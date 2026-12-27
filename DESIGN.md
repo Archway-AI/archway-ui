@@ -297,3 +297,8 @@ choose the reasons and their wording. Reserve `submitVariant="danger"` for the f
 Set `labels={{bindings:'What it can use', assignments:'Who has it', add:'Add account', slug:'Address name', save:'Apply'}}`
 on ConnectProfilePanel or ConnectProfileDrawer. Omitted labels keep their defaults.
 Set editDescription and editFooter for custom revision wording. Keep warnings accurate.
+
+### Menu icons
+
+Use `icon:'pencil'` for editing, `icon:'lock'` for access and `icon:'dollar'` for
+dollar amounts. Keep the text label beside the icon.
