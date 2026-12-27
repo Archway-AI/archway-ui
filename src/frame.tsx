@@ -294,12 +294,18 @@ export interface FrameConsole {
   readonly links: FrameLinks
 }
 
-export interface FrameNavPage {
+interface FrameCount {
+  readonly count?: number
+  /** The number with its meaning, such as "14 open items", for hover and speech. */
+  readonly countLabel?: string
+  /** Show a plus sign and prefix the count or its label with "at least". */
+  readonly countAtLeast?: boolean
+}
+
+export interface FrameNavPage extends FrameCount {
   readonly id: string
   readonly label: string
   readonly href: string
-  readonly count?: number
-  readonly countLabel?: string
 }
 
 export interface FrameNavItem extends FrameNavPage {
@@ -313,11 +319,9 @@ export interface FrameNavGroup {
   readonly items: readonly FrameNavItem[]
 }
 
-export interface FrameBackLink {
+export interface FrameBackLink extends FrameCount {
   readonly label: string
   readonly href: string
-  readonly count?: number
-  readonly countLabel?: string
 }
 
 export type FrameAction =
@@ -442,7 +446,7 @@ export interface AppFrameProps {
    * the attention count. Keep the last answer while you read a new one.
    */
   readonly console: FrameConsole | 'loading' | 'unavailable' | 'none'
-  /** Message and optional retry action in the app menu. */
+  /** App message and optional retry below the title, even when Console is unavailable. */
   readonly notice?: ArchwayMenuNotice
   /** Omit unread text when a count is unavailable. */
   readonly hideUnreadText?: boolean
@@ -463,11 +467,7 @@ export interface AppFrameProps {
   readonly search?: FrameSearch | FrameSearchProvider | AppSearch | GroupedSearch
   readonly assistant?: FrameAssistant
   /** An entry in the phone menu. The frame shows the count it is given. */
-  readonly approvals?: {
-    readonly href: string
-    readonly count?: number
-    readonly countLabel?: string
-  }
+  readonly approvals?: FrameCount & { readonly href: string }
   /** The last control in the header. */
   readonly account?: FrameAccount
   /** What is open on the first render. */
@@ -505,11 +505,11 @@ const UNAVAILABLE = 'Organization unavailable'
 
 /* For a number that may be too low. */
 const menuNumber = new Intl.NumberFormat('en-US')
-function AtLeast({ value }: { readonly value: number }) {
+function AtLeast({ value, label }: { readonly value: number; readonly label?: string }) {
   return (
     <>
       <span aria-hidden="true">{menuNumber.format(value)}+</span>
-      <span className="aui-frame-sr">at least {menuNumber.format(value)}</span>
+      <span className="aui-frame-sr">at least {label || menuNumber.format(value)}</span>
     </>
   )
 }
@@ -524,14 +524,14 @@ function Count({
   readonly atLeast?: boolean
 }) {
   return value ? (
-    <span className="aui-frame-count" title={label}>
-      {label ? (
+    <span className="aui-frame-count" title={atLeast && label ? 'at least ' + label : label}>
+      {atLeast ? (
+        <AtLeast value={value} label={label} />
+      ) : label ? (
         <>
           <span aria-hidden="true">{menuNumber.format(value)}</span>
           <span className="aui-frame-sr">{label}</span>
         </>
-      ) : atLeast ? (
-        <AtLeast value={value} />
       ) : (
         menuNumber.format(value)
       )}
@@ -1080,7 +1080,7 @@ function NavLink({
       <span className="aui-frame-menu__label" title={item.label}>
         {item.label}
       </span>
-      <Count label={item.countLabel} value={item.count} />
+      <Count label={item.countLabel} value={item.count} atLeast={item.countAtLeast} />
     </Link>
   )
 }
@@ -1152,7 +1152,11 @@ function ColumnMenu({
         <Link href={safeShellHref(approvals.href)} className="aui-frame__item">
           <Glyph name="check" />
           <span className="aui-frame-menu__label">Approvals</span>
-          <Count label={approvals.countLabel} value={approvals.count} />
+          <Count
+            label={approvals.countLabel}
+            value={approvals.count}
+            atLeast={approvals.countAtLeast}
+          />
         </Link>
       ) : null}
       {!nav.back && nav.settings
@@ -2046,7 +2050,11 @@ function FrameLayout(props: AppFrameProps) {
                 <Link href={safeShellHref(nav.back.href)} className="aui-frame__list-back">
                   <Glyph name="chevron-left" />
                   <span>{nav.back.label}</span>
-                  <Count label={nav.back.countLabel} value={nav.back.count} />
+                  <Count
+                    label={nav.back.countLabel}
+                    value={nav.back.count}
+                    atLeast={nav.back.countAtLeast}
+                  />
                 </Link>
                 {nav.search ? (
                   <ActionControl
@@ -2112,7 +2120,8 @@ function FrameLayout(props: AppFrameProps) {
               </button>
             ) : null}
           </div>
-        ) : props.notice ? (
+        ) : null}
+        {props.notice ? (
           <div className="aui-frame__notice" role="status">
             <span>{props.notice.text}</span>
             {props.notice.action && (
