@@ -31,6 +31,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   The title row has its own spacing and side insets, independent of `main` padding.
   `.aui-frame__actions` exists only when the page has actions. `main` has `position: relative`,
   so it can now anchor absolutely positioned descendants that previously used the frame.
+  `main` now uses CSS Grid. Adjacent margins on direct children add up. A centered box
+  can shrink to its contents, so set `width: 100%` if it should fill the column. Wrap bare
+  text in an element so the grid places it in the content column instead of the right gutter.
   The draft wrapper `.aui-frame__work` was removed. Target `.aui-frame > .aui-frame__main` as in 0.14.
 - On phones, page actions moved from a fixed position at the bottom of the window to the title
   row. Remove any bottom padding reserved for them.

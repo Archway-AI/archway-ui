@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { Dialog as HostDialog } from 'radix-ui'
+import { Pencil, Trash2 } from 'lucide-react'
 import { StoreIcon } from '@archwayai/ui/frame'
 import { ExecutiveAwarenessList } from '@archwayai/ui/decision'
 import {
@@ -61,6 +63,26 @@ export function UiCases() {
           </table>
         </DialogContent>
       </Dialog>
+      <div className="flex gap-1 p-2">
+        <Button className="size-7 p-0" aria-label="Edit">
+          <Pencil size={16} />
+        </Button>
+        <Button className="size-7 p-0" aria-label="Delete">
+          <span>
+            <Trash2 size={16} />
+          </span>
+        </Button>
+      </div>
+      <HostDialog.Root>
+        <HostDialog.Trigger>Review order</HostDialog.Trigger>
+        <HostDialog.Portal>
+          <HostDialog.Overlay className="fixed inset-0" />
+          <HostDialog.Content className="fixed top-1/2 left-1/2" aria-describedby={undefined}>
+            <HostDialog.Title>Order details</HostDialog.Title>
+            <HostDialog.Close>Close</HostDialog.Close>
+          </HostDialog.Content>
+        </HostDialog.Portal>
+      </HostDialog.Root>
       <Popover>
         <PopoverTrigger>Options</PopoverTrigger>
         <PopoverContent aria-label="Options">New first</PopoverContent>

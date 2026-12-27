@@ -33,6 +33,42 @@ export async function uiChecks(check) {
     })
     assert.ok(hit)
   })
+  await check('Neighboring icon buttons keep separate phone touch targets', async (page) => {
+    await page.setViewportSize(phone)
+    await open(page)
+    const edit = button(page, 'Edit')
+    const remove = button(page, 'Delete')
+    const left = await edit.boundingBox()
+    const right = await remove.boundingBox()
+    const hit = (x) =>
+      page.evaluate(
+        ([x, y]) => document.elementFromPoint(x, y)?.closest('button')?.getAttribute('aria-label'),
+        [x, left.y + left.height / 2]
+      )
+    assert.equal(await hit(left.x + left.width - 1), 'Edit')
+    assert.equal(await hit(right.x + 1), 'Delete')
+    for (const [box, name] of [
+      [left, 'Edit'],
+      [right, 'Delete'],
+    ]) {
+      assert.equal(box.height, 28)
+      for (const offset of [-21.5, 21.5])
+        assert.equal(await hit(box.x + box.width / 2 + offset), name)
+    }
+  })
+  await check('Host dialog outlines the primary action until it closes', async (page) => {
+    await open(page)
+    const action = page.locator('.aui-frame-button--primary')
+    const fill = () => action.evaluate((node) => getComputedStyle(node).backgroundColor)
+    const original = await fill()
+    await button(page, 'Review order').click()
+    const dialog = page.getByRole('dialog', { name: 'Order details' })
+    await dialog.waitFor()
+    assert.notEqual(await fill(), original)
+    await page.keyboard.press('Escape')
+    await dialog.waitFor({ state: 'hidden' })
+    assert.equal(await fill(), original)
+  })
   await check('Dialog table preserves short words', async (page) => {
     await page.setViewportSize(phone)
     await open(page)

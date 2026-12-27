@@ -74,6 +74,9 @@ the first npm release of that package. Check npm for it before you start.
   outer padding.
 - **Attention counts each open item once.** Use `summarizeAttention`. A suggestion is never counted.
   When an app could not be read, say so. Never show a lower number as if it were complete.
+- **Set the theme on `html`.** Set `data-ds-mode` to `light` or `dark` there. Full-screen side
+  panels and dialogs render in `body`, outside the app wrapper. A theme on the wrapper alone
+  leaves those controls in the default theme.
 - **Keep the page white and the menu one step darker.** Use `--ds-ground` for the page, `--ds-rail`
   for the menu, `--ds-hover` for a pointer and `--ds-selected` for the current row. Dark mode uses
   neutral greys for surfaces, lines and text. Keep brown out of dark mode.

@@ -349,6 +349,10 @@
   :where([data-slot='button']) {
     position: relative;
   }
+  /* Reserve horizontal space in the layout so adjacent icons never share a tap. */
+  [data-slot='button']:is([aria-label], [aria-labelledby], :has(.sr-only)) {
+    min-inline-size: 44px;
+  }
   [data-slot='button']::after {
     content: '';
     position: absolute;

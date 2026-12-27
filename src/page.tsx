@@ -46,10 +46,21 @@ function PanelDialog({ title, recordKey, onClose, children, footer }: SidePanelP
     node.style.display = 'contents'
     return node
   })
+  const focusedField = useRef<HTMLElement | null>(null)
   const attach = useCallback(
     (node: HTMLElement | null) => {
       panel.current = node
-      if (node && fields && fields.parentNode !== node) node.append(fields)
+      if (!fields) return
+      if (!node) {
+        const active = document.activeElement
+        focusedField.current =
+          active instanceof HTMLElement && fields.contains(active) ? active : null
+        return
+      }
+      if (fields.parentNode !== node) node.append(fields)
+      // Reparenting detaches the input. Restore it before the dialog chooses its first button.
+      focusedField.current?.focus({ preventScroll: true })
+      focusedField.current = null
     },
     [fields]
   )

@@ -15,6 +15,25 @@ export async function tableChecks(check) {
     assert.match(row, /cell "Mara Lindqvist"/)
   })
 
+  await check(
+    'Row focus is visible after keyboard navigation but not a cell click',
+    async (page) => {
+      await page.goto('/table-cases')
+      const ring = (name) =>
+        page
+          .locator('[data-row-id="' + name + '"]')
+          .evaluate((node) => node.ownerDocument.defaultView.getComputedStyle(node).outlineStyle)
+      await page.getByRole('cell', { name: 'Maya', exact: true }).click()
+      await page.keyboard.press('a')
+      assert.equal(await ring('Maya'), 'none')
+      await page.getByRole('button', { name: 'Show more' }).press('Enter')
+      assert.equal(await ring('Eve'), 'solid')
+      await page.getByRole('cell', { name: 'Eve', exact: true }).click()
+      await page.keyboard.press('a')
+      assert.equal(await ring('Eve'), 'none')
+    }
+  )
+
   await check('Focus follows the last Show more to the new row', async (page) => {
     await page.goto('/table-cases')
     await page.getByRole('button', { name: 'Show more' }).press('Enter')

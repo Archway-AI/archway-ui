@@ -102,6 +102,21 @@ export async function panelChecks(check) {
     )
   })
 
+  await check('Resizing keeps focus and the caret in the panel field', async (page) => {
+    await open(page)
+    const note = page.getByLabel('Note', { exact: true })
+    await note.fill('AB')
+    await note.press('ArrowLeft')
+    await page.setViewportSize(phone)
+    await button(page, 'Back').waitFor()
+    await page.keyboard.type('x')
+    assert.equal(await note.inputValue(), 'AxB')
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.locator('.aui-side-panel[open]').waitFor()
+    await page.keyboard.type('y')
+    assert.equal(await note.inputValue(), 'AxyB')
+  })
+
   await check('Resizing an open panel preserves local field state', async (page) => {
     await open(page)
     const field = page.getByRole('combobox', { name: 'Order status' })

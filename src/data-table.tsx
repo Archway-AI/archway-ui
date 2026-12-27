@@ -70,6 +70,20 @@ function LoadingRows({ label }: { label: string }) {
   )
 }
 
+// Only make a destination focusable for a requested move. A permanent tabIndex
+// lets a click on plain cell text focus the row, table or surrounding group.
+function focusDestination(node: HTMLElement, options?: FocusOptions) {
+  function release() {
+    node.removeEventListener('pointerdown', release)
+    node.removeEventListener('blur', release)
+    node.removeAttribute('tabindex')
+  }
+  node.tabIndex = -1
+  node.addEventListener('blur', release)
+  node.addEventListener('pointerdown', release)
+  node.focus(options)
+}
+
 export function DataTable<T>({
   label,
   rows,
@@ -107,7 +121,7 @@ export function DataTable<T>({
   // Keep focus in the table while its button is replaced. Leave it alone if the user moves.
   function load(next: Set<string> | 'retry', request: () => void) {
     pending.current = next
-    container.current?.focus({ preventScroll: true })
+    if (container.current) focusDestination(container.current, { preventScroll: true })
     request()
   }
   useLayoutEffect(() => {
@@ -127,8 +141,7 @@ export function DataTable<T>({
         : Array.from(table.tBodies[0].rows).find((row) => !before.has(row.dataset.rowId!))
     if (before !== 'retry' && !added && showMore) return
     pending.current = null
-    const destination = added ?? table
-    destination.focus()
+    focusDestination(added ?? table)
   })
   // Drop departed rows before rendering actions, even when a page reuses the same IDs.
   const newPage = !Object.is(local.pageKey, pageKey)
@@ -169,7 +182,6 @@ export function DataTable<T>({
         ref={container}
         role="group"
         aria-label={label}
-        tabIndex={-1}
         data-slot="data-table"
         data-state={state === 'ready' ? 'empty' : state}
       >
@@ -227,7 +239,6 @@ export function DataTable<T>({
       ref={container}
       role="group"
       aria-label={label}
-      tabIndex={-1}
       data-slot="data-table"
       data-state="ready"
       data-wide={columns.length > 4 || undefined}
@@ -243,7 +254,6 @@ export function DataTable<T>({
       ) : null}
       <table
         aria-label={label}
-        tabIndex={-1}
         className="aui-table"
         data-detail={columns.some((column) => column.detail) || undefined}
       >
@@ -320,7 +330,6 @@ export function DataTable<T>({
               <tr
                 key={id}
                 data-row-id={id}
-                tabIndex={-1}
                 data-selected={checked || undefined}
                 aria-current={id === currentId || undefined}
               >
