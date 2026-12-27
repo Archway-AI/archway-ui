@@ -64,8 +64,13 @@ the first npm release of that package. Check npm for it before you start.
   `main` to fill the space below the title. Keep phone actions in the title row.
   Let long text wrap. Assistant opens alongside the page when there is room.
 - **Search starts in the current app.** Use Command or Control plus K. The app supplies results
-  with `onSearchApp(query, signal)` for one app source or `groups` for several independent app sources. Only the existing
-  `onSearch(query, scope, signal)` provider offers both the app and Everywhere. The last row asks Assistant when available. Leave the slash
+  with `onSearchApp(query, signal)` for one source or `groups` for independent sources. Set
+  `showScope` to label local search with the app name. Only `onSearch(query, scope, signal)`
+  offers both the app and Everywhere. Pass `scopeCounts: { query, app, everywhere }` for known
+  totals. Omit unknown totals. Counts for a different query stay hidden.
+  For an empty query, return real history under `group: 'Recent'` or a source headed Recent.
+  Give slower searches separate sources so earlier results can be opened right away. The local
+  count shows a plus while more results may arrive. The last row asks Assistant when available. Leave the slash
   key to the list on the page. Modal dialogs keep keyboard focus. Search still works beside an open non-modal panel or popover. Refresh a search on a changed
   query, scope, app, organization, store or an explicit retry.
 - **Let a route supply its own heading.** Import `PageActions` from `@archwayai/ui/frame`.

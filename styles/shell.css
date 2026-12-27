@@ -2488,7 +2488,7 @@ button.aui-frame-search__close {
   gap: 0.25rem;
 }
 
-button.aui-frame-search__scope {
+:is(button, span).aui-frame-search__scope {
   min-width: 0;
   min-height: 1.75rem;
   padding-inline: 0.625rem;
@@ -2565,7 +2565,7 @@ button.aui-frame-search__row {
 }
 
 .aui-frame-search__row:hover,
-.aui-frame-search__scope:hover,
+button.aui-frame-search__scope:hover,
 .aui-frame-search__close:hover,
 .aui-frame-search__retry:hover {
   background: var(--ds-hover);
@@ -2576,6 +2576,13 @@ button.aui-frame-search__row {
   color: var(--ds-foreground);
 }
 
+span.aui-frame-search__scope {
+  line-height: 1.75rem;
+  background: var(--ds-selected);
+  color: var(--ds-foreground);
+}
+
+span.aui-frame-search__scope,
 .aui-frame-search__scope[aria-selected='true'] {
   font-weight: 500;
 }
@@ -2646,7 +2653,7 @@ button.aui-frame-search__retry {
     display: none;
   }
 
-  button.aui-frame-search__scope {
+  :is(button, span).aui-frame-search__scope {
     padding-inline: 0.25rem;
   }
 

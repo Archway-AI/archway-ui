@@ -29,6 +29,25 @@ export async function appChecks(check) {
     assert.ok(await unavailable.isHidden())
   })
 
+  await check('Search shows the local scope without inventing a switch', async (page) => {
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto('/group-search?scope')
+      await button(page, 'Find').click()
+      const dialog = page.getByRole('dialog')
+      const scope = dialog.locator('.aui-frame-search__scope')
+      await dialog.getByRole('option', { name: 'New order' }).waitFor()
+      assert.equal(await scope.count(), 1)
+      assert.equal(await scope.innerText(), 'Orders')
+      assert.equal(await dialog.getByRole('tab').count(), 0)
+      await dialog.getByRole('combobox').fill('order')
+      await dialog.getByRole('status').filter({ hasText: 'Recent Searching' }).waitFor()
+      await dialog.getByRole('option', { name: 'Customer' }).waitFor()
+      assert.equal(await scope.innerText(), 'Orders 3+')
+      await page.keyboard.press('Enter')
+      await page.getByText('Customer', { exact: true }).waitFor()
+    }
+  })
   await check('Search keeps successful groups usable while others wait or fail', async (page) => {
     await page.goto('/group-search')
     await page.getByRole('button', { name: 'Find' }).click()
@@ -198,6 +217,8 @@ export async function appChecks(check) {
     await order.first().waitFor()
     const first = await active.getAttribute('id')
     await order.nth(1).waitFor()
+    const recent = page.getByRole('group', { name: 'Recent' })
+    assert.equal(await recent.getByRole('option').innerText(), 'Open order')
     assert.equal(await active.getAttribute('id'), first)
     assert.equal(
       await page

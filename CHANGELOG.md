@@ -83,7 +83,8 @@ These changes apply even if you leave your app code as it is.
   position after a slow save.
 - Chart data accepts null. Check gaps, isolated readings and focus rings near clipped edges.
 - Frame search accepts groups with independent loading, failure and retry. Check that the
-  chosen result stays active as other groups answer.
+  chosen result stays active as other groups answer. Set `showScope` for a local app label
+  and result count. Use `scopeCounts` to show known counts for both scopes for a given query.
 - Set `AppFrame.keepPrimaryOnPanel` to keep the page's primary button filled beside a side
   panel or Assistant. It stays outlined by default.
 - `SidePanel` accepts a `subtitle` below the title on desktop and phone. Screen readers

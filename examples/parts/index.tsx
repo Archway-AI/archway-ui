@@ -407,6 +407,7 @@ function SearchExamples() {
         appName="Orders"
         search={{
           label: 'Find',
+          showScope: params.has('scope'),
           groups: [
             { heading: 'Recent', onSearchApp: recent },
             {

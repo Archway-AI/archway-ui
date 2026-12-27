@@ -27,6 +27,14 @@ export interface FrameSearchResult {
 
 interface SearchOptions {
   readonly label: string
+  /** Show a noninteractive app label when there is only one search scope. */
+  readonly showScope?: boolean
+  /** Known totals for this query. Omit counts the app has not loaded. */
+  readonly scopeCounts?: {
+    readonly query: string
+    readonly app?: number
+    readonly everywhere?: number
+  }
   readonly shortcut?: string | undefined
   /** An empty query can return recent items or actions. */
   readonly onSearch?:
@@ -181,6 +189,8 @@ export function FrameSearchControl({
         <SearchPanel
           contextKey={groupedKey}
           appOnly={appOnly}
+          showScope={search.showScope}
+          scopeCounts={search.scopeCounts}
           label={label}
           appName={appName}
           initialQuery={search.initialQuery ?? ''}
@@ -205,6 +215,8 @@ type Reply = {
 
 function SearchPanel({
   appOnly,
+  showScope,
+  scopeCounts,
   label,
   appName,
   contextKey,
@@ -214,6 +226,8 @@ function SearchPanel({
   onClose,
 }: {
   readonly appOnly: boolean
+  readonly showScope: SearchOptions['showScope']
+  readonly scopeCounts: SearchOptions['scopeCounts']
   readonly label: string
   readonly appName: string
   readonly contextKey: string
@@ -302,6 +316,20 @@ function SearchPanel({
     }
   }
 
+  function scopeCount(tab: Scope) {
+    if (!query.trim()) return null
+    const known = scopeCounts?.query === query ? scopeCounts[tab] : undefined
+    if (known !== undefined) return known
+    if (tab !== scope || failed) return null
+    if (pending || results.includes(null)) return rows.length ? rows.length + '+' : null
+    return rows.length
+  }
+
+  function scopeTotal(tab: Scope) {
+    const value = scopeCount(tab)
+    return value === null ? null : <span aria-hidden="true"> {value}</span>
+  }
+
   function close() {
     dialog.current?.close()
     onClose()
@@ -385,6 +413,13 @@ function SearchPanel({
           <span aria-hidden="true">×</span>
         </button>
       </div>
+      {appOnly && showScope && (
+        <div className="aui-frame-search__scopes">
+          <span className="aui-frame-search__scope">
+            {appName} {scopeCount('app')}
+          </span>
+        </div>
+      )}
       {!appOnly && (
         <div role="tablist" aria-label="Search scope" className="aui-frame-search__scopes">
           {(['app', 'everywhere'] as const).map((tab) => (
@@ -414,9 +449,7 @@ function SearchPanel({
               }}
             >
               {tab === 'app' ? appName : 'Everywhere'}
-              {tab === scope && query.trim() && !pending && !failed ? (
-                <span aria-hidden="true"> {rows.length}</span>
-              ) : null}
+              {scopeTotal(tab)}
             </button>
           ))}
         </div>

@@ -1702,6 +1702,22 @@ test('shell.css suppresses visual focus outline on programmatically focused head
   )
 })
 
+test('search shows supplied scope counts only for their query', async () => {
+  for (const query of ['tea', 'other', '']) {
+    const page = await render({
+      defaultOpen: 'search',
+      search: {
+        label: 'Find',
+        initialQuery: query,
+        onSearch: () => [],
+        scopeCounts: { query: 'tea', app: 0, everywhere: 12 },
+      },
+    })
+    const tabs = role(page, 'tab')
+    assert.deepEqual(tabs.map(drawn), query === 'tea' ? [[' 0'], [' 12']] : [[], []])
+  }
+})
+
 test('local search omits the scope switcher and leaves the results labelled', async () => {
   const page = await render({
     defaultOpen: 'search',
