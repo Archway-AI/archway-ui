@@ -267,7 +267,15 @@ export function Chart({
                       <span className="aui-chart__bar" style={{ height: size }} />
                     )}
                     {kind === 'line' && !missing && (
-                      <span className="aui-chart__dot" style={{ bottom: size }} />
+                      <span
+                        className="aui-chart__dot"
+                        data-isolated={
+                          ((!points[index - 1] || points[index - 1].missing) &&
+                            (!points[index + 1] || points[index + 1].missing)) ||
+                          undefined
+                        }
+                        style={{ bottom: size }}
+                      />
                     )}
                   </TooltipTrigger>
                   <TooltipContent

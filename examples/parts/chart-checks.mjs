@@ -63,6 +63,23 @@ async function measureCharts(png) {
 }
 
 export async function chartChecks(check) {
+  await check('Line endpoints leave room for keyboard focus at small root sizes', async (page) => {
+    await page.goto('/chart-cases')
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '12px'
+    })
+    const first = page.locator('[data-kind="line"] [data-slot="chart-point"]').first()
+    await first.press('Home')
+    assert.ok(
+      await first.evaluate((node) => {
+        const point = node.getBoundingClientRect()
+        const plot = node.parentElement.getBoundingClientRect()
+        const style = getComputedStyle(node)
+        const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset)
+        return ring === 4 && point.left - plot.left >= ring && point.top - plot.top >= ring
+      })
+    )
+  })
   for (const width of [1440, 390]) {
     for (const mode of ['light', 'dark']) {
       await check(`Chart pixels at ${width} in ${mode} mode`, async (page) => {

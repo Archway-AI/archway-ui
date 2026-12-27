@@ -281,3 +281,6 @@ The unavailable message takes priority. Give a store `disabledReason:'Paused'` t
 it cannot be chosen. Set `hideUnreadText` on AppFrame or ArchwayMenu to omit missing count
 messages. Keep lower bounds on partial counts. Use `countLabel:'14 open items'` alongside
 `count:14` on navigation items, pages, back links or phone approvals for hover and speech.
+
+Keep `max(0.25rem, 4px)` of padding inside the clipped line plot so the keyboard
+outline fits even with small root text. A reading between gaps keeps its dot visible.

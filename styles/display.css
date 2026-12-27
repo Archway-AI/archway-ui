@@ -111,7 +111,7 @@
   box-sizing: border-box;
   height: 7.5rem;
   /* Leave room for a full marker at both ends and at the scale limits. */
-  padding: 0.25rem;
+  padding: max(0.25rem, 4px);
   overflow: clip;
   --chart-rule: linear-gradient(var(--ds-line), var(--ds-line));
   background-image: var(--chart-rule), var(--chart-rule), var(--chart-rule);
@@ -157,7 +157,9 @@
   right: -0.25rem;
 }
 
-.aui-chart__plot:has(button + button) button[data-state='closed'] .aui-chart__dot {
+.aui-chart__plot:has(button + button)
+  button[data-state='closed']
+  .aui-chart__dot:not([data-isolated]) {
   display: none;
 }
 
