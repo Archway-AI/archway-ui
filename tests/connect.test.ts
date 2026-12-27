@@ -2211,6 +2211,29 @@ test('@archwayai/ui Wave 2 Connector Profiles list, panel, drawer, and Config-as
   assert.match(createPanelHtml, /New connector profile/)
   assert.match(createPanelHtml, /Create profile/)
 
+  const customPanel = renderToStaticMarkup(
+    h(connect.ConnectProfilePanel, {
+      profile: sampleProfile,
+      activeTab: 'bindings',
+      onTabChange: () => {},
+      availableConnections,
+      botInstances: [],
+      busy: false,
+      now,
+      onSaveProfile: () => true,
+      labels: {
+        bindings: 'What it can use',
+        assignments: 'Who has it',
+        slug: 'Address name',
+        save: 'Apply',
+        editDescription: 'Account access',
+      },
+    })
+  )
+  for (const label of ['What it can use', 'Who has it', 'Address name', 'Apply', 'Account access'])
+    assert.ok(customPanel.includes(label))
+  assert.doesNotMatch(customPanel, /Reusable permission bundle|>Slug</)
+
   const editBindingsHtml = renderToStaticMarkup(
     h(connect.ConnectProfilePanel, {
       profile: sampleProfile,

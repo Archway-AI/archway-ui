@@ -291,3 +291,9 @@ On DeclineReasonPicker set `labels={{title:'Reason', hint:'', submit:'Decline'}}
 Override section, group, placeholder, note and cancel the same way. Pass
 `options={[{code:'timing_only', label:'Too late', learningHint:'Try earlier'}]}` to
 choose the reasons and their wording. Reserve `submitVariant="danger"` for the final decision.
+
+### Account access
+
+Set `labels={{bindings:'What it can use', assignments:'Who has it', add:'Add account', slug:'Address name', save:'Apply'}}`
+on ConnectProfilePanel or ConnectProfileDrawer. Omitted labels keep their defaults.
+Set editDescription and editFooter for custom revision wording. Keep warnings accurate.

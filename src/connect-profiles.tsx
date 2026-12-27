@@ -420,6 +420,70 @@ interface DraftBinding {
 }
 
 export interface ConnectProfilePanelProps {
+  readonly labels?: Partial<
+    Record<
+      | 'name'
+      | 'slug'
+      | 'description'
+      | 'status'
+      | 'active'
+      | 'disabled'
+      | 'accounts'
+      | 'add'
+      | 'empty'
+      | 'mode'
+      | 'readOnly'
+      | 'explicit'
+      | 'alias'
+      | 'tools'
+      | 'noTools'
+      | 'removed'
+      | 'revokeProfile'
+      | 'warning'
+      | 'cancel'
+      | 'saveFirst'
+      | 'emptyAssignments'
+      | 'expired'
+      | 'expires'
+      | 'type'
+      | 'bot'
+      | 'user'
+      | 'role'
+      | 'principal'
+      | 'expiry'
+      | 'never'
+      | 'month'
+      | 'quarter'
+      | 'year'
+      | 'assign'
+      | 'bindings'
+      | 'assignments'
+      | 'newTitle'
+      | 'newDescription'
+      | 'pinRequired'
+      | 'pin'
+      | 'revoking'
+      | 'confirm'
+      | 'newFooter'
+      | 'saving'
+      | 'create'
+      | 'save'
+      | 'revoke'
+      | 'disconnected'
+      | 'reconnect'
+      | 'serverDisabled'
+      | 'serverRemoved'
+      | 'nameHint'
+      | 'slugHint'
+      | 'descriptionHint'
+      | 'principalHint'
+      | 'choose'
+      | 'remove'
+      | 'editDescription'
+      | 'editFooter',
+      string
+    >
+  >
   /** Existing profile to edit, or `null` when creating a new Connector Profile. */
   readonly profile: ConnectProfileRecord | null
   readonly activeTab: ConnectProfileDrawerTab
@@ -448,6 +512,7 @@ const DEFAULT_ROLE_SUGGESTIONS = ['owner', 'admin', 'growth_analyst', 'engineer'
 
 function ConnectProfileContent({
   profile,
+  labels = {},
   activeTab,
   onTabChange,
   availableConnections,
@@ -690,10 +755,12 @@ function ConnectProfileContent({
     [nonRevokedAssignments, referenceNow]
   )
 
-  const headerTitle = isCreate ? 'New connector profile' : profile.displayName
+  const headerTitle = isCreate ? (labels.newTitle ?? 'New connector profile') : profile.displayName
   const headerSubtitle = isCreate
-    ? 'Bundle connector accounts and tool permissions to assign to bots, org users, or roles.'
-    : `Reusable permission bundle (${profile.slug}), rev ${profile.revision}`
+    ? (labels.newDescription ??
+      'Bundle connector accounts and tool permissions to assign to bots, org users, or roles.')
+    : (labels.editDescription ??
+      `Reusable permission bundle (${profile.slug}), rev ${profile.revision}`)
 
   const header = (
     <div className="flex items-start gap-3">
@@ -726,7 +793,7 @@ function ConnectProfileContent({
       <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 py-5">
         <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="flex flex-col gap-1">
-            <Label htmlFor={`${idPrefix}-prof-name`}>Profile name</Label>
+            <Label htmlFor={`${idPrefix}-prof-name`}>{labels.name ?? 'Profile name'}</Label>
             <Input
               id={`${idPrefix}-prof-name`}
               required
@@ -741,13 +808,13 @@ function ConnectProfileContent({
                   setSlug(slugifyConnectProfileName(next))
                 }
               }}
-              placeholder="Growth Analyst"
+              placeholder={labels.nameHint ?? 'Growth Analyst'}
               className="h-9 text-sm"
             />
           </div>
 
           <div className="flex flex-col gap-1">
-            <Label htmlFor={`${idPrefix}-prof-slug`}>Slug</Label>
+            <Label htmlFor={`${idPrefix}-prof-slug`}>{labels.slug ?? 'Slug'}</Label>
             <Input
               id={`${idPrefix}-prof-slug`}
               required
@@ -759,13 +826,13 @@ function ConnectProfileContent({
                 setSlug(e.target.value.toLowerCase())
                 setFormError(null)
               }}
-              placeholder="growth-analyst"
+              placeholder={labels.slugHint ?? 'growth-analyst'}
               className="aui-mono h-9 text-xs"
             />
           </div>
 
           <div className="flex flex-col gap-1 sm:col-span-2">
-            <Label htmlFor={`${idPrefix}-prof-desc`}>Description</Label>
+            <Label htmlFor={`${idPrefix}-prof-desc`}>{labels.description ?? 'Description'}</Label>
             <Input
               id={`${idPrefix}-prof-desc`}
               maxLength={512}
@@ -773,12 +840,13 @@ function ConnectProfileContent({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Read-only Klaviyo + Stripe access for campaign analysts"
+              {...(labels.descriptionHint !== undefined && { placeholder: labels.descriptionHint })}
               className="h-9 text-xs"
             />
           </div>
 
           <div className="flex flex-col gap-1">
-            <Label htmlFor={`${idPrefix}-prof-status`}>Status</Label>
+            <Label htmlFor={`${idPrefix}-prof-status`}>{labels.status ?? 'Status'}</Label>
             <select
               id={`${idPrefix}-prof-status`}
               disabled={busy}
@@ -786,8 +854,8 @@ function ConnectProfileContent({
               onChange={(e) => setStatus(e.target.value === 'disabled' ? 'disabled' : 'active')}
               className="h-9 rounded-ds-sm border border-ds-line-strong bg-ds-card px-2.5 text-xs text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:opacity-50"
             >
-              <option value="active">Active</option>
-              <option value="disabled">Disabled</option>
+              <option value="active">{labels.active ?? 'Active'}</option>
+              <option value="disabled">{labels.disabled ?? 'Disabled'}</option>
             </select>
           </div>
         </section>
@@ -797,12 +865,12 @@ function ConnectProfileContent({
         <section className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-xs font-semibold text-ds-foreground">
-              Bound accounts ({bindings.length})
+              {labels.accounts ?? 'Bound accounts'} ({bindings.length})
             </h3>
             {unboundConnections.length > 0 ? (
               <div className="flex flex-wrap items-center gap-2">
                 <select
-                  aria-label="Add connected account to profile"
+                  aria-label={labels.choose ?? 'Add connected account to profile'}
                   disabled={busy}
                   value={
                     unboundConnections.some((e) => e.connection.connectionId === addConnectionId)
@@ -829,7 +897,7 @@ function ConnectProfileContent({
                   onClick={handleAddBinding}
                 >
                   <Plus className="size-3.5" aria-hidden="true" />
-                  Bind account
+                  {labels.add ?? 'Bind account'}
                 </Button>
               </div>
             ) : null}
@@ -837,8 +905,8 @@ function ConnectProfileContent({
 
           {bindings.length === 0 ? (
             <p className="rounded-ds-sm border border-ds-line bg-ds-subtle px-4 py-3 text-xs text-ds-muted">
-              No accounts bound yet. Choose a connected account above to grant access through this
-              profile.
+              {labels.empty ??
+                'No accounts bound yet. Choose a connected account above to grant access through this profile.'}
             </p>
           ) : (
             <div className="flex flex-col gap-3">
@@ -862,13 +930,15 @@ function ConnectProfileContent({
                 const effectiveServerStatus = entry?.server.status ?? binding.serverStatus
                 const degradedNotice =
                   effectiveConnStatus === 'revoked'
-                    ? 'Account disconnected. Remove this binding before saving.'
+                    ? (labels.disconnected ??
+                      'Account disconnected. Remove this binding before saving.')
                     : effectiveConnStatus === 'reauth_required'
-                      ? 'Account needs reconnect before bots or users can invoke tools.'
+                      ? (labels.reconnect ??
+                        'Account needs reconnect before bots or users can invoke tools.')
                       : effectiveServerStatus === 'disabled'
-                        ? 'Connector server is currently disabled.'
+                        ? (labels.serverDisabled ?? 'Connector server is currently disabled.')
                         : effectiveServerStatus === 'revoked'
-                          ? 'Connector server was removed.'
+                          ? (labels.serverRemoved ?? 'Connector server was removed.')
                           : null
                 const isStalePin =
                   binding.pinnedConnectionRevision !== null &&
@@ -917,7 +987,7 @@ function ConnectProfileContent({
                         size="sm"
                         type="button"
                         disabled={busy}
-                        aria-label={`Remove binding ${displayAccountLabel}`}
+                        aria-label={`${labels.remove ?? 'Remove binding'} ${displayAccountLabel}`}
                         onClick={() => removeBinding(binding.connectionId)}
                       >
                         <Trash2 className="size-3.5 text-ds-muted" aria-hidden="true" />
@@ -927,7 +997,7 @@ function ConnectProfileContent({
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                       <div className="flex flex-col gap-1">
                         <Label htmlFor={`${idPrefix}-mode-${binding.connectionId}`}>
-                          Access mode
+                          {labels.mode ?? 'Access mode'}
                         </Label>
                         <select
                           id={`${idPrefix}-mode-${binding.connectionId}`}
@@ -947,14 +1017,18 @@ function ConnectProfileContent({
                           }}
                           className="h-8 rounded-ds-sm border border-ds-line-strong bg-ds-card px-2 text-xs text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:opacity-50"
                         >
-                          <option value="read_only_all">Read-only (all safe reads)</option>
-                          <option value="explicit">Explicit tool allowlist</option>
+                          <option value="read_only_all">
+                            {labels.readOnly ?? 'Read-only (all safe reads)'}
+                          </option>
+                          <option value="explicit">
+                            {labels.explicit ?? 'Explicit tool allowlist'}
+                          </option>
                         </select>
                       </div>
 
                       <div className="flex flex-col gap-1">
                         <Label htmlFor={`${idPrefix}-alias-${binding.connectionId}`}>
-                          Tool alias prefix (optional)
+                          {labels.alias ?? 'Tool alias prefix (optional)'}
                         </Label>
                         <Input
                           id={`${idPrefix}-alias-${binding.connectionId}`}
@@ -979,12 +1053,13 @@ function ConnectProfileContent({
                           id={toolsLabelId}
                           className="text-[0.6875rem] font-medium text-ds-muted"
                         >
-                          Allowed tools (write tools automatically pin connection revision)
+                          {labels.tools ??
+                            'Allowed tools (write tools automatically pin connection revision)'}
                         </span>
                         {serverTools.length === 0 && orphanedTools.length === 0 ? (
                           <p className="text-xs text-ds-dim">
-                            No tools allowlisted on this server yet. Sync tools on the connector
-                            first.
+                            {labels.noTools ??
+                              'No tools allowlisted on this server yet. Sync tools on the connector first.'}
                           </p>
                         ) : (
                           <div
@@ -1039,7 +1114,7 @@ function ConnectProfileContent({
                               >
                                 <span>{tool}</span>
                                 <span className="font-sans text-[0.625rem] text-ds-warning">
-                                  (removed from server, click to drop)
+                                  {labels.removed ?? '(removed from server, click to drop)'}
                                 </span>
                               </button>
                             ))}
@@ -1065,8 +1140,10 @@ function ConnectProfileContent({
                       />
                       <span>
                         {includesWrite
-                          ? 'Pinned to connection revision (required for governed writes)'
-                          : 'Pin to current connection revision (blocks after reconnect)'}
+                          ? (labels.pinRequired ??
+                            'Pinned to connection revision (required for governed writes)')
+                          : (labels.pin ??
+                            'Pin to current connection revision (blocks after reconnect)')}
                       </span>
                     </label>
                   </div>
@@ -1083,10 +1160,12 @@ function ConnectProfileContent({
               <div className="flex items-start gap-2.5">
                 <ShieldAlert className="mt-0.5 size-4 shrink-0 text-ds-danger" aria-hidden="true" />
                 <div className="flex flex-col gap-0.5">
-                  <h3 className="text-xs font-semibold text-ds-foreground">Revoke profile</h3>
+                  <h3 className="text-xs font-semibold text-ds-foreground">
+                    {labels.revokeProfile ?? 'Revoke profile'}
+                  </h3>
                   <p className="text-xs text-ds-muted">
-                    Permanently revoking this profile removes access for all assigned bots, users,
-                    and roles immediately.
+                    {labels.warning ??
+                      'Permanently revoking this profile removes access for all assigned bots, users, and roles immediately.'}
                   </p>
                 </div>
               </div>
@@ -1105,7 +1184,7 @@ function ConnectProfileContent({
                       }
                     }}
                   >
-                    {busy ? 'Revoking…' : 'Confirm revoke'}
+                    {busy ? (labels.revoking ?? 'Revoking…') : (labels.confirm ?? 'Confirm revoke')}
                   </Button>
                   <Button
                     variant="secondary"
@@ -1114,7 +1193,7 @@ function ConnectProfileContent({
                     disabled={busy}
                     onClick={() => setConfirmRevoke(false)}
                   >
-                    Cancel
+                    {labels.cancel ?? 'Cancel'}
                   </Button>
                 </div>
               ) : (
@@ -1127,7 +1206,7 @@ function ConnectProfileContent({
                     onClick={() => setConfirmRevoke(true)}
                   >
                     <Trash2 className="size-3.5 text-ds-danger" aria-hidden="true" />
-                    Revoke profile
+                    {labels.revokeProfile ?? 'Revoke profile'}
                   </Button>
                 </div>
               )}
@@ -1143,17 +1222,23 @@ function ConnectProfileContent({
           </p>
         ) : (
           <span className="text-xs text-ds-dim">
-            {isCreate ? 'Create reusable profile' : `Editing rev ${profile.revision}`}
+            {isCreate
+              ? (labels.newFooter ?? 'Create reusable profile')
+              : (labels.editFooter ?? `Editing rev ${profile.revision}`)}
           </span>
         )}
         <div className="flex items-center gap-2">
           {onClose ? (
             <Button variant="ghost" size="sm" type="button" disabled={busy} onClick={onClose}>
-              Cancel
+              {labels.cancel ?? 'Cancel'}
             </Button>
           ) : null}
           <Button variant="primary" size="sm" type="submit" disabled={busy}>
-            {busy ? 'Saving…' : isCreate ? 'Create profile' : 'Save changes'}
+            {busy
+              ? (labels.saving ?? 'Saving…')
+              : isCreate
+                ? (labels.create ?? 'Create profile')
+                : (labels.save ?? 'Save changes')}
           </Button>
         </div>
       </div>
@@ -1164,19 +1249,22 @@ function ConnectProfileContent({
     <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 py-5">
       {!profile ? (
         <p className="rounded-ds-sm border border-ds-line bg-ds-subtle px-4 py-3 text-xs text-ds-muted">
-          Save this profile first to assign it to bots, org users, or org roles.
+          {labels.saveFirst ??
+            'Save this profile first to assign it to bots, org users, or org roles.'}
         </p>
       ) : (
         <>
           <section className="flex flex-col gap-2.5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-semibold text-ds-foreground">Assignments</h3>
+              <h3 className="text-xs font-semibold text-ds-foreground">
+                {labels.assignments ?? 'Assignments'}
+              </h3>
               <span className="aui-num text-xs text-ds-muted">{activeNonExpiredCount}</span>
             </div>
 
             {nonRevokedAssignments.length === 0 ? (
               <p className="rounded-ds-sm border border-ds-line bg-ds-subtle px-4 py-3 text-xs text-ds-muted">
-                No principals assigned yet.
+                {labels.emptyAssignments ?? 'No principals assigned yet.'}
               </p>
             ) : (
               <div className="flex flex-col gap-2">
@@ -1197,19 +1285,27 @@ function ConnectProfileContent({
                           className="size-3.5 shrink-0 text-ds-muted"
                         />
                         <Badge tone="neutral">
-                          {formatPrincipalTypeLabel(assignment.principalType)}
+                          {{
+                            bot_instance: labels.bot,
+                            org_user: labels.user,
+                            org_role: labels.role,
+                          }[assignment.principalType] ??
+                            formatPrincipalTypeLabel(assignment.principalType)}
                         </Badge>
                         <code className="aui-mono truncate text-xs text-ds-foreground">
                           {assignment.principalId}
                         </code>
                         {expired ? (
-                          <Badge tone="warn">Expired</Badge>
+                          <Badge tone="warn">{labels.expired ?? 'Expired'}</Badge>
                         ) : assignment.expiresAt ? (
                           <span className="text-[0.6875rem] text-ds-dim">
-                            Expires {formatConnectShortDate(assignment.expiresAt)}
+                            {labels.expires ?? 'Expires'}{' '}
+                            {formatConnectShortDate(assignment.expiresAt)}
                           </span>
                         ) : (
-                          <span className="text-[0.6875rem] text-ds-dim">No expiry</span>
+                          <span className="text-[0.6875rem] text-ds-dim">
+                            {labels.never ?? 'No expiry'}
+                          </span>
                         )}
                       </div>
 
@@ -1219,10 +1315,12 @@ function ConnectProfileContent({
                           size="sm"
                           type="button"
                           disabled={busy || busyAssignmentId === assignment.assignmentId}
-                          aria-label={`Revoke ${assignment.principalId}`}
+                          aria-label={`${labels.revoke ?? 'Revoke'} ${assignment.principalId}`}
                           onClick={() => void onRevokeAssignment(assignment)}
                         >
-                          {busyAssignmentId === assignment.assignmentId ? 'Revoking…' : 'Revoke'}
+                          {busyAssignmentId === assignment.assignmentId
+                            ? (labels.revoking ?? 'Revoking…')
+                            : (labels.revoke ?? 'Revoke')}
                         </Button>
                       ) : null}
                     </div>
@@ -1263,7 +1361,9 @@ function ConnectProfileContent({
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div className="flex flex-col gap-1">
-                    <Label htmlFor={`${idPrefix}-assign-type`}>Principal type</Label>
+                    <Label htmlFor={`${idPrefix}-assign-type`}>
+                      {labels.type ?? 'Principal type'}
+                    </Label>
                     <select
                       id={`${idPrefix}-assign-type`}
                       disabled={busy}
@@ -1278,14 +1378,16 @@ function ConnectProfileContent({
                       }}
                       className="h-8 rounded-ds-sm border border-ds-line-strong bg-ds-card px-2 text-xs text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:opacity-50"
                     >
-                      <option value="bot_instance">Bot instance</option>
-                      <option value="org_user">Org user</option>
-                      <option value="org_role">Org role</option>
+                      <option value="bot_instance">{labels.bot ?? 'Bot instance'}</option>
+                      <option value="org_user">{labels.user ?? 'Org user'}</option>
+                      <option value="org_role">{labels.role ?? 'Org role'}</option>
                     </select>
                   </div>
 
                   <div className="flex flex-col gap-1">
-                    <Label htmlFor={`${idPrefix}-assign-id`}>Principal ID</Label>
+                    <Label htmlFor={`${idPrefix}-assign-id`}>
+                      {labels.principal ?? 'Principal ID'}
+                    </Label>
                     <Input
                       id={`${idPrefix}-assign-id`}
                       required
@@ -1304,11 +1406,12 @@ function ConnectProfileContent({
                         setAssignError(null)
                       }}
                       placeholder={
-                        principalType === 'bot_instance'
+                        labels.principalHint ??
+                        (principalType === 'bot_instance'
                           ? 'hermes'
                           : principalType === 'org_role'
                             ? 'growth_analyst'
-                            : 'usr_...'
+                            : 'usr_...')
                       }
                       className="aui-mono h-8 text-xs"
                     />
@@ -1325,7 +1428,7 @@ function ConnectProfileContent({
                   </div>
 
                   <div className="flex flex-col gap-1">
-                    <Label htmlFor={`${idPrefix}-assign-exp`}>Expiry</Label>
+                    <Label htmlFor={`${idPrefix}-assign-exp`}>{labels.expiry ?? 'Expiry'}</Label>
                     <select
                       id={`${idPrefix}-assign-exp`}
                       disabled={busy}
@@ -1333,10 +1436,10 @@ function ConnectProfileContent({
                       onChange={(e) => setExpiryDays(e.target.value)}
                       className="h-8 rounded-ds-sm border border-ds-line-strong bg-ds-card px-2 text-xs text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:opacity-50"
                     >
-                      <option value="none">No expiry</option>
-                      <option value="30">30 days</option>
-                      <option value="90">90 days</option>
-                      <option value="365">365 days</option>
+                      <option value="none">{labels.never ?? 'No expiry'}</option>
+                      <option value="30">{labels.month ?? '30 days'}</option>
+                      <option value="90">{labels.quarter ?? '90 days'}</option>
+                      <option value="365">{labels.year ?? '365 days'}</option>
                     </select>
                   </div>
                 </div>
@@ -1349,7 +1452,7 @@ function ConnectProfileContent({
 
                 <div>
                   <Button variant="primary" size="sm" type="submit" disabled={busy}>
-                    Assign profile
+                    {labels.assign ?? 'Assign profile'}
                   </Button>
                 </div>
               </form>
@@ -1391,8 +1494,12 @@ function ConnectProfileContent({
         >
           <div className="border-b border-ds-line bg-ds-background px-6 py-2.5">
             <TabsList>
-              <TabsTrigger value="bindings">Bindings ({bindings.length})</TabsTrigger>
-              <TabsTrigger value="assignments">Assignments ({activeNonExpiredCount})</TabsTrigger>
+              <TabsTrigger value="bindings">
+                {labels.bindings ?? 'Bindings'} ({bindings.length})
+              </TabsTrigger>
+              <TabsTrigger value="assignments">
+                {labels.assignments ?? 'Assignments'} ({activeNonExpiredCount})
+              </TabsTrigger>
             </TabsList>
           </div>
 
