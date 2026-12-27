@@ -564,6 +564,7 @@ export function SecretOnce({
           if (!dismissed) setOpen(true)
         } else if (key && !copied) {
           setConfirming(!confirming)
+          setFailed(false)
         } else {
           dismiss()
         }

@@ -70,6 +70,8 @@ export async function formChecks(check) {
     assert.equal(copy.y, done.y, 'The buttons stay side by side')
     await page.keyboard.press('Escape')
     await button(page, 'Keep open').click()
+    await button(page, 'Copy key').waitFor()
+    assert.equal(await page.getByRole('alert').count(), 0, 'The message is announced only once')
     await button(page, 'Copy key').click()
     await button(page, 'Copied').waitFor()
     assert.equal(await page.getByRole('alert').count(), 0)
