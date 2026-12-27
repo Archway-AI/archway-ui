@@ -28,6 +28,10 @@ import {
   TabsTrigger,
   Toast,
 } from '@archwayai/ui/ui'
+import { FormCases } from './form-cases'
+import { TableCases } from './table-cases'
+import { PanelCases } from './panel-cases'
+import { UiCases } from './ui-cases'
 import { download } from './download'
 import { sample } from '../frame/data.mjs'
 import { appMenu } from '../frame/pages.mjs'
@@ -155,6 +159,7 @@ function Receipts() {
   const [record, open] = useState(params.has('open') ? ledger[8] : undefined)
   const panel = record && (
     <SidePanel
+      recordKey={record.id}
       title={'Receipt ' + record.id}
       onClose={() => open(undefined)}
       footer={
@@ -368,6 +373,32 @@ function RouteExample({ host = false }: { host?: boolean }) {
 
 function Examples() {
   switch (route) {
+    case '/ui-cases':
+      return (
+        <Frame title="Ui controls" actions={{ primary: { label: 'Create', href: '/orders' } }}>
+          <UiCases />
+        </Frame>
+      )
+    case '/panel-cases':
+      return (
+        <Frame title="Panel controls" actions={{ primary: { label: 'Create', href: '/orders' } }}>
+          <PanelCases />
+        </Frame>
+      )
+    case '/panel-host':
+      return <PanelCases />
+    case '/table-cases':
+      return (
+        <Frame title="Table controls" actions={{ primary: { label: 'Create', href: '/orders' } }}>
+          <TableCases />
+        </Frame>
+      )
+    case '/form-cases':
+      return (
+        <Frame title="Form controls" actions={{ primary: { label: 'Create', href: '/orders' } }}>
+          <FormCases />
+        </Frame>
+      )
     case '/route':
       return <RouteExample />
     case '/host':

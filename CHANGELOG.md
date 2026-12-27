@@ -29,6 +29,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   offsets. The initial draft removed that property. It now covers the extra phone store row.
 - The title and actions now come first inside the same `main` landmark as the page content.
   The title row has its own spacing and side insets, independent of `main` padding.
+  `.aui-frame__actions` exists only when the page has actions. `main` has `position: relative`,
+  so it can now anchor absolutely positioned descendants that previously used the frame.
   The draft wrapper `.aui-frame__work` was removed. Target `.aui-frame > .aui-frame__main` as in 0.14.
 - On phones, page actions moved from a fixed position at the bottom of the window to the title
   row. Remove any bottom padding reserved for them.
@@ -62,11 +64,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The page is white and the menu is `#fafaf9`. Dark mode uses neutral greys. The current row has a grey fill.
 - The default action uses ink with a white label, reversed in dark mode. The `ink` and `teal` presets both use these colors. Use `--ds-chart-teal` for chart data. The exported tokens follow the new defaults.
 - App icons use ink on soft grey. The Assistant button has an outline. The shared `AssistantBadge` draws its blue arch in the bar, panel, search, attention list and ready replies. The submit button reads “Ask”.
-- Store tiles show initials from the store name. Callers of `StoreIcon` can pass `name` without adding a second accessible label. An unnamed store falls back to a store glyph.
+- `StoreIcon` no longer uses the Shopify logo or the Archway mark for stores. Pass `name` for initials and optionally `logoUrl` for the store's own logo. Failed images revert to initials. Without a name, stores use the same shop glyph.
 - `Badge` uses the arch for `agent`. `info` and `--ds-info` now use grey. `idle`, `ok`, `warn` and `err` show a 6 px dot and plain words. Remove any extra dot you supply. Keep `neutral` and `accent` for tags. The new `idle` tone covers states such as Disabled.
 - Outline buttons have a thinner edge. Fields keep a darker one. Keyboard focus has a 2 px gap and a 2 px ring.
 - The default segmented `TabsList` has no border. The page variant underlines the current view.
-- Switches, checkboxes, standalone selects, filters and metric values use more compact sizes. Buttons wrap longer text. Simple ink toasts show a check. Empty states use the surrounding page or card border. Dialogs scroll when space is limited.
+- Switches, checkboxes, standalone selects, filters and metric values use more compact sizes. Filter chips have 6 px corners. `SelectField` forwards `aria-describedby` to its trigger.
+- Buttons and dialog text wrap between words. Button height utilities work again. Allow 44 px for a compact button's touch area on phones. Dialogs scroll when space is limited and are 1rem narrower on phones.
+- Toasts now have a maximum width of 320 px, down from 448 px. Simple ink toasts show a check.
+- `EmptyState` uses the surrounding page or card border and background. Its top and bottom padding increased from 40 px to 88 px each.
+- Full-screen panels use the shared dialog primitives. `SidePanel.recordKey` distinguishes switching records from a title update. `DataTable.onSort` delegates ordering to the app. Partial lists identify local sorts and keep selection during a reload.
+- `SecretOnce` offers a retry after a failed load and confirms dismissal of an uncopied key.
 - Headings in the Connect components, `ExecutiveAwarenessList` and `ReceiptAuditSection`, and the `EmptyState` eyebrow, are no longer drawn in capitals. The eyebrow is no longer monospace. Connect category labels and the default `ReceiptAuditSection` title are in sentence case.
 - `eyebrow` of `DecisionCard` is optional. Without it, no label is drawn above the headline.
 - `ReceiptAuditSection` uses monospace only for IDs and digests. The revision uses tabular figures.

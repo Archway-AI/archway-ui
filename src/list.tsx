@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { Filter, Search, X } from 'lucide-react'
 import { Button, Input, SelectField } from './ui.js'
 import { SidePanel } from './page.js'
@@ -32,6 +32,8 @@ export function ListControls({
   appliedFilters,
 }: ListControlsProps) {
   const [open, setOpen] = useState(false)
+  const filterButton = useRef<HTMLButtonElement>(null)
+  const search = useRef<HTMLInputElement>(null)
   return (
     <div
       className="flex min-w-0 flex-wrap items-center justify-between gap-3"
@@ -45,6 +47,7 @@ export function ListControls({
             aria-hidden="true"
           />
           <Input
+            ref={search}
             type="search"
             aria-label={label}
             className="w-full pl-9"
@@ -56,6 +59,7 @@ export function ListControls({
         {filters != null && (
           <Button
             size="sm"
+            ref={filterButton}
             aria-haspopup="dialog"
             aria-expanded={open}
             onClick={() => setOpen(!open)}
@@ -72,7 +76,16 @@ export function ListControls({
               key={filter.id}
               size="sm"
               aria-label={`Remove ${filter.label}`}
-              onClick={filter.onRemove}
+              onClick={({ currentTarget }) => {
+                const sibling =
+                  currentTarget.nextElementSibling ?? currentTarget.previousElementSibling
+                const target =
+                  sibling instanceof HTMLElement
+                    ? sibling
+                    : (filterButton.current ?? search.current)
+                target?.focus()
+                filter.onRemove()
+              }}
             >
               {filter.label}
               <X className="size-3.5" aria-hidden="true" />

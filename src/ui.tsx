@@ -82,8 +82,8 @@ export function Button({
   ...props
 }: ComponentProps<'button'> & { variant?: ButtonVariant; size?: ButtonSize }) {
   const sizeClass: Record<ButtonSize, string> = {
-    sm: 'min-h-[1.9375rem] px-3 text-[0.8125rem]',
-    md: 'min-h-9 px-[0.9375rem] text-[0.84375rem]',
+    sm: 'h-[1.9375rem] px-3 text-[0.8125rem]',
+    md: 'h-9 px-[0.9375rem] text-[0.84375rem]',
   }
   return (
     <button
@@ -91,7 +91,7 @@ export function Button({
       data-variant={variant}
       type={type}
       className={cn(
-        'inline-flex items-center justify-center gap-1.5 rounded-ds-sm border font-medium max-w-full [overflow-wrap:anywhere] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:pointer-events-none disabled:opacity-50',
+        'inline-flex items-center justify-center gap-1.5 rounded-ds-sm border font-medium max-w-full min-h-min min-w-min wrap-break-word transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:pointer-events-none disabled:opacity-50',
         buttonVariant[variant],
         sizeClass[size],
         className
@@ -333,11 +333,14 @@ export function DialogContent({
 }: ComponentProps<typeof RadixDialog.Content>) {
   return (
     <RadixDialog.Portal>
-      <RadixDialog.Overlay className="fixed inset-0 z-50 bg-ds-foreground/30 backdrop-blur-[2px]" />
+      <RadixDialog.Overlay
+        data-slot="dialog-overlay"
+        className="fixed inset-0 z-50 bg-ds-foreground/30 backdrop-blur-[2px]"
+      />
       <RadixDialog.Content
         data-slot="dialog-content"
         className={cn(
-          'fixed top-1/2 left-1/2 z-50 w-[calc(100%-1rem)] max-w-lg max-h-[calc(100dvh-1rem)] overflow-auto [overflow-wrap:anywhere] -translate-x-1/2 -translate-y-1/2 rounded-ds-lg border border-ds-line bg-ds-card p-6 text-ds-foreground shadow-lg',
+          'fixed top-1/2 left-1/2 z-50 w-[calc(100%-1rem)] max-w-lg max-h-[calc(100dvh-1rem)] overflow-auto wrap-break-word -translate-x-1/2 -translate-y-1/2 rounded-ds-lg border border-ds-line bg-ds-card p-6 text-ds-foreground shadow-lg',
           className
         )}
         {...props}
@@ -539,6 +542,7 @@ export interface SelectFieldProps {
   readonly name?: string
   readonly id?: string
   readonly 'aria-label'?: string
+  readonly 'aria-describedby'?: string
   readonly className?: string
   readonly triggerClassName?: string
 }
@@ -553,6 +557,7 @@ export function SelectField({
   name,
   id,
   'aria-label': ariaLabel,
+  'aria-describedby': describedBy,
   className,
   triggerClassName,
 }: SelectFieldProps) {
@@ -577,6 +582,7 @@ export function SelectField({
         <SelectTrigger
           id={id}
           aria-label={ariaLabel}
+          aria-describedby={describedBy}
           className={cn(
             'w-full min-h-9 disabled:pointer-events-none disabled:opacity-50',
             triggerClassName
@@ -968,7 +974,7 @@ export function FilterChips<Value extends string = string>({
           type="button"
           aria-pressed={option.value === value}
           onClick={() => onValueChange(option.value)}
-          className="inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-full px-2.5 text-[0.8125rem] font-medium [overflow-wrap:anywhere] text-ds-muted transition-colors hover:bg-ds-hover hover:text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground aria-pressed:bg-(--ds-selected) aria-pressed:text-ds-foreground"
+          className="inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-ds-sm px-2.5 text-[0.8125rem] font-medium [overflow-wrap:anywhere] text-ds-muted transition-colors hover:bg-ds-hover hover:text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground aria-pressed:bg-(--ds-selected) aria-pressed:text-ds-foreground"
         >
           {option.label}
           {option.count === undefined ? null : (

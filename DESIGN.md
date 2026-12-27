@@ -34,7 +34,8 @@ the first npm release of that package. Check npm for it before you start.
   menu even with only one organization. The app menu groups Sell, Engage, Data and Run. Pass management links
   only for actions the signed-in person can perform.
 - **Use the store's initials.** Pass the store name to `StoreIcon` for a soft square with its
-  initials. Only the organization uses the Archway mark in the bar. All stores keeps its grid.
+  initials. Supply `logoUrl` for the store's own picture. If it fails to load the initials
+  return. Supply a name even when the initials are decorative. Only the organization uses the Archway mark in the bar. All stores keeps its grid.
 - **Choose the store on a list.** A detail page shows a label. In `onChoose`, keep the equivalent
   page when it exists and otherwise open the first page. When there is unsaved text, supply
   `store.draft`. The frame asks before the change. Save the text under the original store and
@@ -79,6 +80,8 @@ the first npm release of that package. Check npm for it before you start.
 - **Give one action the filled button.** The default is ink with a white label. Dark mode reverses
   the pair. Use `--ds-edge` for outline buttons and `--ds-line-strong` for fields. Leave a 2 px gap
   around keyboard focus and draw a 2 px ring. At a scroll edge, keep the gap and ring inside the row.
+- Let button labels wrap between words. Keep enough room for the longest word. A height
+  utility can make a button more compact. Leave 44 px for its touch target on a phone.
 - **Use ink for controls.** The `ink` and legacy `teal` presets use the default colors. Reserve
   `--ds-chart-teal` for charts. Give links in running text an underline.
 - **Use `AppIcon` for apps.** Each glyph uses ink on a soft grey tile. Other companies keep their
@@ -124,8 +127,11 @@ app's Tailwind scan. See [the running examples](examples/parts/README.md).
 - Use `rowHref` for a record link or `onOpen` for a panel. Put independent actions in `rowActions`.
   Mark the phone columns with `primary`, `secondary`, `value` and `state`. Choose one per position.
   Keep other details in the record. With no marks the first four columns fill these positions.
-- A column comparator sorts the rows the app has loaded. For a server-wide sort, let the app
-  order the results. Show more appends to the same list. Set `total` to the matching count.
+- Add a comparator to make a column sortable. For server sorting, pass
+  `onSort={({ id, direction }) => …}` to `DataTable`. Request the matching page and supply
+  its rows in order. The direction is `ascending` or `descending`. Without this callback the
+  comparator sorts only the loaded rows. The table says “Sorts the loaded rows” when the list
+  is partial. Show more appends to the same list. Set `total` to the matching count.
   Pass `loading`, `empty`, `nothing` or `failed` as the table state and offer a retry when possible.
 - Pass `selectionActions` to work on checked rows on this page. Change `pageKey` on a new page
   or filter to clear local checks. Keep the key for Show more. To carry IDs between pages,
@@ -135,7 +141,11 @@ app's Tailwind scan. See [the running examples](examples/parts/README.md).
   the page. The original `AppFrame.panel` slot also works. Without a frame, such as inside Shopify,
   the panel opens as a full-screen modal at every width. Give it a record title, body,
   optional footer and an `onClose` that removes it. Keep the opener mounted for focus return.
-  The list remains interactive beside the panel. On a phone, Back returns to the list.
+  Pass `recordKey` when switching records in the same panel. Resolving a title keeps focus
+  where the user left it. The list remains interactive beside the panel. On a phone, Back
+  returns to the list. There is one panel position. Filter covers the open record and
+  closing Filter brings that same record back. A full-screen panel uses the shared dialog
+  primitives, so a select list or confirmation inside it can open above it.
 - Use `Disclosure` for extra details. Pass a short `summary` and the content as children.
   Native details properties, including `open` and `onToggle`, work as usual.
 - Place `Facts` and `History` directly inside `CardContent` with the same horizontal padding as
@@ -157,18 +167,23 @@ app's Tailwind scan. See [the running examples](examples/parts/README.md).
   Pass only changed fields with their before and after text. Restore the saved values on discard.
   Reject a failed save to keep the review open. On success, update the saved values.
   Same-origin links ask first. The browser handles closing or reloading the page. For navigation
-  from an app callback, call `requestLeave(navigate)` on the component ref.
+  from an app callback, call `requestLeave(navigate)` on the component ref. Browser Back can
+  change the route within the same document without firing either event. The component cannot
+  prompt for that transition. Use the app router's navigation guard when available.
 - Put confirm and cancel buttons in `DialogFooter`. Use one short `Toast` for a saved result.
   Give an `EmptyState` a useful next action.
 - Use `CodeBlock` for repeatable instructions. Use `SecretOnce` for a newly issued key.
   Supply a client-side `reveal` callback and clear the app's copy on dismissal. The server
-  must enforce one-time access across reloads.
+  must enforce one-time access across reloads. Try again repeats a failed load. After a
+  successful load, Escape, Close and a click outside ask before hiding an uncopied key.
+  Done always hides it.
 
 ### Charts
 
 Pass `Chart` a label and nonnegative points. Use `bars` for comparisons, `line` for a series
 and `share` for fractions of one, or pass the total as `max` for counts. The same `formatValue`
-supplies hover and focus readings and the screen-reader table. Tab enters the chart once.
+supplies hover and focus readings and the screen-reader table. Non-finite readings show
+“No data” and contribute no height to the chart. Tab enters the chart once.
 Arrow keys move between points. Home and End jump to the first and last.
 
 ## Put an app in the frame

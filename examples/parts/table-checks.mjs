@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict'
+
+const phone = { width: 390, height: 844 }
+
+export async function tableChecks(check) {
+  await check('Narrow table headings match the exposed cells', async (page) => {
+    await page.setViewportSize(phone)
+    await page.goto('/orders')
+    const table = page.getByRole('table', { name: 'Orders' })
+    const header = await table.locator('thead').ariaSnapshot()
+    const row = await table.locator('tbody tr').first().ariaSnapshot()
+    const headings = [...header.matchAll(/- columnheader "([^"]+)"/g)].map(([, name]) => name)
+    assert.equal(headings.length, (row.match(/- cell\b/g) ?? []).length, header + '\n' + row)
+    assert.deepEqual(headings, ['Select all rows', 'Order', 'Customer', 'Next step', 'Total'])
+    assert.match(row, /cell "Mara Lindqvist"/)
+  })
+
+  await check('Focus follows the last Show more to the new row', async (page) => {
+    await page.goto('/table-cases')
+    await page.getByRole('button', { name: 'Show more' }).press('Enter')
+    const added = page.locator('[data-row-id="Eve"]')
+    await added.waitFor()
+    assert.ok(await added.evaluate((row) => row.contains(row.ownerDocument.activeElement)))
+  })
+
+  await check('Try again returns focus to the table', async (page) => {
+    await page.goto('/orders?state=failed')
+    await page.getByRole('button', { name: 'Try again' }).press('Enter')
+    const table = page.getByRole('table', { name: 'Orders' })
+    await table.waitFor()
+    assert.ok(await table.evaluate((node) => node.contains(node.ownerDocument.activeElement)))
+  })
+
+  await check('Reloading a page keeps its local selection', async (page) => {
+    await page.goto('/table-cases')
+    const choice = page.getByRole('checkbox', { name: 'Select Maya' })
+    await choice.click()
+    await page.getByRole('button', { name: 'Start reload' }).click()
+    await page.getByRole('button', { name: 'Finish reload' }).click()
+    assert.ok(await choice.isChecked())
+  })
+
+  await check('Local partial sorting names its scope in the table head', async (page) => {
+    await page.goto('/orders')
+    const note = page.getByText('Sorts the loaded rows', { exact: true })
+    assert.ok(await note.isVisible())
+    await page.getByRole('button', { name: 'To pack', exact: true }).click()
+    assert.equal(await note.count(), 0)
+  })
+
+  await check('The app can sort the full result before returning a page', async (page) => {
+    await page.goto('/table-cases')
+    const sort = page.getByRole('button', { name: 'Customer', exact: true })
+    await sort.click()
+    const first = page.locator('tbody tr').first()
+    assert.equal(await first.getAttribute('data-row-id'), 'Eve')
+    await sort.click()
+    assert.equal(await first.getAttribute('data-row-id'), 'Ruth')
+    assert.equal(await page.getByText('Sorts the loaded rows').count(), 0)
+  })
+
+  await check('Phone Select all text sits beside the box and toggles the page', async (page) => {
+    await page.setViewportSize(phone)
+    await page.goto('/orders?state=simple')
+    const label = page.getByText('Select all', { exact: true })
+    const box = page.getByRole('checkbox', { name: 'Select all rows' })
+    const text = await label.boundingBox()
+    const rect = await box.boundingBox()
+    assert.ok(
+      text && rect && text.x >= rect.x + rect.width && Math.abs(text.y - rect.y) < rect.height
+    )
+    await label.click()
+    assert.ok(await box.isChecked())
+    assert.equal(await page.locator('tbody [aria-checked=true]').count(), 5)
+    await label.click()
+    assert.equal(await page.locator('tbody [aria-checked=true]').count(), 0)
+  })
+}

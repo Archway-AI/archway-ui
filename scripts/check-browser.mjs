@@ -2,6 +2,27 @@
 import { once } from 'node:events'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
+import { formChecks } from '../examples/parts/form-checks.mjs'
+import { panelChecks } from '../examples/parts/panel-checks.mjs'
+import { tableChecks } from '../examples/parts/table-checks.mjs'
+import { uiChecks } from '../examples/parts/ui-checks.mjs'
+
+async function interactions(page) {
+  page.setDefaultTimeout(5000)
+  let count = 0
+  for (const suite of [panelChecks, formChecks, tableChecks, uiChecks]) {
+    await suite(async (name, check) => {
+      await page.setViewportSize({ width: 1440, height: 900 })
+      try {
+        await check(page)
+        count++
+      } catch (error) {
+        throw new Error(name, { cause: error })
+      }
+    })
+  }
+  console.log(`Passed ${count} interaction and layout checks`)
+}
 
 process.env.PORT = '0'
 process.env.EXAMPLE_FONT = fileURLToPath(
@@ -14,14 +35,16 @@ async function check(browser, suite) {
   const { server } = await import(`../examples/${suite}/server.mjs`)
   try {
     if (!server.listening) await once(server, 'listening')
-    const page = await browser.newPage({ viewport: { width: 1500, height: 960 } })
+    const baseURL = `http://127.0.0.1:${server.address().port}`
+    const page = await browser.newPage({ baseURL, viewport: { width: 1500, height: 960 } })
     const errors = []
     page.on('pageerror', (error) => errors.push(error.message))
-    await page.goto(`http://127.0.0.1:${server.address().port}/check`)
+    await page.goto('/check')
     await page.waitForFunction(() => /^(passed|failed)$/i.test(document.title), undefined, {
       timeout: 120_000,
     })
     const report = await page.locator('pre').innerText()
+    if (suite === 'parts' && /^passed/i.test(report)) await interactions(page)
     const elapsed = ((performance.now() - start) / 1000).toFixed(1)
     console.log(`${suite} (${elapsed}s) ${report}`)
     if (!/^passed/i.test(report) || errors.length) {

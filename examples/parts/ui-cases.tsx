@@ -1,0 +1,123 @@
+import { useState } from 'react'
+import { StoreIcon } from '@archwayai/ui/frame'
+import { ExecutiveAwarenessList } from '@archwayai/ui/decision'
+import {
+  Button,
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  Facts,
+  History,
+  Chart,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+  DialogTrigger,
+  FilterChips,
+  ListControls,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  SelectField,
+} from '@archwayai/ui/ui'
+
+const note = 'The next renewal has been rescheduled to allow the customer to review their plan.'
+
+export function UiCases() {
+  const [regions, setRegions] = useState(['North', 'East'])
+  return (
+    <div className="grid min-w-0 grid-cols-1 gap-6">
+      {['Reload', 'Release switch'].map((label) => (
+        <div key={label} className="flex w-[326px] max-w-full items-center gap-2">
+          <span className="min-w-0">{note}</span>
+          <Button size="sm">{label}</Button>
+        </div>
+      ))}
+      <div className="py-2">
+        <Button className="h-7">Refresh</Button>
+      </div>
+      <Dialog>
+        <DialogTrigger>Inspect status</DialogTrigger>
+        <DialogContent>
+          <DialogTitle>Payment status</DialogTitle>
+          <DialogDescription>Recent results</DialogDescription>
+          <table>
+            <thead>
+              <tr>
+                <th>Received</th>
+                <th>Processing</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>12</td>
+                <td>4</td>
+                <td>{note}</td>
+              </tr>
+            </tbody>
+          </table>
+        </DialogContent>
+      </Dialog>
+      <Popover>
+        <PopoverTrigger>Options</PopoverTrigger>
+        <PopoverContent aria-label="Options">New first</PopoverContent>
+      </Popover>
+      <SelectField
+        aria-label="Region"
+        aria-describedby="hint"
+        options={[{ value: 'north', label: 'North' }]}
+      />
+      <p id="hint">Choose a region</p>
+      <ListControls
+        label="Filter results"
+        query=""
+        onSearch={() => {}}
+        filters={<p>Region</p>}
+        appliedFilters={regions.map((label) => ({
+          id: label,
+          label,
+          onRemove: () => setRegions(regions.filter((item) => item !== label)),
+        }))}
+      >
+        <FilterChips
+          label="Status"
+          options={[{ label: 'All', value: 'all' }]}
+          value="all"
+          onValueChange={() => {}}
+        />
+      </ListControls>
+      <Card>
+        <CardHeader>
+          <CardTitle>Payment</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Facts items={[{ label: 'Amount', value: '$39' }]} />
+          <History items={[{ event: 'Created', when: 'Today' }]} />
+        </CardContent>
+      </Card>
+      <ExecutiveAwarenessList
+        rows={[
+          {
+            id: '1',
+            timeLabel: '9 am',
+            actorLabel: 'Store',
+            summary: 'Opened',
+            inspectHref: '/orders',
+          },
+        ]}
+      />
+      <Chart
+        label="Receipts"
+        kind="bars"
+        data={[10, NaN, 20].map((value, index) => ({ label: String(index), value }))}
+      />
+      <div>
+        <StoreIcon kind="shopify" name="Maple Grove" logoUrl="/store-logo.svg" />
+        <StoreIcon kind="archway" name="East Bay" logoUrl="/absent.svg" />
+      </div>
+    </div>
+  )
+}

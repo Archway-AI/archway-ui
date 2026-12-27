@@ -28,6 +28,15 @@
 
 .aui-table__select-all {
   display: none;
+  cursor: pointer;
+}
+
+.aui-table caption {
+  text-align: left;
+  color: var(--ds-dim);
+  padding: 0.5rem 1rem 0;
+  font-size: 0.75rem;
+  line-height: 1rem;
 }
 .aui-table__check {
   width: 2.5rem;
@@ -153,6 +162,11 @@
   outline-offset: 2px;
 }
 
+:is([data-slot='data-table'], .aui-table, .aui-table tr):focus-visible {
+  outline: 2px solid var(--ds-foreground);
+  outline-offset: -3px;
+}
+
 .aui-table__footer,
 [data-slot='table-selection'] {
   display: flex;
@@ -220,12 +234,14 @@
 }
 @container aui-table (max-width: 36rem) or ((max-width: 55rem) and style(--aui-table-wide: 1)) {
   .aui-table,
+  .aui-table caption,
   .aui-table thead,
   .aui-table tbody {
     display: block;
   }
 
   .aui-table colgroup,
+  .aui-table thead th[data-phone-hidden],
   .aui-table td:not([data-phone]) {
     display: none;
   }
@@ -270,7 +286,7 @@
     border: none;
   }
 
-  .aui-table thead th:has(button) {
+  .aui-table thead th:has(button):not([data-phone-hidden]) {
     display: inline-flex;
     align-items: center;
     min-height: 2.25rem;

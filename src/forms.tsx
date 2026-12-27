@@ -296,7 +296,14 @@ export function UnsavedChanges({
       aria-label="Changes"
       tabIndex={-1}
     >
-      <Button size="sm" disabled={!dirty || saving} onClick={onDiscard}>
+      <Button
+        size="sm"
+        disabled={!dirty || saving}
+        onClick={(event) => {
+          event.currentTarget.parentElement?.focus()
+          onDiscard()
+        }}
+      >
         Discard
       </Button>
       <Button
@@ -360,7 +367,15 @@ export function UnsavedChanges({
   )
 }
 
-function CopyButton({ text, label }: { text: string; label: string }) {
+function CopyButton({
+  text,
+  label,
+  onCopied,
+}: {
+  text: string
+  label: string
+  onCopied?: () => void
+}) {
   const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
   useEffect(() => {
     if (status !== 'copied') return
@@ -371,6 +386,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
     try {
       await navigator.clipboard.writeText(text)
       setStatus('copied')
+      onCopied?.()
     } catch {
       setStatus('failed')
     }
@@ -382,7 +398,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
           Copy failed. Select the text to copy it.
         </span>
       )}
-      <Button size="sm" onClick={copy} aria-live="polite">
+      <Button size="sm" onClick={copy} aria-live="polite" autoFocus={!!onCopied}>
         {status === 'copied' ? 'Copied' : label}
       </Button>
     </>
@@ -426,26 +442,29 @@ export function SecretOnce({
   const [open, setOpen] = useState(defaultOpen)
   const [dismissed, setDismissed] = useState(false)
   const [key, setKey] = useState<string | null>(null)
-  const requested = useRef(false)
+  const [confirming, setConfirming] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const pending = useRef<Promise<string> | null>(null)
 
   useEffect(() => {
-    if (!open || requested.current) return
-    requested.current = true
-    Promise.resolve()
+    if (!open || key !== null || pending.current) return
+    const request = Promise.resolve()
       .then(reveal)
-      .then((value) => {
-        if (requested.current) setKey(value)
-      })
-      .catch(() => {
-        if (requested.current) setKey('')
-      })
-  }, [open, reveal])
+      .catch(() => '')
+    pending.current = request
+    request.then((value) => {
+      if (pending.current !== request) return
+      pending.current = null
+      setKey(value)
+    })
+  }, [open, key, reveal])
 
   function dismiss() {
-    requested.current = false
+    pending.current = null
     setKey(null)
     setOpen(false)
-    setDismissed(true)
+    if (key) setDismissed(true)
+    setConfirming(false)
     onDismiss?.()
   }
 
@@ -453,8 +472,13 @@ export function SecretOnce({
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (!next) dismiss()
-        else if (!dismissed) setOpen(true)
+        if (next) {
+          if (!dismissed) setOpen(true)
+        } else if (key && !copied) {
+          setConfirming(!confirming)
+        } else {
+          dismiss()
+        }
       }}
     >
       <DialogTrigger asChild>
@@ -464,24 +488,44 @@ export function SecretOnce({
       </DialogTrigger>
       <DialogContent className="max-w-[30rem]">
         <DialogHeader className="gap-2.5 pb-2.5">
-          <DialogTitle className="pr-5">Copy the key now</DialogTitle>
+          <DialogTitle className="pr-5">
+            {confirming ? 'Close without copying?' : 'Copy the key now'}
+          </DialogTitle>
           <DialogDescription>
             It is not shown again. If you lose it, revoke it and make a new one.
           </DialogDescription>
         </DialogHeader>
-        {key === null ? (
-          <p role="status">Loading key…</p>
-        ) : key ? (
-          <Code code={key} />
+        {confirming ? (
+          <DialogFooter className="aui-form-footer">
+            <Button size="sm" autoFocus onClick={() => setConfirming(false)}>
+              Keep open
+            </Button>
+            <Button size="sm" variant="primary" onClick={dismiss}>
+              Close without copying
+            </Button>
+          </DialogFooter>
         ) : (
-          <p role="alert">Could not load the key.</p>
+          <>
+            {key === null ? (
+              <p role="status">Loading key…</p>
+            ) : key ? (
+              <Code code={key} />
+            ) : (
+              <p role="alert">Could not load the key.</p>
+            )}
+            <DialogFooter className="aui-form-footer">
+              {key === '' && (
+                <Button size="sm" autoFocus onClick={() => setKey(null)}>
+                  Try again
+                </Button>
+              )}
+              {key && <CopyButton text={key} label="Copy key" onCopied={() => setCopied(true)} />}
+              <Button size="sm" variant="primary" onClick={dismiss}>
+                Done
+              </Button>
+            </DialogFooter>
+          </>
         )}
-        <DialogFooter className="aui-form-footer">
-          {key && <CopyButton text={key} label="Copy key" />}
-          <Button size="sm" variant="primary" onClick={dismiss}>
-            Done
-          </Button>
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

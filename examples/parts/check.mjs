@@ -125,7 +125,7 @@ async function routeControls(host) {
   }
   const filter = button('Filter')
   await click(filter)
-  expect(find('dialog[open]').matches(':modal') === host, 'Filter modality')
+  expect(find('.aui-side-panel').matches('[aria-modal="true"]') === host, 'Filter modality')
   if (!host) {
     expect(find('main').offsetWidth < width, 'Nested panel resizes its frame')
     const style = stage.contentWindow.getComputedStyle(button('Return'))
@@ -163,32 +163,37 @@ async function routeControls(host) {
 async function panel(width) {
   await load('/receipts', width)
   const trigger = (id) => find('[data-row-id="' + id + '"] [data-slot="table-open"]')
-  const close = () => find('dialog[open] button')
+  const close = () => find('.aui-side-panel button')
   const phone = width < 768
   await click(trigger(1284))
   expect(
-    doc.activeElement === close() && find('dialog').matches(':modal') === phone,
+    doc.activeElement === close() &&
+      find('.aui-side-panel').matches('[aria-modal="true"]') === phone,
     'Focus inside and correct modality'
   )
   if (phone) {
-    expect(close().innerText === 'Back' && find('dialog').offsetWidth === width, 'Full screen')
+    expect(
+      close().innerText === 'Back' && find('.aui-side-panel').offsetWidth === width,
+      'Full screen'
+    )
     await click(close())
   } else {
     expect(
-      find('main').getBoundingClientRect().right <= find('dialog').getBoundingClientRect().left,
+      find('main').getBoundingClientRect().right <=
+        find('.aui-side-panel').getBoundingClientRect().left,
       'List stays beside details'
     )
     expect(find('[data-row-id]').getBoundingClientRect().height === 60, 'Two-line rows')
     await click(trigger(1283))
     expect(
-      find('dialog h2').textContent === 'Receipt 1283' && doc.activeElement === close(),
+      find('.aui-side-panel h2').textContent === 'Receipt 1283' && doc.activeElement === close(),
       'Choose another record'
     )
     press('Escape')
     await tick()
   }
   expect(
-    !find('dialog[open]') && doc.activeElement === trigger(phone ? 1284 : 1283),
+    !find('.aui-side-panel') && doc.activeElement === trigger(phone ? 1284 : 1283),
     'Focus returns to the invoking record'
   )
 }

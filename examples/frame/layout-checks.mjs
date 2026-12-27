@@ -118,7 +118,10 @@ export async function layout(load) {
 
 export async function modal(load) {
   const phone = await load('/inbox?state=panel', [390, 844], 100)
-  const back = await until(() => phone.querySelector('dialog:modal button'), 'full-screen panel')
+  const back = await until(
+    () => phone.querySelector('.aui-side-panel[aria-modal="true"] button'),
+    'full-screen panel'
+  )
   press(back, 'k', { metaKey: true })
   await pause()
   if (phone.querySelector('.aui-frame-search__input') || phone.activeElement !== back)

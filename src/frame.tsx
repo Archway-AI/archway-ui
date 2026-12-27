@@ -186,7 +186,7 @@ export function AppIcon({ slug, size = 'md', label }: AppIconProps) {
 }
 
 export type StoreIconProps = (
-  | { readonly kind: FrameStore['host']; readonly name?: string }
+  | { readonly kind: FrameStore['host']; readonly name?: string; readonly logoUrl?: string }
   | { readonly kind: 'all' }
   | { readonly kind: 'organization'; readonly name: string }
 ) & { readonly size?: FrameIconSize; readonly label?: string }
@@ -197,7 +197,14 @@ function storeGlyph(props: StoreIconProps): ReactNode {
   return name ? initialsOf(name) : <Glyph name="store" />
 }
 
+function StoreLogo({ src, fallback }: { src: string; fallback: ReactNode }) {
+  const [failed, setFailed] = useState(false)
+  if (failed) return fallback
+  return <img src={src} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+}
+
 export function StoreIcon(props: StoreIconProps) {
+  const logo = 'logoUrl' in props ? props.logoUrl : undefined
   return (
     <span
       className="aui-store-icon"
@@ -205,7 +212,11 @@ export function StoreIcon(props: StoreIconProps) {
       data-size={props.size ?? 'sm'}
       {...named(props.label)}
     >
-      {storeGlyph(props)}
+      {logo && isSafeNavigationHref(logo) ? (
+        <StoreLogo key={logo} src={logo} fallback={storeGlyph(props)} />
+      ) : (
+        storeGlyph(props)
+      )}
     </span>
   )
 }

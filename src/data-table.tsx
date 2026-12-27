@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown, CircleAlert, Inbox, Search } from 'lucide-react'
 import { safeShellHref } from './helpers.js'
 import { Button, Checkbox, EmptyState } from './ui.js'
@@ -12,7 +12,7 @@ export interface DataTableColumn<T> {
   readonly detail?: (row: T) => ReactNode
   readonly align?: 'left' | 'right'
   readonly width?: CSSProperties['width']
-  /** Compare the loaded rows in ascending order. */
+  /** Mark this column sortable. Compare loaded rows unless the caller handles onSort. */
   readonly sort?: (a: T, b: T) => number
   /** The two left and two right positions in a narrow table. */
   readonly phone?: 'primary' | 'secondary' | 'value' | 'state'
@@ -41,6 +41,8 @@ export interface DataTableProps<T> {
     readonly onChange: (ids: readonly string[]) => void
   }
   readonly total?: number
+  /** Request a sorted page from the app. Supplied rows retain their server order. */
+  readonly onSort?: (sort: Sort) => void
   readonly onShowMore?: () => void
   readonly loadingMore?: boolean
   readonly state?: 'ready' | 'loading' | 'empty' | 'nothing' | 'failed'
@@ -83,6 +85,7 @@ export function DataTable<T>({
   defaultSelectedIds = [],
   pageKey,
   total,
+  onSort,
   onShowMore,
   loadingMore,
   state = 'ready',
@@ -92,13 +95,51 @@ export function DataTable<T>({
   const [sort, setSort] = useState<Sort>()
   const [local, setLocal] = useState({ pageKey, ids: defaultSelectedIds })
   const [selectAll, setSelectAll] = useState<HTMLButtonElement | null>(null)
+  const selectAllId = useId()
+  const sortNoteId = useId()
   const selectable = Boolean(selectionActions || selection)
   const pageIds = new Set(rows.map(rowId))
+  const partial = total === undefined ? Boolean(onShowMore) : rows.length < total
+  const showMore = partial ? onShowMore : undefined
+  const localSort = partial && !onSort && columns.some((column) => column.sort)
+  const container = useRef<HTMLDivElement>(null)
+  const pending = useRef<Set<string> | 'retry' | null>(null)
+  // Keep focus in the table while its button is replaced. Leave it alone if the user moves.
+  function load(next: Set<string> | 'retry', request: () => void) {
+    pending.current = next
+    container.current?.focus({ preventScroll: true })
+    request()
+  }
+  useLayoutEffect(() => {
+    const root = container.current
+    const before = pending.current
+    if (!root || !before) return
+    if (root.ownerDocument.activeElement !== root) {
+      pending.current = null
+      return
+    }
+    if (state === 'loading' || loadingMore) return
+    const table = root.querySelector<HTMLTableElement>(':scope > table')
+    if (!table) return
+    const added =
+      before === 'retry'
+        ? undefined
+        : Array.from(table.tBodies[0].rows).find((row) => !before.has(row.dataset.rowId!))
+    if (before !== 'retry' && !added && showMore) return
+    pending.current = null
+    const destination = added ?? table
+    destination.focus()
+  })
   // Drop departed rows before rendering actions, even when a page reuses the same IDs.
   const newPage = !Object.is(local.pageKey, pageKey)
   if (!selection && newPage) {
     setLocal({ pageKey, ids: [] })
-  } else if (!selection && local.ids.some((id) => !pageIds.has(id))) {
+  } else if (
+    !selection &&
+    state === 'ready' &&
+    rows.length &&
+    local.ids.some((id) => !pageIds.has(id))
+  ) {
     setLocal({ pageKey, ids: local.ids.filter((id) => pageIds.has(id)) })
   }
   const selected = new Set(selection?.ids ?? (newPage ? [] : local.ids))
@@ -124,7 +165,14 @@ export function DataTable<T>({
     const nothing = state === 'nothing'
     const noun = label.toLowerCase()
     return (
-      <div data-slot="data-table" data-state={state === 'ready' ? 'empty' : state}>
+      <div
+        ref={container}
+        role="group"
+        aria-label={label}
+        tabIndex={-1}
+        data-slot="data-table"
+        data-state={state === 'ready' ? 'empty' : state}
+      >
         {state === 'loading' ? (
           <LoadingRows label={label} />
         ) : (
@@ -145,14 +193,14 @@ export function DataTable<T>({
             secondaryLabel={
               onRetry && failed ? 'Try again' : onRetry && nothing ? 'Clear search' : undefined
             }
-            onSecondary={onRetry}
+            onSecondary={onRetry ? () => load('retry', onRetry) : undefined}
           />
         )}
       </div>
     )
   }
 
-  const comparator = columns.find((column) => column.id === sort?.id)?.sort
+  const comparator = !onSort && columns.find((column) => column.id === sort?.id)?.sort
   const ordered = comparator
     ? [...rows].sort((a, b) =>
         sort?.direction === 'descending' ? comparator(b, a) : comparator(a, b)
@@ -162,10 +210,28 @@ export function DataTable<T>({
   const marked = chosen.length === rows.length ? true : chosen.length ? 'indeterminate' : false
   const primary = columns.find((column) => column.phone === 'primary') ?? columns[0]
   const customLayout = columns.some((column) => column.phone)
-  const showMore = onShowMore && (total === undefined || rows.length < total)
+  function phonePosition(column: DataTableColumn<T>, index: number) {
+    return column === primary ? 'primary' : customLayout ? column.phone : positions[index]
+  }
+  function orderBy(id: string) {
+    const next: Sort = {
+      id,
+      direction: sort?.id === id && sort.direction === 'ascending' ? 'descending' : 'ascending',
+    }
+    setSort(next)
+    onSort?.(next)
+  }
 
   return (
-    <div data-slot="data-table" data-state="ready" data-wide={columns.length > 4 || undefined}>
+    <div
+      ref={container}
+      role="group"
+      aria-label={label}
+      tabIndex={-1}
+      data-slot="data-table"
+      data-state="ready"
+      data-wide={columns.length > 4 || undefined}
+    >
       {selectionActions && chosen.length > 0 ? (
         <div data-slot="table-selection" role="group" aria-label="Selection actions">
           <span role="status">{chosen.length} selected</span>
@@ -177,9 +243,11 @@ export function DataTable<T>({
       ) : null}
       <table
         aria-label={label}
+        tabIndex={-1}
         className="aui-table"
         data-detail={columns.some((column) => column.detail) || undefined}
       >
+        {localSort ? <caption id={sortNoteId}>Sorts the loaded rows</caption> : null}
         <colgroup>
           {selectable ? <col className="aui-table__check" /> : null}
           {columns.map((column) => (
@@ -193,16 +261,18 @@ export function DataTable<T>({
               <th scope="col">
                 <Checkbox
                   ref={setSelectAll}
+                  id={selectAllId}
                   aria-label="Select all rows"
                   checked={marked}
                   onCheckedChange={(checked) => toggle(pageIds, checked === true)}
                 />
-                <span className="aui-table__select-all" aria-hidden="true">
+                <label className="aui-table__select-all" htmlFor={selectAllId} aria-hidden="true">
                   Select all
-                </span>
+                </label>
               </th>
             ) : null}
-            {columns.map(({ id, label, sort: sortable, align }) => {
+            {columns.map((column, index) => {
+              const { id, label, sort: sortable, align } = column
               const direction = sort?.id === id ? sort.direction : undefined
               const Icon =
                 direction === 'ascending'
@@ -211,17 +281,19 @@ export function DataTable<T>({
                     ? ArrowDown
                     : ArrowUpDown
               return (
-                <th key={id} scope="col" aria-sort={direction} data-align={align}>
+                <th
+                  key={id}
+                  scope="col"
+                  aria-sort={direction}
+                  data-align={align}
+                  data-phone-hidden={!phonePosition(column, index) || undefined}
+                >
                   {sortable ? (
                     <button
                       type="button"
                       className="aui-table__sort"
-                      onClick={() =>
-                        setSort({
-                          id,
-                          direction: direction === 'ascending' ? 'descending' : 'ascending',
-                        })
-                      }
+                      aria-describedby={localSort ? sortNoteId : undefined}
+                      onClick={() => orderBy(id)}
                     >
                       {label}
                       <Icon aria-hidden="true" size={12} />
@@ -248,6 +320,7 @@ export function DataTable<T>({
               <tr
                 key={id}
                 data-row-id={id}
+                tabIndex={-1}
                 data-selected={checked || undefined}
                 aria-current={id === currentId || undefined}
               >
@@ -262,8 +335,7 @@ export function DataTable<T>({
                 ) : null}
                 {columns.map((column, index) => {
                   const cell = column.cell(row)
-                  const phone =
-                    column === primary ? 'primary' : customLayout ? column.phone : positions[index]
+                  const phone = phonePosition(column, index)
                   const opens = column === primary && (rowHref || onOpen)
                   return (
                     <td key={column.id} data-align={column.align} data-phone={phone}>
@@ -311,7 +383,12 @@ export function DataTable<T>({
             {label.toLowerCase()}
           </span>
           {showMore ? (
-            <Button size="sm" data-slot="table-more" disabled={loadingMore} onClick={onShowMore}>
+            <Button
+              size="sm"
+              data-slot="table-more"
+              disabled={loadingMore}
+              onClick={() => load(pageIds, showMore)}
+            >
               {loadingMore ? 'Loading…' : 'Show more'}
             </Button>
           ) : null}

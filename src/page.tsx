@@ -1,6 +1,17 @@
 'use client'
 
-import { useContext, useEffect, useId, useRef, type ComponentProps, type ReactNode } from 'react'
+import {
+  useCallback,
+  useContext,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react'
+import { Dialog } from 'radix-ui'
 import { ArrowLeft, ChevronDown, X } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { FrameContext } from './frame-page.js'
@@ -8,6 +19,8 @@ import { ArchwayMark } from './brand.js'
 
 export interface SidePanelProps {
   readonly title: string
+  /** Change this when opening a different record in the same panel. */
+  readonly recordKey?: string | number
   readonly onClose: () => void
   readonly children: ReactNode
   readonly footer?: ReactNode
@@ -21,32 +34,42 @@ export function SidePanel(props: SidePanelProps) {
   return createPortal(<PanelDialog {...props} />, slots.frame)
 }
 
-function PanelDialog({ title, onClose, children, footer }: SidePanelProps) {
+function PanelDialog({ title, recordKey, onClose, children, footer }: SidePanelProps) {
   const id = useId()
-  const panel = useRef<HTMLDialogElement>(null)
+  const panel = useRef<HTMLElement | null>(null)
   const opener = useRef<HTMLElement | null>(null)
-  useEffect(() => {
-    const node = panel.current!
+  const [modal, setModal] = useState(false)
+  // Keep the same fields (including file selections) across a change of layout.
+  const [fields] = useState(() => {
+    if (typeof document === 'undefined') return null
+    const node = document.createElement('div')
+    node.style.display = 'contents'
+    return node
+  })
+  const attach = useCallback(
+    (node: HTMLElement | null) => {
+      panel.current = node
+      if (node && fields && fields.parentNode !== node) node.append(fields)
+    },
+    [fields]
+  )
+
+  useLayoutEffect(() => {
+    const node = panel.current
     const active = document.activeElement
-    if (active instanceof HTMLElement && !node.contains(active)) {
+    if (node && active instanceof HTMLElement && !node.contains(active)) {
       opener.current = active
-      if (node.open) node.querySelector('button')?.focus({ preventScroll: true })
+      node.querySelector('button')?.focus({ preventScroll: true })
     }
-  }, [title])
-  useEffect(() => {
-    const node = panel.current!
-    const parent = node.parentElement!
+  }, [recordKey])
+
+  useLayoutEffect(() => {
+    const parent = panel.current!.parentElement!
     const fit = () => {
       const narrow =
         !parent.classList.contains('aui-frame') ||
         parent.clientWidth < 48 * parseFloat(getComputedStyle(document.documentElement).fontSize)
-      if (node.open && node.matches(':modal') === narrow) return
-      const active = document.activeElement
-      if (node.open) node.close()
-      if (narrow) node.showModal()
-      else node.show()
-      if (active instanceof HTMLElement && node.contains(active)) active.focus()
-      else node.querySelector('button')?.focus({ preventScroll: true })
+      setModal(narrow)
     }
     fit()
     const resize = new ResizeObserver(fit)
@@ -54,46 +77,89 @@ function PanelDialog({ title, onClose, children, footer }: SidePanelProps) {
     resize.observe(document.documentElement)
     return () => {
       resize.disconnect()
-      node.close()
-      if (opener.current?.isConnected) opener.current.focus({ preventScroll: true })
+      // Wait for the modal focus trap to release its controls.
+      queueMicrotask(() => {
+        if (!panel.current && opener.current?.isConnected)
+          opener.current.focus({ preventScroll: true })
+      })
     }
   }, [])
 
+  function escape(event: KeyboardEvent) {
+    if (
+      !modal &&
+      event.key === 'Escape' &&
+      !event.defaultPrevented &&
+      !event.nativeEvent.isComposing &&
+      event.keyCode !== 229
+    ) {
+      event.preventDefault()
+      onClose()
+    }
+  }
+
+  const heading = (
+    <div className="aui-side-panel__heading">
+      {modal ? <Dialog.Title>{title}</Dialog.Title> : <h2 id={id}>{title}</h2>}
+      <button type="button" onClick={onClose}>
+        <X aria-hidden="true" />
+        <span>
+          <ArrowLeft aria-hidden="true" />
+          Back
+        </span>
+        <span>Close</span>
+      </button>
+    </div>
+  )
+
   return (
-    <dialog
-      ref={panel}
-      className="aui-side-panel"
-      aria-labelledby={id}
-      onCancel={(event) => {
-        event.preventDefault()
-        onClose()
-      }}
-      onKeyDown={(event) => {
-        if (
-          event.key === 'Escape' &&
-          !event.defaultPrevented &&
-          !event.nativeEvent.isComposing &&
-          !event.currentTarget.matches(':modal')
-        ) {
-          event.preventDefault()
-          onClose()
-        }
-      }}
-    >
-      <div className="aui-side-panel__heading">
-        <h2 id={id}>{title}</h2>
-        <button type="button" onClick={onClose}>
-          <X aria-hidden="true" />
-          <span>
-            <ArrowLeft aria-hidden="true" />
-            Back
-          </span>
-          <span>Close</span>
-        </button>
-      </div>
-      <div className="aui-side-panel__body">{children}</div>
-      {footer != null && <div className="aui-side-panel__footer">{footer}</div>}
-    </dialog>
+    <>
+      {modal ? (
+        <Dialog.Root
+          open
+          onOpenChange={(open) => {
+            if (!open) onClose()
+          }}
+        >
+          <Dialog.Portal>
+            <Dialog.Overlay />
+            <Dialog.Content
+              className="aui-side-panel"
+              aria-modal="true"
+              aria-describedby={undefined}
+              ref={attach}
+              onPointerDownOutside={(event) => event.preventDefault()}
+            >
+              {heading}
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
+      ) : (
+        <dialog
+          open
+          className="aui-side-panel"
+          aria-labelledby={id}
+          ref={attach}
+          onKeyDown={escape}
+        >
+          {heading}
+        </dialog>
+      )}
+      {fields &&
+        createPortal(
+          <>
+            <div className="aui-side-panel__body" onKeyDown={escape}>
+              {children}
+            </div>
+            {footer != null && (
+              <div className="aui-side-panel__footer" onKeyDown={escape}>
+                {footer}
+              </div>
+            )}
+          </>,
+          fields
+        )}
+    </>
   )
 }
 

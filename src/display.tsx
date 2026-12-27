@@ -158,13 +158,14 @@ export function Chart({
 }: ChartProps) {
   const [focusIndex, setFocusIndex] = useState(0)
   const [openIndex, setOpenIndex] = useState<number | null>(null)
-  const ceiling =
-    data.reduce((high, point) => Math.max(high, point.value), max ?? (kind === 'share' ? 1 : 0)) ||
-    1
+  const ceiling = data.reduce(
+    (high, { value }) => (Number.isFinite(value) ? Math.max(high, value) : high),
+    max != null && Number.isFinite(max) && max > 0 ? max : kind === 'share' ? 1 : 0
+  )
   const points = data.map(({ label, value }) => ({
     label,
-    text: formatValue(value),
-    ratio: value / ceiling,
+    text: Number.isFinite(value) ? formatValue(value) : 'No data',
+    ratio: Number.isFinite(value) && ceiling > 0 ? Math.max(0, value) / ceiling : 0,
   }))
 
   return (
