@@ -103,6 +103,7 @@ const GLYPHS = {
   ),
   trend: <path d="M2.5 11.5l4-4 2.5 2.5 4.5-4.5M9.5 5.5h4v4" />,
   warning: <path d="M8 2.6l6 10.6H2zM8 6.6v3M8 11.3v.1" />,
+  search: <path d="M7 2.8a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4zM10.2 10.2L13.5 13.5" />,
 } satisfies Record<string, ReactNode>
 
 export type FrameIconName = keyof typeof GLYPHS
@@ -117,7 +118,6 @@ const CONTROL_GLYPHS = {
   'chevron-left': <path d="M9.8 3.5L5.3 8l4.5 4.5" />,
   clear: <path d="M8 2.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11zM5.6 8.2l1.7 1.7 3.2-3.5" />,
   close: <path d="M4 4l8 8M12 4l-8 8" />,
-  search: <path d="M7 2.8a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4zM10.2 10.2L13.5 13.5" />,
 } satisfies Record<string, ReactNode>
 
 function Glyph({ name }: { readonly name: FrameIconName | keyof typeof CONTROL_GLYPHS }) {

@@ -394,7 +394,7 @@ outline fits even with small root text. A reading between gaps keeps its dot vis
 
 ### Menu icons
 
-Use `icon:'pencil'` for editing, `icon:'lock'` for access and `icon:'dollar'` for
+Use `icon:'search'` for a page that finds records, `icon:'pencil'` for editing, `icon:'lock'` for access and `icon:'dollar'` for
 dollar amounts. Keep the text label beside the icon.
 
 ## What the frame cannot do yet

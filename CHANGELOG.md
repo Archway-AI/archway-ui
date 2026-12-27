@@ -82,7 +82,7 @@ These changes apply even if you leave your app code as it is.
 - Frame search accepts groups with independent loading, failure and retry. Check that the
   chosen result stays active as other groups answer.
 - The frame adds `notice`, `disabledReason`, `hideUnreadText`, `countLabel`, `countAtLeast`
-  and pencil, lock and dollar icons. Check disabled stores and the spoken lower bound on counts.
+  and search, pencil, lock and dollar icons. Check disabled stores and the spoken lower bound on counts.
 - `DeclineReasonPicker` accepts custom wording, reasons and a destructive submit button.
   Check that only the final action looks destructive. `ConnectProfilePanel` and
   `ConnectProfileDrawer` accept custom labels. Check both layouts and revision wording.
