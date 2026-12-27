@@ -85,7 +85,9 @@ async function load(address, [width, height], text) {
 async function answer() {
   const view = frame.contentWindow
   view.dispatchEvent(new view.Event('ex:answer'))
-  await pause(150)
+  const root = view.document.querySelector('.aui-frame')
+  if (root) await until(() => root.dataset.console !== 'loading', 'the console answer')
+  else await pause(150)
 }
 
 function places(page) {

@@ -78,7 +78,7 @@ async function answer(url) {
   return ['text/html', page(url)]
 }
 
-const server = createServer(async (request, response) => {
+export const server = createServer(async (request, response) => {
   const [type, body] = await answer(new URL(request.url, 'http://localhost'))
   response.writeHead(200, { 'content-type': `${type}; charset=utf-8` })
   response.end(body)

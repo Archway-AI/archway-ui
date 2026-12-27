@@ -1,4 +1,4 @@
-// Use the same Tailwind installation as the consuming app. No install or network access.
+// A consuming app can supply its own Tailwind installation.
 import { build } from 'esbuild'
 import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
@@ -42,7 +42,7 @@ for (const [name, file] of [
 assets.set('/parts.css', ['text/css', css.join('\n')])
 const header =
   '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">'
-createServer((req, res) => {
+export const server = createServer((req, res) => {
   const { pathname, searchParams } = new URL(req.url, 'http://localhost')
   const mode = searchParams.get('mode') === 'dark' ? 'dark' : 'light'
   const [type, body] = assets.get(pathname) ?? [

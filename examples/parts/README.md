@@ -1,8 +1,8 @@
 # Page parts
 
-From the package root run `pnpm build`. Point `TAILWIND_PROJECT` at a local app that already
-resolves Tailwind v4, PostCSS and `@tailwindcss/postcss`, then run `node examples/parts/server.mjs`.
-The example uses that app's compiler and the built UI package. It listens on loopback at port
+From the package root run `pnpm build`, then `node examples/parts/server.mjs`. To use a local app's
+Tailwind v4 and PostCSS installation instead, set `TAILWIND_PROJECT` to the app directory.
+The server uses the built UI package. It listens on loopback at port
 4113 by default. Set `PORT` to change the port. Optionally set `EXAMPLE_FONT` and `EXAMPLE_MONO`
 to local Instrument Sans and Geist Mono font files.
 
