@@ -81,7 +81,10 @@ export async function uiChecks(check) {
     const bars = await page
       .locator('.aui-chart__bar')
       .evaluateAll((nodes) => nodes.map((n) => n.offsetHeight))
-    assert.deepEqual(bars, [75, 0, 150])
+    assert.deepEqual(bars, [75, 150])
+    const missing = page.getByRole('button', { name: '1, No data' })
+    assert.ok(await missing.isVisible())
+    assert.equal(await missing.locator('.aui-chart__bar').count(), 0)
   })
   await check('Select trigger describes its setting', async (page) => {
     await open(page)

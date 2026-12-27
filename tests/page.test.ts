@@ -152,3 +152,15 @@ test('a disclosure keeps native details semantics and its expanded content', () 
     /<details[^>]*open=""[^>]*><summary>.*For developers.*<svg.*<\/summary>Record number<\/details>/
   )
 })
+
+test('Missing points break the line and retain keyboard and table readings', () => {
+  const data = [0, 1, null, 2, 0, NaN].map((value, i) => ({ label: String(i), value }))
+  const html = render(h(Chart, { kind: 'line', label: 'Totals', data }))
+  assert.deepEqual(
+    [...html.matchAll(/<polyline points="([^"]+)"/g)].map((m) => m[1]),
+    ['0,100 200,50', '600,0 800,100']
+  )
+  assert.equal(html.match(/aui-chart__dot/g)?.length, 4)
+  assert.match(html, /aria-label="2, No data"/)
+  assert.equal(html.match(/<td>No data<\/td>/g)?.length, 2)
+})

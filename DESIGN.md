@@ -199,7 +199,7 @@ app's Tailwind scan. See [the running examples](examples/parts/README.md).
 
 Pass `Chart` a label and nonnegative points. Use `bars` for comparisons, `line` for a series
 and `share` for fractions of one, or pass the total as `max` for counts. The same `formatValue`
-supplies hover and focus readings and the screen-reader table. Non-finite readings show
+supplies hover and focus readings and the screen-reader table. Pass `value: null` for a gap. Missing and non-finite readings break the line, show
 “No data” and contribute no height to the chart. Tab enters the chart once.
 Arrow keys move between points. Home and End jump to the first and last.
 

@@ -108,7 +108,7 @@ export function Steps({ items, current, className, ...props }: StepsProps) {
 export interface ChartPoint {
   readonly label: string
   /** A nonnegative count or measurement. */
-  readonly value: number
+  readonly value: number | null
 }
 
 export interface ChartProps extends Omit<ComponentProps<'div'>, 'children'> {
@@ -162,14 +162,27 @@ export function Chart({
   const [focusIndex, setFocusIndex] = useState(0)
   const [openIndex, setOpenIndex] = useState<number | null>(null)
   const ceiling = data.reduce(
-    (high, { value }) => (Number.isFinite(value) ? Math.max(high, value) : high),
+    (high, { value }) => (value !== null && Number.isFinite(value) ? Math.max(high, value) : high),
     max != null && Number.isFinite(max) && max > 0 ? max : kind === 'share' ? 1 : 0
   )
   const points = data.map(({ label, value }) => ({
     label,
-    text: Number.isFinite(value) ? formatValue(value) : 'No data',
-    ratio: Number.isFinite(value) && ceiling > 0 ? Math.max(0, value) / ceiling : 0,
+    missing: !Number.isFinite(value),
+    text: value !== null && Number.isFinite(value) ? formatValue(value) : 'No data',
+    ratio:
+      value !== null && Number.isFinite(value) && ceiling > 0 ? Math.max(0, value) / ceiling : 0,
   }))
+
+  const segments: string[][] = []
+  if (kind === 'line' && points.length > 1) {
+    points.forEach(({ ratio, missing }, index) => {
+      if (missing) return
+      if (index === 0 || points[index - 1].missing) segments.push([])
+      segments[segments.length - 1].push(
+        `${(index * lineViewBoxWidth) / (points.length - 1)},${100 - ratio * 100}`
+      )
+    })
+  }
 
   return (
     <div
@@ -205,23 +218,21 @@ export function Chart({
                 viewBox={`0 0 ${lineViewBoxWidth} 100`}
                 preserveAspectRatio="none"
               >
-                <polyline
-                  points={points
-                    .map(
-                      ({ ratio }, index) =>
-                        `${(index * lineViewBoxWidth) / (points.length - 1)},${100 - ratio * 100}`
-                    )
-                    .join(' ')}
-                  fill="none"
-                  stroke="var(--ds-chart-teal)"
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  vectorEffect="non-scaling-stroke"
-                />
+                {segments.map((segment, i) => (
+                  <polyline
+                    key={i}
+                    points={segment.join(' ')}
+                    fill="none"
+                    stroke="var(--ds-chart-teal)"
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                ))}
               </svg>
             )}
-            {points.map(({ label, text, ratio }, index) => {
+            {points.map(({ label, text, ratio, missing }, index) => {
               const value = label + ', ' + text
               const size = ratio * 100 + '%'
               return (
@@ -247,15 +258,15 @@ export function Chart({
                       <>
                         <span>{label}</span>
                         <span className="aui-chart__track">
-                          <span style={{ width: size }} />
+                          {!missing && <span style={{ width: size }} />}
                         </span>
                         <span>{text}</span>
                       </>
                     )}
-                    {kind === 'bars' && (
+                    {kind === 'bars' && !missing && (
                       <span className="aui-chart__bar" style={{ height: size }} />
                     )}
-                    {kind === 'line' && (
+                    {kind === 'line' && !missing && (
                       <span className="aui-chart__dot" style={{ bottom: size }} />
                     )}
                   </TooltipTrigger>
