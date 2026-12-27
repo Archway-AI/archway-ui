@@ -164,6 +164,7 @@ app's Tailwind scan. See [the running examples](examples/parts/README.md).
   closing Filter brings that same record back. A full-screen panel uses the shared dialog
   primitives, so a select list or confirmation inside it can open above it.
 - Use `Disclosure` for extra details. Pass a short `summary` and the content as children.
+  The arrow stands before the words, so the summary needs no icon of its own.
   Native details properties, including `open` and `onToggle`, work as usual.
 - Place `Facts` and `History` directly inside `CardContent` with the same horizontal padding as
   `CardHeader`. `ExecutiveAwarenessList` supplies its own card title and accepts a `linkLabel` for

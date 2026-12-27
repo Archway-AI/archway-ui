@@ -54,6 +54,7 @@ These changes apply even if you leave your app code as it is.
 - `useToast` shows one timed message with an optional action. Check that hover and focus
   pause even a replacement message and that Undo runs once.
 - `Disclosure` accepts `openOnError`. Check native and app-supplied errors in collapsed fields.
+- The arrow of `Disclosure` stands before the summary. Check summaries that carry their own icon.
 - `DevicePreview` scales sandboxed HTML. Check both Desktop and Phone layouts with your content.
 - `RangePlot` labels low, middle, high and zero. Check your formatter and the spoken values.
 - `ReorderableList` supports buttons and dragging. Check stable IDs, focus and the announced
