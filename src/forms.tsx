@@ -1,10 +1,10 @@
 'use client'
 
 import {
-  useCallback,
   useEffect,
   useId,
   useImperativeHandle,
+  useLayoutEffect,
   useRef,
   useState,
   type ComponentProps,
@@ -189,6 +189,106 @@ function ChangeList({ changes }: Pick<UnsavedChangesProps, 'changes'>) {
   )
 }
 
+type LeaveRequest = { leave: () => void; multiple: boolean }
+type EditedForm = {
+  busy: boolean
+  ask: (request: LeaveRequest) => void
+  onDiscard: () => void
+  onNavigate: UnsavedChangesProps['onNavigate']
+}
+
+// A route change affects every edited form, even when a clean form's handle requests it.
+const editedForms = new Set<EditedForm>()
+
+function requestLeave(leave: () => void) {
+  const forms = [...editedForms]
+  if (!forms.length) return leave()
+  if (forms.some((form) => form.busy)) return
+  forms[0].ask({ leave, multiple: forms.length > 1 })
+}
+
+function onLink(event: MouseEvent) {
+  if (
+    !editedForms.size ||
+    !event.cancelable ||
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  )
+    return
+  const link = event.target instanceof Element ? event.target.closest('a[href]') : null
+  if (
+    !(link instanceof HTMLAnchorElement) ||
+    link.hasAttribute('download') ||
+    (link.target && link.target !== '_self')
+  )
+    return
+  if (link.origin !== location.origin || !['http:', 'https:'].includes(link.protocol)) return
+  if (
+    link.pathname === location.pathname &&
+    link.search === location.search &&
+    link.href.includes('#')
+  )
+    return
+  const href = link.href
+  const route = link.pathname + link.search + link.hash
+  const navigate = [...editedForms].find((form) => form.onNavigate)?.onNavigate
+  event.preventDefault()
+  event.stopPropagation()
+  requestLeave(() => {
+    if (navigate) navigate(route.startsWith('//') ? href : route)
+    else location.assign(href)
+  })
+}
+
+type HistoryNavigation = EventTarget & {
+  traverseTo(key: string): { committed: Promise<unknown>; finished: Promise<unknown> }
+}
+
+function onTraverse(event: Event) {
+  if (!editedForms.size || !event.cancelable || event.defaultPrevented) return
+  const { navigationType, destination, hashChange } = event as Event & {
+    navigationType: string
+    destination: { sameDocument: boolean; key: string }
+    hashChange: boolean
+  }
+  if (navigationType !== 'traverse' || !destination.sameDocument || !destination.key || hashChange)
+    return
+  const navigation = event.currentTarget as HistoryNavigation
+  event.preventDefault()
+  requestLeave(() => {
+    const { committed, finished } = navigation.traverseTo(destination.key)
+    // Another listener or a later traversal can cancel either stage.
+    void Promise.all([committed, finished]).catch(() => {})
+  })
+}
+
+function beforeUnload(event: BeforeUnloadEvent) {
+  if (!editedForms.size) return
+  event.preventDefault()
+  event.returnValue = true
+}
+
+function registerForm(form: EditedForm) {
+  const navigation = (window as Window & { navigation?: HistoryNavigation }).navigation
+  if (!editedForms.size) {
+    navigation?.addEventListener('navigate', onTraverse)
+    window.addEventListener('beforeunload', beforeUnload)
+    document.addEventListener('click', onLink, true)
+  }
+  editedForms.add(form)
+  return () => {
+    editedForms.delete(form)
+    if (editedForms.size) return
+    navigation?.removeEventListener('navigate', onTraverse)
+    window.removeEventListener('beforeunload', beforeUnload)
+    document.removeEventListener('click', onLink, true)
+  }
+}
+
 export function UnsavedChanges({
   changes,
   onSave,
@@ -200,7 +300,7 @@ export function UnsavedChanges({
   ref,
 }: UnsavedChangesProps) {
   const dirty = changes.length > 0
-  const [dialog, setDialog] = useState<'review' | { leave: () => void } | null>(
+  const [dialog, setDialog] = useState<'review' | LeaveRequest | null>(
     defaultOpen && dirty ? 'review' : null
   )
   const [saving, setSaving] = useState(false)
@@ -208,85 +308,21 @@ export function UnsavedChanges({
   const trigger = useRef<HTMLButtonElement>(null)
   const leaveTitle = useRef<HTMLHeadingElement>(null)
   const leaveFrom = useRef<HTMLElement | null>(null)
-  const confirmed = useRef(false)
+  useImperativeHandle(ref, () => ({ requestLeave }), [])
 
-  const requestLeave = useCallback(
-    (navigate: () => void) => {
-      if (!dirty) return navigate()
-      if (dialog) return
-      leaveFrom.current =
-        document.activeElement instanceof HTMLElement ? document.activeElement : null
-      setDialog({ leave: navigate })
-    },
-    [dirty, dialog]
-  )
-  useImperativeHandle(ref, () => ({ requestLeave }), [requestLeave])
-
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!dirty) return
-    confirmed.current = false
-    const navigation = (
-      window as Window & { navigation?: EventTarget & { traverseTo(key: string): unknown } }
-    ).navigation
-    function onTraverse(event: Event) {
-      if (!navigation || confirmed.current || !event.cancelable || event.defaultPrevented) return
-      const { navigationType, destination } = event as Event & {
-        navigationType: string
-        destination: { sameDocument: boolean; key: string }
-      }
-      if (navigationType !== 'traverse' || !destination.sameDocument || !destination.key) return
-      event.preventDefault()
-      requestLeave(() => navigation.traverseTo(destination.key))
-    }
-    function beforeUnload(event: BeforeUnloadEvent) {
-      if (confirmed.current) return
-      event.preventDefault()
-      event.returnValue = true
-    }
-    function onLink(event: MouseEvent) {
-      if (
-        confirmed.current ||
-        !event.cancelable ||
-        event.defaultPrevented ||
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      )
-        return
-      const link = event.target instanceof Element ? event.target.closest('a[href]') : null
-      if (
-        !(link instanceof HTMLAnchorElement) ||
-        link.hasAttribute('download') ||
-        (link.target && link.target !== '_self')
-      )
-        return
-      if (link.origin !== location.origin || !['http:', 'https:'].includes(link.protocol)) return
-      if (
-        link.pathname === location.pathname &&
-        link.search === location.search &&
-        link.href.includes('#')
-      )
-        return
-      const href = link.href
-      const route = link.pathname + link.search + link.hash
-      event.preventDefault()
-      event.stopPropagation()
-      requestLeave(() => {
-        if (onNavigate) onNavigate(route.startsWith('//') ? href : route)
-        else location.assign(href)
-      })
-    }
-    navigation?.addEventListener('navigate', onTraverse)
-    window.addEventListener('beforeunload', beforeUnload)
-    document.addEventListener('click', onLink, true)
-    return () => {
-      navigation?.removeEventListener('navigate', onTraverse)
-      window.removeEventListener('beforeunload', beforeUnload)
-      document.removeEventListener('click', onLink, true)
-    }
-  }, [dirty, requestLeave, onNavigate])
+    return registerForm({
+      busy: dialog !== null,
+      onDiscard,
+      onNavigate,
+      ask(request) {
+        leaveFrom.current =
+          document.activeElement instanceof HTMLElement ? document.activeElement : null
+        setDialog(request)
+      },
+    })
+  }, [dirty, dialog, onDiscard, onNavigate])
 
   function close() {
     setDialog(null)
@@ -309,9 +345,11 @@ export function UnsavedChanges({
 
   function discardAndLeave() {
     if (!dialog || dialog === 'review') return
-    onDiscard()
+    // Disarm every guard before the router or browser resumes this single navigation.
+    const leaving = [...editedForms]
+    editedForms.clear()
+    for (const form of leaving) form.onDiscard()
     close()
-    confirmed.current = true
     dialog.leave()
   }
 
@@ -362,7 +400,7 @@ export function UnsavedChanges({
             event.preventDefault()
             const button = trigger.current
             const origin = leaveFrom.current ?? (button?.disabled ? button.parentElement : button)
-            if (!confirmed.current) origin?.focus()
+            if (origin?.isConnected) origin.focus()
             leaveFrom.current = null
           }}
         >
@@ -377,7 +415,9 @@ export function UnsavedChanges({
             <DialogDescription>
               {review
                 ? 'Only the changes below are applied. If you edit again, review again.'
-                : (leaveDialog?.description ?? 'Your changes on this page are not saved.')}
+                : dialog?.multiple
+                  ? 'All unsaved changes on this page will be discarded.'
+                  : (leaveDialog?.description ?? 'Your changes on this page are not saved.')}
             </DialogDescription>
           </DialogHeader>
           {review && <ChangeList changes={changes} />}
