@@ -345,6 +345,11 @@
     margin-left: 0.5rem;
   }
 
+  .aui-table [data-phone='extra'] {
+    grid-column: 2 / -1;
+    text-align: left;
+  }
+
   .aui-table [data-phone='actions'] {
     grid-area: 1 / 4 / 3;
     margin-left: 0.5rem;

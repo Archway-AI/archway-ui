@@ -3,7 +3,7 @@
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown, CircleAlert, Inbox, Search } from 'lucide-react'
 import { safeShellHref } from './helpers.js'
-import { Button, Checkbox, EmptyState } from './ui.js'
+import { Button, Checkbox, EmptyState, Input } from './ui.js'
 
 export interface DataTableColumn<T> {
   readonly id: string
@@ -15,7 +15,7 @@ export interface DataTableColumn<T> {
   /** Mark this column sortable. Compare loaded rows unless the caller handles onSort. */
   readonly sort?: (a: T, b: T) => number
   /** The two left and two right positions in a narrow table. */
-  readonly phone?: 'primary' | 'secondary' | 'value' | 'state'
+  readonly phone?: 'primary' | 'secondary' | 'value' | 'state' | 'extra'
 }
 
 export interface DataTableProps<T> {
@@ -44,6 +44,7 @@ export interface DataTableProps<T> {
   }
   readonly total?: number
   /** Request a sorted page from the app. Supplied rows retain their server order. */
+  readonly initialSort?: Sort
   readonly onSort?: (sort: Sort) => void
   readonly onShowMore?: () => void
   readonly loadingMore?: boolean
@@ -102,6 +103,7 @@ export function DataTable<T>({
   defaultSelectedIds = [],
   pageKey,
   total,
+  initialSort,
   onSort,
   onShowMore,
   loadingMore,
@@ -109,7 +111,7 @@ export function DataTable<T>({
   message,
   onRetry,
 }: DataTableProps<T>) {
-  const [sort, setSort] = useState<Sort>()
+  const [sort, setSort] = useState<Sort | undefined>(initialSort)
   const [local, setLocal] = useState({ pageKey, ids: defaultSelectedIds })
   const [selectAll, setSelectAll] = useState<HTMLButtonElement | null>(null)
   const selectAllId = useId()
@@ -267,6 +269,7 @@ export function DataTable<T>({
       ) : null}
       <table
         aria-label={label}
+        role="table"
         className="aui-table"
         data-detail={columns.some((column) => column.detail) || undefined}
       >
@@ -282,10 +285,10 @@ export function DataTable<T>({
           ))}
           {rowActions ? <col className="aui-table__actions" /> : null}
         </colgroup>
-        <thead>
-          <tr>
+        <thead role="rowgroup">
+          <tr role="row">
             {selectable ? (
-              <th scope="col">
+              <th role="columnheader" scope="col">
                 <Checkbox
                   ref={setSelectAll}
                   id={selectAllId}
@@ -309,6 +312,7 @@ export function DataTable<T>({
                     : ArrowUpDown
               return (
                 <th
+                  role="columnheader"
                   key={id}
                   scope="col"
                   aria-sort={direction}
@@ -333,26 +337,27 @@ export function DataTable<T>({
               )
             })}
             {rowActions ? (
-              <th scope="col">
+              <th role="columnheader" scope="col">
                 <span className="sr-only">Actions</span>
               </th>
             ) : null}
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {ordered.map((row) => {
             const id = rowId(row)
             const checked = selected.has(id)
             const title = rowLabel(row)
             return (
               <tr
+                role="row"
                 key={id}
                 data-row-id={id}
                 data-selected={checked || undefined}
                 aria-current={id === currentId || undefined}
               >
                 {selectable ? (
-                  <td data-phone="check">
+                  <td role="cell" data-phone="check">
                     <Checkbox
                       aria-label={'Select ' + title}
                       checked={checked}
@@ -366,6 +371,7 @@ export function DataTable<T>({
                   const opens = column === primary && (rowHref || onOpen)
                   return (
                     <td
+                      role="cell"
                       key={column.id}
                       data-compact-hidden={hiddenWhenCompact(column)}
                       data-align={column.align}
@@ -398,7 +404,7 @@ export function DataTable<T>({
                   )
                 })}
                 {rowActions ? (
-                  <td data-phone="actions" data-align="right">
+                  <td role="cell" data-phone="actions" data-align="right">
                     {rowActions(row)}
                   </td>
                 ) : null}
@@ -426,6 +432,97 @@ export function DataTable<T>({
           ) : null}
         </div>
       ) : null}
+    </div>
+  )
+}
+
+export function EditableCell({
+  label,
+  value,
+  onSave,
+}: {
+  readonly label: string
+  readonly value: string
+  readonly onSave: (draft: string) => void | Promise<void>
+}) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const errorId = useId()
+  const trigger = useRef<HTMLButtonElement>(null)
+  const field = useRef<HTMLInputElement>(null)
+  const editing = draft !== null
+  const restore = useRef(false)
+  useLayoutEffect(() => {
+    if (editing) field.current?.focus()
+    else if (restore.current) {
+      trigger.current?.focus()
+      restore.current = false
+    }
+  }, [editing, error, saving])
+  function close() {
+    restore.current = true
+    setDraft(null)
+    setError('')
+  }
+  async function save() {
+    if (saving || draft === null) return
+    setSaving(true)
+    try {
+      await onSave(draft)
+      close()
+    } catch (reason) {
+      setError((reason instanceof Error && reason.message) || 'Could not save.')
+    } finally {
+      setSaving(false)
+    }
+  }
+  if (!editing)
+    return (
+      <Button
+        type="button"
+        size="sm"
+        variant="ghost"
+        ref={trigger}
+        aria-label={'Edit ' + label + ', ' + value}
+        onClick={() => setDraft(value)}
+      >
+        {value || 'Edit'}
+      </Button>
+    )
+  return (
+    <div className="flex flex-wrap gap-1">
+      <Input
+        ref={field}
+        aria-label={label}
+        aria-invalid={!!error}
+        aria-describedby={error ? errorId : undefined}
+        value={draft}
+        readOnly={saving}
+        onChange={(event) => {
+          setDraft(event.target.value)
+          setError('')
+        }}
+        onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing || !['Enter', 'Escape'].includes(event.key)) return
+          event.preventDefault()
+          event.stopPropagation()
+          if (saving) return
+          if (event.key === 'Escape') close()
+          else void save()
+        }}
+      />
+      {error && (
+        <div className="w-full" id={errorId} role="alert">
+          {error}
+        </div>
+      )}
+      <Button type="button" size="sm" disabled={saving} onClick={save}>
+        Save
+      </Button>
+      <Button type="button" size="sm" variant="ghost" disabled={saving} onClick={close}>
+        Cancel
+      </Button>
     </div>
   )
 }

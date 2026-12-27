@@ -53,7 +53,7 @@ export {
   type ChartProps,
   Chart,
 } from './display.js'
-export { type DataTableColumn, type DataTableProps, DataTable } from './data-table.js'
+export { type DataTableColumn, type DataTableProps, DataTable, EditableCell } from './data-table.js'
 export {
   type AppliedFilter,
   type ListControlsProps,

@@ -3,6 +3,28 @@ import assert from 'node:assert/strict'
 const phone = { width: 390, height: 844 }
 
 export async function tableChecks(check) {
+  await check('Phone edits keep the server sort and restore focus', async (page) => {
+    await page.setViewportSize(phone)
+    await page.goto('/table-cases')
+    const table = page.getByRole('table', { name: 'Notes' })
+    assert.equal(
+      await table.getByRole('columnheader', { name: 'Date' }).getAttribute('aria-sort'),
+      'descending'
+    )
+    const edit = table.getByRole('button', { name: /^Edit Note/ })
+    await edit.press('Enter')
+    const field = table.getByRole('textbox')
+    await field.fill('')
+    await field.press('Enter')
+    await table.getByRole('alert').waitFor()
+    await field.fill('Final')
+    await table.getByText('Save').press('Enter')
+    assert.equal(await edit.innerText(), 'Final')
+    assert.ok(await edit.evaluate((node) => node.matches(':focus')))
+    await edit.press('Enter')
+    await table.getByText('Cancel').press('Enter')
+    assert.ok(await edit.evaluate((node) => node.matches(':focus')))
+  })
   await check('Narrow table headings match the exposed cells', async (page) => {
     await page.setViewportSize(phone)
     await page.goto('/orders')
@@ -71,7 +93,7 @@ export async function tableChecks(check) {
     await page.goto('/table-cases')
     const sort = page.getByRole('button', { name: 'Customer', exact: true })
     await sort.click()
-    const first = page.locator('tbody tr').first()
+    const first = page.getByRole('table', { name: 'Customers' }).locator('tbody tr').first()
     assert.equal(await first.getAttribute('data-row-id'), 'Eve')
     await sort.click()
     assert.equal(await first.getAttribute('data-row-id'), 'Ruth')

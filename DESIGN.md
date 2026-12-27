@@ -258,3 +258,12 @@ Keep it under a page. Link it from `AGENTS.md`, or from the README when there is
 - **How to run it** and look at it.
 
 Change it in the same pull request as the screens.
+
+### Table options
+
+Give DataTable an `initialSort` such as `{id:'date', direction:'descending'}` with
+`onSort` to preserve server order. Use `phone:'extra'` for each additional column
+that needs its own line below the main cells. Explicit table roles preserve grid row semantics.
+Return `<EditableCell label="Note" value={row.note} onSave={saveNote} />` from a
+non-opener cell. Update the row on success. Reject with a user-facing Error to keep the draft.
+Enter saves and Escape cancels. Both return focus to the edit button.
