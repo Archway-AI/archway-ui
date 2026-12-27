@@ -73,6 +73,21 @@ export async function appChecks(check) {
     assert.equal(await status.textContent(), 'No results found.')
   })
 
+  await check('Recent repeats a match only with the same ID and label', async (page) => {
+    await page.goto('/group-search?recent')
+    await button(page, 'Find').click()
+    const status = page.locator('.aui-frame-search__panel > [role=status]')
+    const scope = page.locator('.aui-frame-search__scope')
+    const order = page.getByRole('option', { name: 'Order 7' })
+    await page.getByRole('option', { name: 'Person 7' }).waitFor()
+    assert.equal(await order.count(), 1)
+    assert.equal(await scope.innerText(), 'Orders 2')
+    assert.equal(await status.textContent(), '2 results')
+    await page.getByRole('combobox').fill('Order 7')
+    await order.nth(1).waitFor()
+    assert.equal(await scope.innerText(), 'Orders 1')
+    assert.equal(await status.textContent(), '1 result')
+  })
   await check('Search announces pending, failed, repeated and capped matches', async (page) => {
     const status = page.locator('.aui-frame-search__panel > [role=status]')
     const scope = page.locator('.aui-frame-search__scope')

@@ -395,6 +395,25 @@ function SearchExamples() {
   const params = new URLSearchParams(location.search)
   const attempts = useRef(0)
   const empty = params.has('empty')
+  if (params.has('recent')) {
+    const order = { id: '7', label: 'Order 7', onSelect: () => setSelected('Order') }
+    const person = { id: '7', label: 'Person 7', onSelect: () => setSelected('Person') }
+    return (
+      <FrameSearchControl
+        appName="Orders"
+        search={{
+          label: 'Find',
+          showScope: true,
+          initialQuery: '7',
+          groups: [
+            { heading: 'Recent', onSearchApp: () => [order] },
+            { heading: 'People', onSearchApp: (query) => (query === '7' ? [person] : []) },
+            { heading: 'Orders', onSearchApp: (query) => (query === '7' ? [] : [{ ...order }]) },
+          ],
+        }}
+      />
+    )
+  }
   const recent = async (query: string) => {
     if (empty) return []
     if (params.has('offline')) throw new Error()
