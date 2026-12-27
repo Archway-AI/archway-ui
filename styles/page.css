@@ -258,3 +258,16 @@
   outline: 2px solid var(--ds-foreground);
   outline-offset: 2px;
 }
+
+.aui-toaster {
+  position: fixed;
+  z-index: 50;
+  inset-inline: 1rem;
+  bottom: calc(var(--aui-toast-clearance, 5rem) + env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.aui-toaster > [data-slot='toast'] {
+  pointer-events: auto;
+}

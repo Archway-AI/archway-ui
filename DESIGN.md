@@ -349,3 +349,12 @@ For controlled tabs and commands use `ref.current?.requestLeave(() => setTab(nex
 Cancellable same-document Back and Forward use the browser Navigation API to resume the
 original entry. Without that API, use the router's blocker with the same handle.
 Closing the window or reloading uses the browser's own warning and wording.
+
+### A single place for feedback
+
+Wrap the app once in `<ToastProvider>`. Inside it, call `const show = useToast()`, then
+`show({ title: 'Order archived', actionLabel: 'Undo', onAction: restore })`.
+The latest message replaces the previous one in one polite status region. Hover or focus
+keeps it open. The four-second timer restarts when both leave. Set `durationMs: 0` for
+manual dismissal. The toast sits above the bottom actions and safe area. Set
+`--aui-toast-clearance` on a parent for a taller action bar. Standalone `Toast` still works.

@@ -3,7 +3,15 @@
 import { PageLink } from './page-link.js'
 
 import type { ArchwayShellLink } from './shell.js'
-import { useState, type ComponentProps, type ReactNode } from 'react'
+import {
+  createContext,
+  useContext,
+  useCallback,
+  useEffect,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react'
 import {
   Checkbox as RadixCheckbox,
   Dialog as RadixDialog,
@@ -614,6 +622,72 @@ export interface ToastProps extends Omit<ComponentProps<'div'>, 'title'> {
   readonly actionLabel?: string
   readonly onAction?: () => void
   readonly onDismiss?: () => void
+}
+
+export type ToastMessage = Pick<ToastProps, 'title' | 'description' | 'tone'> & {
+  /** Milliseconds before dismissal. Zero leaves the message until dismissed. */
+  durationMs?: number
+} & ({ actionLabel: string; onAction: () => void } | { actionLabel?: never; onAction?: never })
+
+const ToastContext = createContext<((message: ToastMessage) => void) | null>(null)
+
+export function useToast() {
+  const show = useContext(ToastContext)
+  if (!show) throw new Error('Wrap the app in ToastProvider before using useToast.')
+  return show
+}
+
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [notice, setNotice] = useState<{ id: number; message?: ToastMessage }>({ id: 0 })
+  const show = useCallback((message: ToastMessage) => {
+    setNotice(({ id }) => ({ id: id + 1, message }))
+  }, [])
+  const dismiss = useCallback(() => setNotice(({ id }) => ({ id })), [])
+  return (
+    <ToastContext.Provider value={show}>
+      {children}
+      <div role="status" aria-atomic="true" className="aui-toaster">
+        {notice.message && (
+          <TimedToast key={notice.id} message={notice.message} dismiss={dismiss} />
+        )}
+      </div>
+    </ToastContext.Provider>
+  )
+}
+
+function TimedToast({ message, dismiss }: { message: ToastMessage; dismiss: () => void }) {
+  const { durationMs = 4000, onAction, ...content } = message
+  const [hovered, setHovered] = useState(false)
+  const [focused, setFocused] = useState(false)
+  useEffect(() => {
+    if (hovered || focused || durationMs <= 0) return
+    const timer = setTimeout(dismiss, durationMs)
+    return () => clearTimeout(timer)
+  }, [hovered, focused, durationMs, dismiss])
+  return (
+    <Toast
+      {...content}
+      role="presentation"
+      aria-live={undefined}
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false)
+      }}
+      onDismiss={dismiss}
+      onAction={() => {
+        dismiss()
+        onAction?.()
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          event.stopPropagation()
+          dismiss()
+        }
+      }}
+    />
+  )
 }
 
 export function Toast({

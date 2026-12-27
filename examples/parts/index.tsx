@@ -29,6 +29,7 @@ import {
   Toast,
 } from '@archwayai/ui/ui'
 import { AppCases } from './app-cases'
+import { ExtraCases } from './extra-cases'
 import { FormCases, GuardCases } from './form-cases'
 import { TableCases } from './table-cases'
 import { PanelCases } from './panel-cases'
@@ -430,6 +431,8 @@ function Examples() {
           <TableCases />
         </Frame>
       )
+    case '/extra-cases':
+      return <ExtraCases />
     case '/guard-cases':
       return <GuardCases />
     case '/form-cases':
