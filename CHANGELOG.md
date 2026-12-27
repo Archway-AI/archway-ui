@@ -49,7 +49,8 @@ These changes apply even if you leave your app code as it is.
 - The account menu lists My settings, entries marked `personal` such as My accounts, the theme on
   one line, and then the app's entries. Put Sign out last. Remove your own My settings entry.
   `icon` takes the name of a frame icon. `shortcut` shows a key that your app handles itself. The
-  menu keeps the entries it opened with until it closes, and updates their words.
+  open menu no longer duplicates a moved action when one entry replaces another. In-place
+  renames update immediately if the number of entries stays the same.
 - On a wide screen the organization menu has no title when there is nothing to search. Its name
   for screen readers and the Close button for the keyboard remain. Phones show both.
 - A frame notice can appear alongside the Console outage message. Check that each action

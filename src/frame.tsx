@@ -1361,8 +1361,13 @@ function AccountMenu({
   const shown = opened?.items ?? account.items
   const rows = shown.map((entry, place) => {
     const same = account.items.find((item) => item.label === entry.label)
-    const renamed = shown.length === account.items.length ? account.items[place] : undefined
-    return { place, personal: entry.personal, entry: same ?? renamed ?? entry }
+    const candidate = account.items[place]
+    // A row that moved already belongs to its original label.
+    const renamed =
+      shown.length === account.items.length &&
+      !same &&
+      !shown.some((original) => original.label === candidate.label)
+    return { place, personal: entry.personal, entry: same ?? (renamed ? candidate : entry) }
   })
   const own = rows.filter((row) => row.personal)
   const others = rows.filter((row) => !row.personal)

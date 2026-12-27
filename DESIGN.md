@@ -36,8 +36,9 @@ the first npm release of that package. Check npm for it before you start.
   only for actions the signed-in person can perform.
 - **Give the account menu one order.** My settings, the person's own entries, the theme on one
   line, then the app's entries with Sign out last. The arrow keys pass through the three themes
-  as they pass through the entries. An open menu keeps its rows and only updates their words. On
-  a wide screen an organization menu with only links has no title. A phone shows the title and
+  as they pass through the entries. An open menu keeps its rows. An in-place rename updates the
+  words and action together. When the entry count changes, a rename waits until the next open.
+  On a wide screen an organization menu with only links has no title. A phone shows the title and
   Close.
 - **Use the store's initials.** Pass the store name to `StoreIcon` for a soft square with its
   initials. Supply `logoUrl` for the store's own picture. If it fails to load the initials
