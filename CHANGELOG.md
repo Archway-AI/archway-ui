@@ -51,7 +51,7 @@ These changes apply even if you leave your app code as it is.
   `icon` takes the name of a frame icon. `shortcut` shows a key that your app handles itself. An
   open menu now keeps the entries it opened with: an added entry appears, and a removed one goes,
   the next time it opens. An entry renamed in place shows its new name at once if the number of
-  entries stays the same. Entries that share a name keep the action they opened with, so give each
+  entries stays the same. Entries that share a name keep the name and action they opened with, so give each
   entry a name of its own.
 - On a wide screen the organization menu has no title when there is nothing to search. Its name
   for screen readers and the Close button for the keyboard remain. Phones show both.
