@@ -246,6 +246,8 @@ export interface FrameApp {
 }
 
 export interface FrameStore {
+  /** Disable the store with a setup dot. Supply disabledReason for localized text. */
+  readonly setup?: true
   readonly disabledReason?: string
   readonly id: string
   readonly name: string
@@ -1010,6 +1012,7 @@ interface StoreOption {
   readonly detail?: string
   readonly icon: StoreIconProps
   readonly off: boolean
+  readonly setup?: true
   readonly disabledReason?: string
 }
 
@@ -1055,14 +1058,18 @@ function storeOptions(
       off: false,
     })
   }
-  const row = ({ id, name, host, disabledReason }: FrameStore, off: boolean): StoreOption => ({
+  const row = (
+    { id, name, host, setup, disabledReason }: FrameStore,
+    off: boolean
+  ): StoreOption => ({
     key: `store:${id}`,
     choice: { kind: 'store', id, name, host },
     label: name,
     detail: host === 'shopify' ? 'Shopify' : 'Commerce',
     icon: { kind: host, name },
-    off: off || !!disabledReason,
-    disabledReason,
+    off: off || !!setup || !!disabledReason,
+    setup: disabledReason === 'Setting up' ? true : setup,
+    disabledReason: setup && !disabledReason ? 'Setting up' : disabledReason,
   })
   for (const store of stores) options.push(row(store, !isOn(store.id)))
   /* The app's own store stays in the list, chosen, when Console does not list it. */
@@ -2358,10 +2365,7 @@ function FrameLayout(props: AppFrameProps) {
                         </span>
                         {option.key === chosen ? <Glyph name="check" /> : null}
                         {option.off ? (
-                          <span
-                            className="aui-frame-menu__off"
-                            data-setup={option.disabledReason === 'Setting up' || undefined}
-                          >
+                          <span className="aui-frame-menu__off" data-setup={option.setup}>
                             {option.disabledReason ?? 'Off'}
                           </span>
                         ) : null}

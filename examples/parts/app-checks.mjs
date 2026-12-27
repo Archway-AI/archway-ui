@@ -276,12 +276,35 @@ export async function appChecks(check) {
     }
   })
 
+  await check(
+    'The setup dot follows the store state with a localized or omitted reason',
+    async (page) => {
+      for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height: 844 })
+        for (const reason of ['Préparation', '']) {
+          await load(
+            page,
+            '?arrows=all&pending' + (reason ? '&reason=' + encodeURIComponent(reason) : '')
+          )
+          await button(page, 'Change store').click()
+          const label = reason || 'Setting up'
+          const option = page.getByRole('button', { name: new RegExp(label) })
+          assert.ok(await option.isDisabled())
+          const dot = await option
+            .getByText(label)
+            .evaluate((node) => getComputedStyle(node, '::before').width)
+          assert.equal(dot, '6px')
+        }
+      }
+    }
+  )
   await check('The store menu opens even if the only alternative is disabled', async (page) => {
     await load(page, '?arrows=all&paused')
     await page.locator('.aui-frame__bar [data-part=store] .aui-frame__change').click()
     const option = page.getByRole('button', { name: /Paused/ })
     await option.waitFor()
     assert.ok(await option.isDisabled())
+    assert.equal(await option.locator('[data-setup]').count(), 0)
   })
 
   await check('Late groups keep the first choice, including shared results', async (page) => {

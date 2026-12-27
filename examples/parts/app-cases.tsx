@@ -39,7 +39,12 @@ export function AppCases() {
   const organization = params.get('org') ?? 'Example organization'
   const store = demo.stores[0]!
   const setup = params.has('setup')
-  const disabledReason = setup ? 'Setting up' : params.has('paused') ? 'Paused' : undefined
+  const disabledReason = setup
+    ? 'Setting up'
+    : params.has('paused')
+      ? 'Paused'
+      : (params.get('reason') ?? undefined)
+  const settingUp = params.has('pending')
   const plain = params.has('plain')
   const Container = params.has('card') ? Card : Fragment
   return (
@@ -54,9 +59,13 @@ export function AppCases() {
             ? 'none'
             : {
                 ...demo,
-                stores: disabledReason
-                  ? [store, { ...demo.stores[1]!, disabledReason }]
-                  : demo.stores,
+                stores:
+                  disabledReason || settingUp
+                    ? [
+                        store,
+                        { ...demo.stores[1]!, disabledReason, setup: settingUp ? true : undefined },
+                      ]
+                    : demo.stores,
                 org: { ...demo.org, name: organization },
                 apps: arrows === 'all' ? demo.apps : [],
                 links: {

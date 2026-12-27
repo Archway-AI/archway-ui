@@ -35,7 +35,9 @@ the first npm release of that package. Check npm for it before you start.
   menu even with only one organization. The app menu groups Sell, Engage, Data and Run. Pass management links
   only for actions the signed-in person can perform. Phone pickers show the title and Close
   above the finder. Pass `links.addStore` for Add a store at the foot of the store picker.
-  Use `disabledReason: 'Setting up'` for a store that is still being prepared.
+  Set `setup: true` on a store being prepared. The picker disables the row and shows an
+  amber dot with “Setting up” or your own `disabledReason`. Existing stores with just
+  `disabledReason: 'Setting up'` keep the same dot.
 - **Give the account menu one order.** My settings, the person's own entries, the theme on one
   line, then the app's entries with Sign out last. The arrow keys pass through the three themes
   as they pass through the entries. An open menu keeps its rows. An in-place rename updates the
