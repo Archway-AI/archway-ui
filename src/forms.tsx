@@ -446,14 +446,23 @@ export function UnsavedChanges({
   )
 }
 
+const copyFailed = (
+  <p role="alert" className="text-sm text-ds-danger">
+    Copy failed. Select the text to copy it.
+  </p>
+)
+
 function CopyButton({
   text,
   label,
   onCopied,
+  onFailed,
 }: {
   text: string
   label: string
   onCopied?: () => void
+  /** Shows the failure elsewhere. Without it the message stands beside the button. */
+  onFailed?: (failed: boolean) => void
 }) {
   const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
   useEffect(() => {
@@ -466,17 +475,15 @@ function CopyButton({
       await navigator.clipboard.writeText(text)
       setStatus('copied')
       onCopied?.()
+      onFailed?.(false)
     } catch {
       setStatus('failed')
+      onFailed?.(true)
     }
   }
   return (
     <>
-      {status === 'failed' && (
-        <span role="alert" className="text-sm text-ds-danger">
-          Copy failed. Select the text to copy it.
-        </span>
-      )}
+      {status === 'failed' && !onFailed && copyFailed}
       <Button size="sm" onClick={copy} aria-live="polite" autoFocus={!!onCopied}>
         {status === 'copied' ? 'Copied' : label}
       </Button>
@@ -523,6 +530,7 @@ export function SecretOnce({
   const [key, setKey] = useState<string | null>(null)
   const [confirming, setConfirming] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [failed, setFailed] = useState(false)
   const pending = useRef<Promise<string> | null>(null)
 
   useEffect(() => {
@@ -544,6 +552,7 @@ export function SecretOnce({
     setOpen(false)
     if (key) setDismissed(true)
     setConfirming(false)
+    setFailed(false)
     onDismiss?.()
   }
 
@@ -592,13 +601,21 @@ export function SecretOnce({
             ) : (
               <p role="alert">Could not load the key.</p>
             )}
+            {key && failed ? <div className="mt-2">{copyFailed}</div> : null}
             <DialogFooter>
               {key === '' && (
                 <Button size="sm" autoFocus onClick={() => setKey(null)}>
                   Try again
                 </Button>
               )}
-              {key && <CopyButton text={key} label="Copy key" onCopied={() => setCopied(true)} />}
+              {key && (
+                <CopyButton
+                  text={key}
+                  label="Copy key"
+                  onCopied={() => setCopied(true)}
+                  onFailed={setFailed}
+                />
+              )}
               <Button size="sm" variant="primary" onClick={dismiss}>
                 Done
               </Button>

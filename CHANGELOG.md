@@ -38,6 +38,7 @@ These changes apply even if you leave your app code as it is.
   padding comes from `--aui-dialog-pad`, which is narrower on small phones. For other padding set
   that variable, for example `[--aui-dialog-pad:1rem]`, in place of a `p-*` class. Remove your own
   negative margins, borders and backgrounds from the footer.
+- `SecretOnce` shows a failed copy below the key, so its buttons stay side by side.
 - `CardHeader` is a compact row with a line below it, `CardTitle` is 13 px in medium weight, and
   `CardContent` has 16 px on all four sides. `CardFooter` has 16 px at the sides and 12 px above
   and below. In your cards, remove `border-*`, `p*-*` and title size classes from the header, a
