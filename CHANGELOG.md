@@ -45,13 +45,8 @@ These changes apply even if you leave your app code as it is.
   and below. In your cards, remove `border-*`, `p*-*` and title size classes from the header, a
   `border-t` from the part after it, and `pt-0` or `pt-6` from the content. Check headers with a
   description or controls, and wrappers of your own around these parts.
-- Buttons and standalone `SelectTrigger` controls use 13 px text in a 32 px control.
-  `SelectField` keeps a 36 px field with 14 px text. State labels, hints and tab counts use
-  13 px text. Check custom height and text classes on these controls. Figures in `MetricStrip` and
-  `KpiCard` use 24 px text on a 30 px line. Dialog titles use 18 px on a 24 px line.
 - `EmptyState` has a smaller title and an icon tile without a border. It draws every icon at 14 px
   in the text color, so remove a size or color from the icon.
-- The Assistant panel now has a 20 px badge and a 56 px minimum header that grows with its text.
 - The account menu lists My settings, entries marked `personal` such as My accounts, the theme on
   one line, and then the app's entries. Put Sign out last. Remove your own My settings entry.
   `icon` takes the name of a frame icon. `shortcut` shows a key that your app handles itself. An
@@ -63,6 +58,86 @@ These changes apply even if you leave your app code as it is.
   for screen readers and the Close button for the keyboard remain. Phones show both.
 - A frame notice can appear alongside the Console outage message. Check that each action
   retries the right request.
+
+#### Frame and phone controls
+
+- The primary page action now turns into an outline beside an open desktop `SidePanel`.
+  Previously only the Assistant did this. Set `AppFrame.keepPrimaryOnPanel` to keep the fill
+  beside either panel. Modal dialogs still take precedence.
+- Phone page actions now look 32 px tall instead of 36 px. Ask goes from 34 to 32 px.
+  Buttons keep a 44 px touch area where space allows. Stacked targets split a short gap
+  halfway. Check wrapped actions at phone widths.
+- The Assistant badge goes from 28 to 20 px, its minimum header height from 64 to 56 px
+  and its name from 15 to 14 px. The page title has a 24 px line and −0.015em tracking.
+  The parent link changes from muted to dim.
+- Page tabs go from 15 to 14 px. Tab counts grow from 12 to 13 px and change from muted
+  to dim. The current menu count changes from ink to dim.
+- Phone pickers show the title above the finder. Picker titles go from 16 to 14 px at
+  weight 600. Change buttons use 13 px at 500. Menu details go from 12 to 13 px.
+  Menu headings change from muted at 500 to dim at 400. If an app already supplies a
+  second heading, remove the duplicate. Keep the sheet title accessible.
+- Add a store gains a plus sign on desktop and a full-width outlined button at the foot
+  of the phone picker. Omit `links.addStore` to leave it out. A store with
+  `disabledReason: 'Setting up'` gets an amber dot. For another reason, supply that
+  reason and omit `setup`. Use `setup: true` to keep the dot with a translated reason.
+- The notice lead drops from 600 to 500 at 14 px on a 20 px line. The body uses muted
+  13 px text on an 18 px line. Keyboard hints are 12 px.
+- Search counts a repeated result ID once. When a group is pending or fails, the spoken
+  count says “At least” to match the plus sign. Pass `scopeCounts` for a known total
+  when showing a limited list.
+
+#### Page parts
+
+- A medium `Button` goes from 36 to 32 px high and from 13.5 to 13 px text. A standalone
+  `SelectTrigger` goes from 14 px at 400 to 13 px at 500, with a fixed 32 px height and dim
+  placeholder. `SelectField` stays 36 px high with 14 px text at 400.
+- `CardHeader` drops its 44 px minimum. `CardTitle` grows from 13 to 14 px and
+  `CardDescription` goes from 13.5 to 13 px. Check the padding changes above.
+- State labels in `Badge` go from 12 px at 500 to 13 px at 400. Neutral and accent
+  keep their old styling. `TabsTrigger` and `FilterChips` use weight 400 until selected,
+  then 500. Chip counts grow from 12 to 13 px. `Facts` values grow from 13 to 14 px.
+- The `KpiCard` figure goes from 28 to 24 px and the label drops from 500 to 400.
+  `MetricStrip` figures use a 30 px line instead of 32 px. `DialogTitle` uses an 18 px
+  size on a 24 px line. `SidePanel` titles now specify ink and 14 px on a 20 px line
+  at weight 600 instead of inheriting the surrounding type.
+- The `Toast` title goes from 13.5 px at 600 to 14 px at 500. Its description goes
+  from 12.5 to 13 px and its action from 12 to 13 px with a 32 px minimum height.
+  The `EmptyState` description goes from 13.5 to 13 px and its eyebrow is 12 px.
+  The `RadioGroup` legend goes from 14 to 13 px and its gap from 8 to 6 px.
+- `RolePerspectiveSwitch` goes from 12 px at 500 to 13 px at 400 for unselected options.
+  The role in `OrgSwitcher` and email in `NavUser` grow from 12 to 13 px.
+
+#### Commerce, Connect and Decision
+
+- The `ProductCard` title goes from 15 px at 600 to 14 px at 500. The subtitle changes
+  from 12.5 px dim to 13 px muted. The `CartLineItem` title goes from 600 to 500,
+  its variant from 12.5 to 13 px and its unit note to 13 px.
+- Connect lists, presets and bot keys use 14 px titles at 500 in place of 15 px at 600.
+  Details grow from 12 to 13 px. `ConnectRecoveryBanner` changes from card to rail
+  background with 12 px vertical and 16 px horizontal padding, previously 16 px all around.
+- Connect drawers and profiles replace the selected tab’s white card and shadow with
+  selected gray. Section headings change from ink at 600 to muted at 500. Inputs and
+  selects grow from 32 px high with 12 px text to 36 px with 14 px text. Info notes
+  change from subtle to a rail background with 13 px text. Dialog titles go from
+  16 to 18 px. Check 13 px descriptions and warnings and 12 px tool labels and codes.
+- `DecisionCard` eyebrow and trust text grow from 12.5 to 13 px. Evidence captions
+  use 12 px. `DomainBatchGrid` names go from 16 px at 600 to 14 px at 500 and figures
+  from 26 to 24 px. The `ExecutiveAwarenessList` actor changes from 12.5 px muted at
+  600 to 14 px ink at 500.
+- `ReceiptAuditSection` padding goes from 20 to 16 px and values from 12 to 14 px.
+  `DeclineReasonPicker` chips go from 12 px at 500 to 13 px at 400 in a 28 px control.
+  Its note field grows from 13 to 14 px. `ImpactPreview` labels grow from 12 to 13 px.
+
+#### Keeping an existing appearance
+
+For a part that accepts `className`, pass only the values to keep. For example,
+`<Button className="h-9 text-[0.84375rem]">Save</Button>` keeps the former medium size.
+For internal parts, scope an override to the app and the relevant `data-slot` or frame
+class after the package styles. For example, use `.aui-frame__page .aui-frame-button`
+for a taller page action and `[data-slot="connect-recovery-banner"]` for the former
+card background and padding. For portaled pickers, scope the rule on the portal side.
+To keep a title for screen readers only, visually hide `.aui-frame-picker__title` while
+retaining its accessible name. There is no global switch for the previous styles.
 
 ### New options for app pages
 
@@ -90,8 +165,6 @@ These changes apply even if you leave your app code as it is.
 - Frame search accepts groups with independent loading, failure and retry. Check that the
   chosen result stays active as other groups answer. Set `showScope` for a local app label
   and result count. Use `scopeCounts` to show known counts for both scopes for a given query.
-- Set `AppFrame.keepPrimaryOnPanel` to keep the page's primary button filled beside a side
-  panel or Assistant. It stays outlined by default.
 - `SidePanel` accepts a `subtitle` below the title on desktop and phone. Screen readers
   receive it as the panel description.
 - Menu links and page tabs accept `showZero` to display a count of zero and `countLoading` to
