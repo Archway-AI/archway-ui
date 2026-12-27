@@ -82,7 +82,7 @@ export async function appChecks(check) {
         await page.setViewportSize({ width: 1440, height: 900 })
         await load(page, query)
         assert.equal(await headings.count(), query === '?plain' ? 4 : 6)
-        await button(page, 'Open Easy to use').click()
+        await button(page, 'Easy to use').click()
         await page.locator('dialog[open]').waitFor()
         const table = page.locator('[data-slot=data-table]')
         const outside = page.viewportSize().width - (await table.boundingBox()).width

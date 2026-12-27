@@ -92,7 +92,7 @@ export function AppCases() {
         <DataTable
           label="All reviews"
           rows={[row]}
-          rowId={(item) => item.review}
+          rowId={() => 'review-1'}
           columns={plain ? columns.filter((column) => compact.includes(column.id)) : columns}
           compactColumns={plain ? undefined : compact}
           onOpen={() => setOpen(true)}
