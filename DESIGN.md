@@ -72,7 +72,8 @@ the first npm release of that package. Check npm for it before you start.
   offers both the app and Everywhere. Pass `scopeCounts: { query, app, everywhere }` for known
   totals. If you return only the first matches, pass the full total in `scopeCounts` for that
   query. Omit unknown totals. Counts for a different query stay hidden. Result IDs are local
-  to each group. Use the same `id` in Recent and the original group for a repeated match.
+  to each group. To count a match only once, give its Recent row the same `id` and visible
+  `label` as the original. A Recent row with a different ID or label counts separately.
   For an empty query, return real history under `group: 'Recent'` or a source headed Recent.
   Give slower searches separate sources so earlier results can be opened right away. The local
   count shows a plus while more results may arrive. The last row asks Assistant when available. Leave the slash
@@ -112,7 +113,12 @@ the first npm release of that package. Check npm for it before you start.
   the pair. Use `--ds-edge` for outline buttons and `--ds-line-strong` for fields. Leave a 2 px gap
   around keyboard focus and draw a 2 px ring. At a scroll edge, keep the gap and ring inside the row.
 - Let button labels wrap between words. Keep enough room for the longest word. A height
-  utility can make a button more compact. Leave 44 px for its touch target on a phone.
+  utility can make a button more compact. On phones and touch screens, CSS adds 4 px above and below
+  each `Button`, giving a 32 px button a 40 px touch target. Keep at least 8 px between rows so
+  wrapped buttons and fields that appear later have separate targets without measuring the page.
+  Icon-only buttons are at least 44 px wide. Give each one an accessible name. Text buttons
+  keep their width. In tables the target is the visible button, even for icons.
+  The frame’s own top bar actions keep a 44 px touch target.
 - **Use ink for controls.** The `ink` and legacy `teal` presets use the default colors. Reserve
   `--ds-chart-teal` for charts. Give links in running text an underline.
 - **Use `AppIcon` for apps.** Each glyph uses ink on a soft grey tile. Other companies keep their

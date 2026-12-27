@@ -65,9 +65,12 @@ These changes apply even if you leave your app code as it is.
   Previously only the Assistant did this. Set `AppFrame.keepPrimaryOnPanel` to keep the fill
   beside either panel. Modal dialogs still take precedence.
 - Phone page actions now look 32 px tall instead of 36 px. Ask goes from 34 to 32 px.
-  Buttons keep a 44 px touch area where space allows. Stacked targets split a short gap
-  halfway. Inside tables the visible button bounds are the touch target. Check wrapped
-  actions and table rows at phone widths.
+  The frame’s own top bar actions and Ask keep their 44 px touch targets.
+- On phones and touch screens, a 32 px `Button` has a 40 px touch target. CSS adds
+  4 px above and below without measuring the page. Leave at least 8 px between rows
+  so adjacent targets stay separate, even when buttons wrap or a field appears later.
+  CSS makes icon-only buttons at least 44 px wide. Text buttons keep their width.
+  In tables the touch target is the visible button, even for icons.
 - The Assistant badge goes from 28 to 20 px, its minimum header height from 64 to 56 px
   and its name from 15 to 14 px. The page title has a 24 px line and −0.015em tracking.
   The parent link changes from muted to dim.
@@ -85,6 +88,8 @@ These changes apply even if you leave your app code as it is.
   13 px text on an 18 px line. Keyboard hints are 12 px.
 - When a search group is pending or fails, the spoken count says “At least” to match the
   plus sign. Pass `scopeCounts` for a known total when showing a limited list.
+- A result repeated in Recent counts once if both its `id` and visible `label` match
+  the original. A different label with the same ID counts separately.
 
 #### Page parts
 
@@ -250,8 +255,7 @@ retaining its accessible name. There is no global switch for the previous styles
 - Outline buttons have a thinner edge. Fields keep a darker one. Keyboard focus has a 2 px gap and a 2 px ring.
 - The default segmented `TabsList` has no border. The page variant underlines the current view.
 - Switches, checkboxes, standalone selects, filters and metric values use more compact sizes. Filter chips have 6 px corners. `SelectField` forwards `aria-describedby` to its trigger.
-- Buttons and dialog text wrap between words. Button height utilities work again. Allow 44 px for a compact button's touch area on phones. Dialogs scroll when space is limited and are 1rem narrower on phones.
-- On phones, icon buttons with a label are at least 44 px wide, so a tight row of icons may need to wrap.
+- Buttons and dialog text wrap between words. Button height utilities work again. Dialogs scroll when space is limited and are 1rem narrower on phones.
 - Toasts now have a maximum width of 320 px, down from 448 px. Simple ink toasts show a check.
 - `EmptyState` uses the surrounding page or card border and background. Its top and bottom padding increased from 40 px to 88 px each.
 - Full-screen panels use the shared dialog primitives. `SidePanel.recordKey` distinguishes switching records from a title update. `DataTable.onSort` delegates ordering to the app. Partial lists identify local sorts and keep selection during a reload.
@@ -276,6 +280,9 @@ retaining its accessible name. There is no global switch for the previous styles
 - `AppFrame` no longer draws a ring around the whole page after a click on the page and then a key press.
 
 ## [0.14.0] - 2026-12-24
+
+Upgrading from 0.14.0? See [Frame and phone controls](#frame-and-phone-controls) for
+the new button touch areas, icon widths and Recent counts.
 
 ### Added
 
