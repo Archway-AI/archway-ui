@@ -1,5 +1,13 @@
 import { useState } from 'react'
-import { DevicePreview, Disclosure, Input, Button, ToastProvider, useToast } from '@archwayai/ui/ui'
+import {
+  RangePlot,
+  DevicePreview,
+  Disclosure,
+  Input,
+  Button,
+  ToastProvider,
+  useToast,
+} from '@archwayai/ui/ui'
 
 function UndoExample() {
   const show = useToast()
@@ -44,6 +52,10 @@ export function ExtraCases() {
     <ToastProvider>
       <main className="grid min-w-0 gap-5 p-4 pb-24">
         <AddressExample />
+        <div className="flex flex-wrap gap-4">
+          <RangePlot low={-2} middle={1} high={4} formatValue={(n) => n + '%'} />
+          <RangePlot low={0} middle={0} high={0} />
+        </div>
         <DevicePreview
           title="Shop preview"
           srcDoc={`<!doctype html><html lang="en">

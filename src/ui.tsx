@@ -52,6 +52,8 @@ export {
   SecretOnce,
 } from './forms.js'
 export {
+  type RangePlotProps,
+  RangePlot,
   type DevicePreviewProps,
   DevicePreview,
   type Fact,

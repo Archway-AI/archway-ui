@@ -235,3 +235,40 @@
 [data-slot='card-content'] > :is([data-slot='facts'], [data-slot='history']) > * {
   padding-inline: 0;
 }
+
+.aui-range {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  max-width: 100%;
+}
+.aui-range__axis {
+  position: relative;
+  width: 7rem;
+  height: 1rem;
+  margin-inline: 0.25rem;
+}
+.aui-range__zero,
+.aui-range__line,
+.aui-range__point {
+  position: absolute;
+  top: 50%;
+}
+.aui-range__zero {
+  left: 50%;
+  height: 100%;
+  transform: translate(-50%, -50%);
+  border-left: 1px dashed var(--ds-muted);
+}
+.aui-range__line {
+  transform: translateY(-50%);
+  border-top: 2px solid var(--ds-chart-teal);
+}
+.aui-range__point {
+  width: 0.5rem;
+  height: 0.5rem;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--ds-foreground);
+}

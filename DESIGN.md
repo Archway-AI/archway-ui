@@ -380,3 +380,10 @@ Desktop and Phone switch the sandboxed frame between 1440 and 390 CSS pixels.
 The preview scales down to fit its container while media queries still see the device
 width. Supply `desktopWidth`, `phoneWidth` or `height` for different dimensions.
 Use positive pixel values. Scripts and form submissions are disabled.
+
+### Range of a result
+
+`<RangePlot low={-2} middle={1} high={4} formatValue={n => n + '%'} />` draws the
+interval, a dot for the estimate and a dashed line at zero. The accessible name includes
+all three numbers. Supply a common `extent` at least as large as every absolute value
+to compare several results. Missing, non-finite or out-of-order values draw no plot.

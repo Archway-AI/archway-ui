@@ -396,3 +396,41 @@ export function DevicePreview({
     </div>
   )
 }
+
+export interface RangePlotProps {
+  readonly low: number
+  readonly middle: number
+  readonly high: number
+  readonly formatValue?: (value: number) => string
+  /** Minimum distance from zero to each end. Use the same value to compare rows. */
+  readonly extent?: number
+}
+
+export function RangePlot({ low, middle, high, formatValue = String, extent = 0 }: RangePlotProps) {
+  if (![low, middle, high, extent].every(Number.isFinite) || low > middle || middle > high)
+    return null
+  const bound = Math.max(Math.abs(low), Math.abs(high), extent) || 1
+  const position = (value: number) => 50 + (value / bound) * 50
+  const from = position(low)
+  const to = position(high)
+  const start = formatValue(low)
+  const center = formatValue(middle)
+  const end = formatValue(high)
+  return (
+    <span
+      data-slot="range-plot"
+      role="img"
+      aria-label={`Low ${start}, middle ${center}, high ${end}. Zero at center.`}
+      className="aui-range aui-num"
+    >
+      <span aria-hidden="true">
+        {start} to {end}
+      </span>
+      <span className="aui-range__axis" aria-hidden="true">
+        <span className="aui-range__zero" />
+        <span className="aui-range__line" style={{ left: from + '%', width: to - from + '%' }} />
+        <span className="aui-range__point" style={{ left: position(middle) + '%' }} />
+      </span>
+    </span>
+  )
+}

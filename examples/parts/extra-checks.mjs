@@ -74,4 +74,23 @@ export async function extraChecks(check) {
     await button(page, 'Desktop').click()
     assert.equal(await width(), 1440)
   })
+
+  await check(
+    'Range marks its interval, estimate and zero and names all three values',
+    async (page) => {
+      await page.goto('/extra-cases')
+      const plot = page.getByRole('img', { name: 'Low -2%, middle 1%, high 4%. Zero at center.' })
+      const axis = await plot.locator('.aui-range__axis').boundingBox()
+      const line = await plot.locator('.aui-range__line').boundingBox()
+      const marker = await plot.locator('.aui-range__point').boundingBox()
+      assert.equal(line.x, axis.x + axis.width * 0.25)
+      assert.equal(line.width, axis.width * 0.75)
+      assert.equal(marker.x + marker.width / 2, axis.x + axis.width * 0.625)
+      const zero = page.getByRole('img', { name: /Low 0, middle 0, high 0/ })
+      assert.equal((await zero.locator('.aui-range__line').boundingBox()).width, 0)
+      const middle = await zero.locator('.aui-range__point').boundingBox()
+      const tick = await zero.locator('.aui-range__zero').boundingBox()
+      assert.equal(middle.x + middle.width / 2, tick.x + tick.width / 2)
+    }
+  )
 }
