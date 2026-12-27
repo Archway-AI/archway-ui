@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type KeyboardEvent,
   type CSSProperties,
   type ReactNode,
 } from 'react'
@@ -51,6 +52,8 @@ export interface DataTableProps<T> {
   readonly LinkComponent?: ArchwayShellLink
   readonly onOpen?: (row: T) => void
   readonly currentId?: string
+  /** Give the table one row tab stop and enable J/K, arrows, X and Enter. */
+  readonly keyboardNavigation?: boolean
   /** Read-only children in the same columns, or a full-width detail. */
   readonly rowExpansion?: (row: T) => { rows: readonly T[] } | { content: ReactNode } | null
   /** App-supplied values by column ID. */
@@ -128,6 +131,7 @@ export function DataTable<T>({
   rowHref,
   onOpen,
   currentId,
+  keyboardNavigation,
   rowExpansion,
   totals,
   rowActions,
@@ -153,6 +157,7 @@ export function DataTable<T>({
     else ids.add(id)
     setExpanded({ pageKey, ids })
   }
+  const [focusedId, setFocusedId] = useState<string>()
   const [sort, setSort] = useState<Sort | undefined>(initialSort)
   const [local, setLocal] = useState({ pageKey, ids: defaultSelectedIds })
   const [selectAll, setSelectAll] = useState<HTMLButtonElement | null>(null)
@@ -190,7 +195,8 @@ export function DataTable<T>({
           )
     if (before !== 'retry' && !added && showMore) return
     pending.current = null
-    focusDestination(added ?? table)
+    if (added && keyboardNavigation) added.focus()
+    else focusDestination(added ?? table)
   })
   // Drop departed rows before rendering actions, even when a page reuses the same IDs.
   const newPage = !Object.is(local.pageKey, pageKey)
@@ -273,6 +279,47 @@ export function DataTable<T>({
           sort?.direction === 'descending' ? comparator(b, a) : comparator(a, b)
         )
       : rows
+  const tabStop =
+    focusedId !== undefined && pageIds.has(focusedId)
+      ? focusedId
+      : ordered.length
+        ? rowId(ordered[0])
+        : undefined
+  function rowKey(event: KeyboardEvent<HTMLTableRowElement>, id: string) {
+    const row = event.currentTarget
+    if (
+      event.defaultPrevented ||
+      event.nativeEvent.isComposing ||
+      event.altKey ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.target !== row
+    )
+      return
+    const key = event.key.toLowerCase()
+    if (key === 'j' || key === 'k' || key === 'arrowup' || key === 'arrowdown') {
+      event.preventDefault()
+      const rows = Array.from(
+        row.parentElement!.querySelectorAll<HTMLTableRowElement>(':scope > tr[data-row-id]')
+      )
+      const delta = key === 'j' || key === 'arrowdown' ? 1 : -1
+      const next = rows[rows.indexOf(row) + delta]
+      next?.focus({ preventScroll: true })
+      next?.scrollIntoView({ block: 'nearest' })
+    } else if (key === 'x' && selectable && !event.repeat) {
+      event.preventDefault()
+      toggle([id], !selected.has(id))
+    } else if (key === 'enter' && !event.repeat) {
+      const open =
+        row.querySelector<HTMLElement>('[data-slot="table-open"]') ??
+        row.querySelector<HTMLElement>('.aui-table__expand > button')
+      if (open) {
+        event.preventDefault()
+        open.click()
+      }
+    }
+  }
   const chosen = ordered.filter((row) => selected.has(rowId(row)))
   const marked = chosen.length === rows.length ? true : chosen.length ? 'indeterminate' : false
   const primary = columns.find((column) => column.phone === 'primary') ?? columns[0]
@@ -309,9 +356,19 @@ export function DataTable<T>({
       data-state={state}
       data-wide={!keepColumns || undefined}
     >
+      {keyboardNavigation && selectable && (
+        <span className="sr-only" role="status" aria-atomic="true">
+          {selected.size} selected
+        </span>
+      )}
       {selectionActions && chosen.length > 0 ? (
         <div data-slot="table-selection" role="group" aria-label="Selection actions">
-          <span role="status">{chosen.length} selected</span>
+          <span
+            role={keyboardNavigation ? undefined : 'status'}
+            aria-hidden={keyboardNavigation || undefined}
+          >
+            {chosen.length} selected
+          </span>
           {selectionActions(chosen, clear)}
           <Button size="sm" variant="ghost" onClick={clear}>
             Clear selection
@@ -447,6 +504,9 @@ export function DataTable<T>({
                 <tr
                   role="row"
                   data-row-id={id}
+                  tabIndex={keyboardNavigation ? (id === tabStop ? 0 : -1) : undefined}
+                  onFocus={keyboardNavigation ? () => setFocusedId(id) : undefined}
+                  onKeyDown={keyboardNavigation ? (event) => rowKey(event, id) : undefined}
                   data-selected={checked || undefined}
                   aria-current={id === currentId || undefined}
                 >

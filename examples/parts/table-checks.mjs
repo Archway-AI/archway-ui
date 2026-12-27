@@ -196,4 +196,34 @@ export async function tableChecks(check) {
       }
     }
   )
+
+  await check(
+    'Row shortcuts move, select once and open without handling keys in controls',
+    async (page) => {
+      await page.goto('/table-cases?keys')
+      const table = page.getByRole('table', { name: 'Customers' })
+      const row = table.locator('tbody tr').first()
+      await row.focus()
+      for (const [key, id] of [
+        ['j', 'Ruth'],
+        ['ArrowUp', 'Maya'],
+        ['ArrowDown', 'Ruth'],
+        ['k', 'Maya'],
+      ]) {
+        await page.keyboard.press(key)
+        assert.equal(await table.locator('tr:focus').getAttribute('data-row-id'), id)
+      }
+      await page.keyboard.press('x')
+      const status = page.getByRole('status').filter({ hasText: '1 selected' })
+      assert.equal(await status.count(), 1)
+      await page.keyboard.press('Enter')
+      assert.ok(await page.getByRole('button', { name: 'Edit Note, Maya' }).isVisible())
+      await row.getByRole('checkbox').press('x')
+      assert.ok(await row.getByRole('checkbox').isChecked())
+      assert.equal(
+        await page.getByRole('table', { name: 'Sales' }).locator('tr[tabindex]').count(),
+        0
+      )
+    }
+  )
 }

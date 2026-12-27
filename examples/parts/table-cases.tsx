@@ -11,6 +11,7 @@ const groups = [
 ]
 
 export function TableCases() {
+  const keys = new URLSearchParams(location.search).has('keys')
   const [note, setNote] = useState('Draft')
   const [loading, setLoading] = useState(false)
   const [limit, setLimit] = useState(2)
@@ -47,6 +48,8 @@ export function TableCases() {
       </Button>
       <DataTable
         label="Customers"
+        keyboardNavigation={keys}
+        onOpen={keys ? setNote : undefined}
         loadingRows={limit}
         rowId={(name) => name}
         rows={loading ? [] : rows.slice(0, limit)}

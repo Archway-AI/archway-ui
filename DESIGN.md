@@ -331,3 +331,10 @@ Keep the tabs, search and filters mounted above the table. Pass the same columns
 `state="loading" loadingRows={10}` to reserve ten records. The header stays visible, the
 placeholders use the real phone positions and a single status announces loading.
 Omit `loadingRows` for the original generic placeholder.
+
+### Row shortcuts
+
+Opt in with `<DataTable keyboardNavigation … />`. Tab to a row, move with J or Down and
+K or Up, press X to toggle selection, or Enter to open the record (or expand it when
+there is no opener). Controls inside rows keep their usual keys. A single live status
+announces the selected count, including selected IDs on other pages.
