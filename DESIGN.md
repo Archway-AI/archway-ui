@@ -34,6 +34,11 @@ the first npm release of that package. Check npm for it before you start.
   switching is available. Keep Stores, Attention and other authorized links in the organization
   menu even with only one organization. The app menu groups Sell, Engage, Data and Run. Pass management links
   only for actions the signed-in person can perform.
+- **Give the account menu one order.** My settings, the person's own entries, the theme on one
+  line, then the app's entries with Sign out last. The arrow keys pass through the three themes
+  as they pass through the entries. An open menu keeps its rows and only updates their words. On
+  a wide screen an organization menu with only links has no title. A phone shows the title and
+  Close.
 - **Use the store's initials.** Pass the store name to `StoreIcon` for a soft square with its
   initials. Supply `logoUrl` for the store's own picture. If it fails to load the initials
   return. Supply a name even when the initials are decorative. Only the organization uses the Archway mark in the bar. All stores keeps its grid.

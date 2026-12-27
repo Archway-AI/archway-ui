@@ -179,7 +179,10 @@ export function CardHeader({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
       data-slot="card-header"
-      className={cn('flex flex-col gap-1 border-b border-ds-line px-4 py-[0.6875rem]', className)}
+      className={cn(
+        'flex min-h-11 flex-col justify-center gap-1 border-b border-ds-line px-4 py-2.5',
+        className
+      )}
       {...props}
     />
   )

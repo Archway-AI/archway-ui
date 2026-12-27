@@ -94,8 +94,8 @@
     }
   }
   .aui-dialog-footer {
-    margin: 1.5rem calc(-1 * var(--aui-dialog-pad)) calc(-1 * var(--aui-dialog-pad));
-    padding: 0.8125rem var(--aui-dialog-pad);
+    margin: 1.5rem calc(-1 * var(--aui-dialog-pad, 0px)) calc(-1 * var(--aui-dialog-pad, 0px));
+    padding: 0.8125rem var(--aui-dialog-pad, 1.5rem);
     background-color: var(--ds-rail);
   }
 }

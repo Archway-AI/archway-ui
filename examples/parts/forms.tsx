@@ -23,7 +23,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Card className="min-w-0">
       <CardHeader>
-        <CardTitle className="text-sm font-medium tracking-normal">{title}</CardTitle>
+        <CardTitle>{title}</CardTitle>
       </CardHeader>
       {children}
     </Card>
@@ -407,7 +407,7 @@ export function CodeExample({ revealed = false }: { revealed?: boolean }) {
         )}
       />
       <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
-        <CardTitle className="text-sm">Warehouse key</CardTitle>
+        <CardTitle>Warehouse key</CardTitle>
         <SecretOnce reveal={() => 'example_8F3d6a9c42b7'} defaultOpen={revealed} />
       </Card>
     </div>

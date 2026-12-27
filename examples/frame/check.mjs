@@ -180,6 +180,24 @@ async function accountRows(size) {
   expect(label, 'the next one has My settings', rows(page)[0] === 'My settings', `${rows(page)}`)
 }
 
+/* A row that gets other words while the menu is open stays where it is. */
+async function accountNews(size) {
+  const label = `account news ${size[0]}`
+  const page = await load('/inbox?console=late&hold=1&news=1', size, 100)
+  const trigger = page.querySelector('button.aui-frame__person')
+  trigger.focus()
+  press(trigger, 'Enter')
+  await until(() => rows(page).length, 'the account menu')
+  const held = rows(page)
+  const row = [...page.querySelectorAll('[role="menuitem"]')][held.indexOf('Notifications')]
+  row.focus()
+  await answer()
+  const wanted = held.map((text) => (text === 'Notifications' ? 'Notifications, 3 new' : text))
+  await until(() => rows(page).includes('Notifications, 3 new'), 'the new words')
+  expect(label, 'only the words change', String(rows(page)) === String(wanted), `${rows(page)}`)
+  expect(label, 'the row keeps the focus', page.activeElement === row)
+}
+
 const left = (element) => Math.round(element.getBoundingClientRect().x)
 
 async function entryPages(size, text) {
@@ -767,6 +785,7 @@ async function run() {
   for (const size of [WIDE, PHONE]) {
     for (const menu of ['apps', 'store', 'account']) all.push(() => opensNothing(menu, size))
     all.push(() => accountRows(size))
+    all.push(() => accountNews(size))
   }
   for (const text of [100, 200]) {
     for (const size of [PHONE, [320, 640]]) all.push(() => entryPages(size, text))

@@ -1355,13 +1355,18 @@ function AccountMenu({
   readonly defaultOpen: boolean
 }) {
   /* An open menu keeps the rows it opened with, so none moves under a pointer. */
-  const now = { mySettings, labels: account.items.map((entry) => entry.label) }
+  const now = { mySettings, items: account.items }
   const [opened, setOpened] = useState(defaultOpen ? now : null)
   const settings = opened ? opened.mySettings : mySettings
-  const items = account.items.filter((entry) => !opened || opened.labels.includes(entry.label))
-  const own = items.filter((entry) => entry.personal)
-  const others = items.filter((entry) => !entry.personal)
-  const rowOf = (entry: (typeof items)[number]) => {
+  const shown = opened?.items ?? account.items
+  const rows = shown.map((entry, place) => {
+    const same = account.items.find((item) => item.label === entry.label)
+    const renamed = shown.length === account.items.length ? account.items[place] : undefined
+    return { place, personal: entry.personal, entry: same ?? renamed ?? entry }
+  })
+  const own = rows.filter((row) => row.personal)
+  const others = rows.filter((row) => !row.personal)
+  const rowOf = ({ place, entry }: (typeof rows)[number]) => {
     const row = (
       <>
         {entry.icon ? <Glyph name={entry.icon} /> : null}
@@ -1371,7 +1376,7 @@ function AccountMenu({
     )
     return entry.href === undefined ? (
       <DropdownMenu.Item
-        key={entry.label}
+        key={place}
         className="aui-frame-menu__row"
         aria-keyshortcuts={entry.shortcut}
         onSelect={entry.onSelect}
@@ -1379,7 +1384,7 @@ function AccountMenu({
         {row}
       </DropdownMenu.Item>
     ) : (
-      <DropdownMenu.Item key={entry.label} asChild>
+      <DropdownMenu.Item key={place} asChild>
         <Link
           href={safeShellHref(entry.href)}
           className="aui-frame-menu__row"
@@ -1399,7 +1404,7 @@ function AccountMenu({
       )}
     </>
   )
-  if (items.length === 0 && settings === undefined && !account.theme)
+  if (rows.length === 0 && settings === undefined && !account.theme)
     return (
       <span className="aui-frame__person" role="img" aria-label={label}>
         {initials}

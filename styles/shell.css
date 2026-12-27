@@ -1116,10 +1116,6 @@ body:has(:is([role='dialog'], [role='alertdialog'])[data-state='open'])
     background: Highlight;
     color: HighlightText;
   }
-  .aui-frame-menu__sep {
-    background: CanvasText;
-    forced-color-adjust: none;
-  }
 }
 .aui-frame-picker__overlay {
   position: fixed;
@@ -1650,6 +1646,12 @@ button.aui-frame__ask-send {
   height: 1px;
   margin: 0.375rem 0;
   background: var(--ds-line);
+}
+@media (forced-colors: active) {
+  .aui-frame-menu__sep {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
 }
 
 .aui-frame-menu__heading {

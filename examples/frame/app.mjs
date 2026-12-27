@@ -60,6 +60,8 @@ export function readOptions(url) {
      */
     console: query.get('console') ?? 'ready',
     hold: query.get('hold') === '1',
+    /* The answer adds the number of new notifications to their entry. */
+    news: query.get('news') === '1',
     /* The app's chosen store is one Console does not list. */
     unlisted: query.get('unlisted') === '1',
     /* Exercise the bar without approvals and the assistant. */
@@ -969,7 +971,10 @@ function Frame({ options, searchOverride, children }) {
       ...(source === 'none'
         ? []
         : [
-            { label: 'Notifications', href: to('/studio/console/settings/notifications') },
+            {
+              label: options.news && state !== 'loading' ? 'Notifications, 3 new' : 'Notifications',
+              href: to('/studio/console/settings/notifications'),
+            },
             { label: 'My accounts', href: to('/studio/console/settings/my-accounts') },
           ]),
       { label: 'Help', href: to('/studio/helpdesk/settings/help-articles') },
