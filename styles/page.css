@@ -261,7 +261,7 @@
 
 .aui-toaster {
   position: fixed;
-  z-index: 50;
+  z-index: 51;
   inset-inline: 1rem;
   bottom: calc(var(--aui-toast-clearance, 5rem) + env(safe-area-inset-bottom));
   display: flex;

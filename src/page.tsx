@@ -15,6 +15,7 @@ import {
 import { Dialog } from 'radix-ui'
 import { ArrowLeft, ChevronDown, X } from 'lucide-react'
 import { createPortal } from 'react-dom'
+import { ToastAccess } from './toast-focus.js'
 import { FrameContext } from './frame-page.js'
 import { ArchwayMark } from './brand.js'
 
@@ -172,9 +173,15 @@ function PanelDialog({ title, recordKey, onClose, children, footer }: SidePanelP
               aria-modal="true"
               aria-describedby={undefined}
               ref={attach}
+              onEscapeKeyDown={(event) => {
+                // Bring focus back from the toast before the panel restores its opener.
+                if (event.target instanceof Element && event.target.closest('.aui-toaster'))
+                  panel.current?.focus({ preventScroll: true })
+              }}
               onPointerDownOutside={(event) => event.preventDefault()}
             >
               {heading}
+              <ToastAccess />
             </Dialog.Content>
           </Dialog.Portal>
         </Dialog.Root>

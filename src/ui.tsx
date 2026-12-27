@@ -1,5 +1,7 @@
 'use client'
 
+import { DismissableLayer } from 'radix-ui/internal'
+import { ActiveToaster, ToastAccess } from './toast-focus.js'
 import { PageLink } from './page-link.js'
 
 import type { ArchwayShellLink } from './shell.js'
@@ -8,6 +10,7 @@ import {
   useContext,
   useCallback,
   useEffect,
+  useRef,
   useState,
   type ComponentProps,
   type ReactNode,
@@ -15,6 +18,7 @@ import {
 import {
   Checkbox as RadixCheckbox,
   Dialog as RadixDialog,
+  Portal,
   Label as RadixLabel,
   Popover as RadixPopover,
   ScrollArea as RadixScrollArea,
@@ -370,6 +374,7 @@ export function DialogContent({
         >
           <X className="size-4" />
         </RadixDialog.Close>
+        <ToastAccess />
       </RadixDialog.Content>
     </RadixDialog.Portal>
   )
@@ -645,35 +650,75 @@ export function useToast() {
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const [toaster, setToaster] = useState<HTMLDivElement | null>(null)
   const [notice, setNotice] = useState<{ id: number; message?: ToastMessage }>({ id: 0 })
+  const origin = useRef<HTMLElement | null>(null)
   const show = useCallback((message: ToastMessage) => {
+    const active = document.activeElement
+    if (active instanceof HTMLElement && !active.closest('.aui-toaster')) origin.current = active
     setNotice(({ id }) => ({ id: id + 1, message }))
   }, [])
-  const dismiss = useCallback(() => setNotice(({ id }) => ({ id })), [])
+  const returnFocus = useCallback(() => {
+    const modal = document.querySelector<HTMLElement>('[data-state="open"][role="dialog"]')
+    const target = modal && !modal.contains(origin.current) ? modal : origin.current
+    if (target?.isConnected) target.focus({ preventScroll: true })
+    if (modal && !modal.contains(document.activeElement)) modal.focus({ preventScroll: true })
+  }, [])
+  const dismiss = useCallback(() => {
+    if (toaster?.contains(document.activeElement)) returnFocus()
+    setNotice(({ id }) => ({ id }))
+  }, [toaster, returnFocus])
   return (
     <ToastContext.Provider value={show}>
-      {children}
-      <div role="status" aria-atomic="true" className="aui-toaster">
-        {notice.message && (
-          <TimedToast key={notice.id} message={notice.message} dismiss={dismiss} />
-        )}
-      </div>
+      <ActiveToaster.Provider value={{ node: toaster, active: !!notice.message }}>
+        {children}
+      </ActiveToaster.Provider>
+      <Portal.Root asChild>
+        <DismissableLayer.Branch
+          ref={setToaster}
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          className="aui-toaster"
+        >
+          {notice.message && (
+            <TimedToast
+              id={notice.id}
+              message={notice.message}
+              dismiss={dismiss}
+              returnFocus={returnFocus}
+            />
+          )}
+        </DismissableLayer.Branch>
+      </Portal.Root>
     </ToastContext.Provider>
   )
 }
 
-function TimedToast({ message, dismiss }: { message: ToastMessage; dismiss: () => void }) {
+function TimedToast({
+  id,
+  message,
+  dismiss,
+  returnFocus,
+}: {
+  id: number
+  message: ToastMessage
+  dismiss: () => void
+  returnFocus: () => void
+}) {
   const { durationMs = 4000, onAction, ...content } = message
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
+  const acted = useRef<number | null>(null)
   useEffect(() => {
     if (hovered || focused || durationMs <= 0) return
     const timer = setTimeout(dismiss, durationMs)
     return () => clearTimeout(timer)
-  }, [hovered, focused, durationMs, dismiss])
+  }, [id, hovered, focused, durationMs, dismiss])
   return (
     <Toast
       {...content}
+      title={<span key={id}>{content.title}</span>}
       role="presentation"
       aria-live={undefined}
       onPointerEnter={() => setHovered(true)}
@@ -684,13 +729,24 @@ function TimedToast({ message, dismiss }: { message: ToastMessage; dismiss: () =
       }}
       onDismiss={dismiss}
       onAction={() => {
+        if (acted.current === id) return
+        acted.current = id
         dismiss()
         onAction?.()
       }}
       onKeyDown={(event) => {
+        // A modal handles Escape during capture. Let it close without dismissing the toast.
+        if (event.defaultPrevented) return
         if (event.key === 'Escape') {
           event.stopPropagation()
           dismiss()
+        }
+        if (event.key === 'Tab' && document.querySelector('[data-state="open"][role="dialog"]')) {
+          const buttons = event.currentTarget.querySelectorAll('button')
+          if (event.target === buttons[event.shiftKey ? 0 : buttons.length - 1]) {
+            event.preventDefault()
+            returnFocus()
+          }
         }
       }}
     />
