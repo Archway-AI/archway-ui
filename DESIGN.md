@@ -201,6 +201,7 @@ table parent to reserve a specific column width for longer labels.
 Keep the tabs, search and filters mounted above the table. Pass the same columns with
 `state="loading" loadingRows={10}` to reserve ten records. The header stays visible, the
 placeholders use the real phone positions and a single status announces loading.
+With no rows, Select all is unchecked and disabled.
 Omit `loadingRows` for the original generic placeholder.
 
 ### Row shortcuts
@@ -208,7 +209,9 @@ Omit `loadingRows` for the original generic placeholder.
 Opt in with `<DataTable keyboardNavigation … />`. Tab to a row, move with J or Down and
 K or Up, press X to toggle selection, or Enter to open the record (or expand it when
 there is no opener). Controls inside rows keep their usual keys. A single live status
-announces the selected count, including selected IDs on other pages.
+announces the selected count, including selected IDs on other pages. If the focused
+row disappears, focus moves to the next row, the previous one at the end, or the
+table when there are no rows left.
 
 ### Phone panel focus
 
@@ -237,10 +240,7 @@ stays focusable so a keyboard user can reverse direction.
 - Put `UnsavedChanges` in `AppFrame.actions.content`. Keep the draft and saved values in the app.
   Pass only changed fields with their before and after text. Restore the saved values on discard.
   Reject a failed save to keep the review open. On success, update the saved values.
-  Same-origin links ask first. The browser handles closing or reloading the page. For navigation
-  from an app callback, call `requestLeave(navigate)` on the component ref. Browser Back can
-  change the route within the same document without firing either event. The component cannot
-  prompt for that transition. Use the app router's navigation guard when available.
+  See [Guard unsaved edits](#guard-unsaved-edits) for links, tabs and browser history.
 - Put confirm and cancel buttons in `DialogFooter`. Use one short `Toast` for a saved result.
   Give an `EmptyState` a useful next action.
 - Use `CodeBlock` for repeatable instructions. Use `SecretOnce` for a newly issued key.
@@ -253,12 +253,22 @@ stays focusable so a keyboard user can reverse direction.
 
 Give `UnsavedChanges` a `leaveDialog={{ description: 'Your note will be lost.' }}`.
 It asks “Leave without saving?” with Stay here and Leave. Override `title`, `stayLabel`
-or `leaveLabel` for local wording. Clear changes in `onDiscard`. Route same-origin links
-with `onNavigate={href => router.push(href)}`. Without it the browser loads the address.
-For controlled tabs and commands use `ref.current?.requestLeave(() => setTab(next))`.
-Cancellable same-document Back and Forward use the browser Navigation API to resume the
-original entry. Without that API, use the router's blocker with the same handle.
-Closing the window or reloading uses the browser's own warning and wording.
+or `leaveLabel` for local wording. When several forms have edits, the page asks once.
+Stay here keeps every draft. Leave calls every edited form's `onDiscard` before continuing.
+Reset each draft there. If the button that asked remains on the page, it regains focus.
+
+Use `onNavigate` to route same-origin links. It receives the path, query and fragment,
+including any base path. Remove that prefix once if the router adds it automatically.
+Without a handler the browser loads the address. For controlled tabs and commands use
+`ref.current?.requestLeave(() => setTab(next))`. Links to sections of the same page and
+history moves between those sections leave drafts alone.
+
+For Back and Forward within a document, the guard can ask only when the browser sends a
+cancellable Navigation API event. Leave resumes the original entry with `navigation.traverseTo`.
+If someone presses Back again while the question is open, the browser can force the second
+Back to leave the page. Unsaved edits can be lost. Where cancellation is unavailable, use
+the router's blocker with the same handle. Closing the window or reloading uses the browser's
+own warning and wording.
 
 ### A single place for feedback
 
@@ -266,8 +276,11 @@ Wrap the app once in `<ToastProvider>`. Inside it, call `const show = useToast()
 `show({ title: 'Order archived', actionLabel: 'Undo', onAction: restore })`.
 The latest message replaces the previous one in one polite status region. Hover or focus
 keeps it open. The four-second timer restarts when both leave. Set `durationMs: 0` for
-manual dismissal. The toast sits above the bottom actions and safe area. Set
-`--aui-toast-clearance` on a parent for a taller action bar. Standalone `Toast` still works.
+manual dismissal. The provider puts the status region directly in `document.body`, above
+phone panels and dialogs. Tab reaches Undo. Using it once returns focus to the control
+that raised the message. Escape closes an open dialog and leaves the message in place.
+Set `--aui-toast-clearance` on `html` or `body` for a taller bottom action bar. Set theme
+variables there too if they normally live inside the app. Standalone `Toast` still works.
 
 ### Reveal a field error
 
@@ -359,10 +372,12 @@ group fails the dialog says “Search failed.”
 ### Frame feedback
 
 Use `AppFrame.notice={{text:'Some apps could not be loaded', action:{label:'Retry', onSelect:reload}}}`.
-The unavailable message takes priority. Give a store `disabledReason:'Paused'` to explain why
+The app notice and its action stay visible alongside a Console outage. Give a store `disabledReason:'Paused'` to explain why
 it cannot be chosen. Set `hideUnreadText` on AppFrame or ArchwayMenu to omit missing count
 messages. Keep lower bounds on partial counts. Use `countLabel:'14 open items'` alongside
 `count:14` on navigation items, pages, back links or phone approvals for hover and speech.
+For a lower bound add `countAtLeast: true`. The same example shows “14+” and reads
+“at least 14 open items”.
 
 Keep `max(0.25rem, 4px)` of padding inside the clipped line plot so the keyboard
 outline fits even with small root text. A reading between gaps keeps its dot visible.

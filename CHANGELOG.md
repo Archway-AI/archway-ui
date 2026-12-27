@@ -6,13 +6,65 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Upgrade checks for existing pages
+
+These changes apply even if you leave your app code as it is.
+
+- Page links inherit `AppFrame.LinkComponent`, including those in tables, empty states and
+  decision cards. Check that your adapter forwards anchor props and children, keeps modified
+  clicks and external links working, and adds icons only where intended.
+- Without `rowLabel`, the primary cell text now names the row opener in place of the record ID.
+  Check the spoken name and update tests that locate a row by ID. Supply `rowLabel` for
+  repeated names or icon-only cells.
+- The actions column allows two short actions side by side and wraps between them on phones.
+  Check long labels and the space left for data at high zoom. Set `--aui-table-actions-width`
+  on the table parent to reserve a specific width.
+- `ToastProvider` now renders directly in `document.body`, above dialogs and phone panels.
+  Check Undo with Tab, pointer and Escape. Put theme variables and `--aui-toast-clearance`
+  on the document root or body. Check that the lockfile resolves `radix-ui` to 1.8.1 or later
+  in the 1.x series for dialog focus support.
+- A phone `SidePanel` makes the background inert. Closing a panel leaves focus alone if it
+  moved elsewhere. Check menus, keyboard dismissal and the return to the opener.
+- Edited forms share one leave question. Check that each `onDiscard` resets its draft,
+  remove duplicate Back listeners and check the router's base path. A second Back while
+  the question is open can leave without confirmation.
+- Missing and non-finite chart readings leave gaps. Check the spoken “No data” and that
+  zero still draws a reading. `ChartPoint.value` remains a number.
+- A frame notice can appear alongside the Console outage message. Check that each action
+  retries the right request.
+
+### New options for app pages
+
+- `DataTable` supports `initialSort`, labeled `phone: 'extra'` cells and explicit table roles
+  on small screens. Check server sort order and the reading order on a phone.
+  `EditableCell` supports custom labels, validation and focus recovery. Check a rejected
+  save and a save that removes the row.
+- Use `rowExpansion` for child rows or detail content and `totals` for page or overall totals.
+  Check the scope against the rows counted. Use `loadingRows` to keep real columns in place
+  while loading. Check that Select all stays clear and disabled without rows.
+- Turn on `keyboardNavigation` for J/K, arrows, X and Enter. Check that controls in cells
+  keep their own keys and the selected count is announced once.
+- `UnsavedChanges` accepts `leaveDialog` and `onNavigate`. Use `requestLeave` for tabs and
+  commands. Check Stay and Leave for links, tabs and cancellable browser history, and the
+  browser warning on reload.
+- `useToast` shows one timed message with an optional action. Check that hover and focus
+  pause even a replacement message and that Undo runs once.
+- `Disclosure` accepts `openOnError`. Check native and app-supplied errors in collapsed fields.
+- `DevicePreview` scales sandboxed HTML. Check both Desktop and Phone layouts with your content.
+- `RangePlot` labels low, middle, high and zero. Check your formatter and the spoken values.
+- `ReorderableList` supports buttons and dragging. Check stable IDs, focus and the announced
+  position after a slow save.
+- Chart data accepts null. Check gaps, isolated readings and focus rings near clipped edges.
+- Frame search accepts groups with independent loading, failure and retry. Check that the
+  chosen result stays active as other groups answer.
+- The frame adds `notice`, `disabledReason`, `hideUnreadText`, `countLabel`, `countAtLeast`
+  and pencil, lock and dollar icons. Check disabled stores and the spoken lower bound on counts.
+- `DeclineReasonPicker` accepts custom wording, reasons and a destructive submit button.
+  Check that only the final action looks destructive. `ConnectProfilePanel` and
+  `ConnectProfileDrawer` accept custom labels. Check both layouts and revision wording.
+
 ### Shared controls for app pages
 
-- `ChartPoint.value` remains a number. Chart data also accepts null. Null, NaN and both
-  infinities now show “No data” and leave gaps. A real zero still draws a reading.
-- Grouped search keeps its active result as answers arrive. Retry reloads only the failed group.
-- Inline edits ignore composition keys and repeated submissions while saving. Apps can label
-  edit controls and the fallback error. Extra phone cells show their column names.
 - Line charts keep a sharp 2 px stroke inside the plot and show a single reading as a dot.
 - The bar sizes organization, app and store names to their contents. The arrows follow their
   names. A longer name can move the next name while search and account controls stay anchored.
