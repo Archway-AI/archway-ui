@@ -32,3 +32,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm run verify
+      - name: Install Chromium for browser checks
+        if: matrix.node == 24
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+      - name: Check the frame and page components
+        if: matrix.node == 24
+        run: pnpm run test:browser
