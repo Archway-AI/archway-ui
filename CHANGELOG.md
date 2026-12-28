@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-28
+
 ### Upgrade checks for existing pages
 
 These changes apply even if you leave your app code as it is.
