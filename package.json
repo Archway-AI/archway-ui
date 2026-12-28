@@ -96,13 +96,14 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "node build.mjs && node --test --experimental-strip-types tests/*.test.ts",
+    "test:browser": "node scripts/check-browser.mjs",
     "bench:connect-scale": "node scripts/bench-connect-catalog.mjs",
     "verify": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && npm pack --dry-run",
     "prepublishOnly": "pnpm verify"
   },
   "dependencies": {
     "clsx": "^2.1.1",
-    "radix-ui": "^1.4.3",
+    "radix-ui": "^1.8.1",
     "tailwind-merge": "^3.6.0"
   },
   "peerDependencies": {
@@ -117,6 +118,8 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.2",
+    "@fontsource-variable/instrument-sans": "5.3.1",
+    "@tailwindcss/postcss": "4.3.3",
     "@types/node": "^22.2.0",
     "@types/react": "^19.0.7",
     "@types/react-dom": "^19.1.9",
@@ -125,9 +128,12 @@
     "eslint-plugin-react-hooks": "^7.0.0",
     "globals": "^16.0.0",
     "lucide-react": "^0.577.0",
+    "playwright": "1.65.2",
+    "postcss": "8.5.35",
     "prettier": "^3.5.3",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "tailwindcss": "4.3.3",
     "typescript": "^5.9.2",
     "typescript-eslint": "^8.53.0"
   },

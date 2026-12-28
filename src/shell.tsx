@@ -81,7 +81,7 @@ export function ArchwayAppShell({
   topBar,
   mainId = 'main-content',
   surface = 'app',
-  preset = 'teal',
+  preset = 'ink',
   mode = 'light',
   className,
   children,
@@ -214,7 +214,7 @@ export function RolePerspectiveSwitch({
               }
             }}
             className={cn(
-              'aui-num inline-flex h-7 items-center gap-1.5 rounded-[6px] px-3 text-xs font-medium whitespace-nowrap',
+              'aui-num inline-flex h-7 items-center gap-1.5 rounded-[6px] px-3 text-[0.8125rem] leading-[1.125rem] font-normal aria-selected:font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground',
               active
                 ? 'bg-ds-card text-ds-foreground shadow-xs'
                 : 'text-ds-muted hover:text-ds-foreground'
@@ -222,7 +222,7 @@ export function RolePerspectiveSwitch({
           >
             <span>{opt.label}</span>{' '}
             {typeof opt.count === 'number' ? (
-              <span className="text-ds-dim">{opt.count}</span>
+              <span className="font-normal text-ds-dim">{opt.count}</span>
             ) : null}
           </button>
         )
@@ -772,7 +772,9 @@ export function OrgSwitcher({
       <span className="archway-shell__label flex min-w-0 flex-1 flex-col">
         <span className="truncate text-sm font-medium text-ds-foreground">{active.name}</span>
         {active.roleLabel ? (
-          <span className="truncate text-xs text-ds-muted">{active.roleLabel}</span>
+          <span className="truncate text-[0.8125rem] leading-[1.125rem] text-ds-muted">
+            {active.roleLabel}
+          </span>
         ) : null}
       </span>
     </div>
@@ -866,7 +868,9 @@ export function NavUser({
             <span className="archway-shell__label flex min-w-0 flex-1 flex-col">
               <span className="truncate text-sm font-medium text-ds-foreground">{displayName}</span>
               {principal.email ? (
-                <span className="truncate text-xs text-ds-muted">{principal.email}</span>
+                <span className="truncate text-[0.8125rem] leading-[1.125rem] text-ds-muted">
+                  {principal.email}
+                </span>
               ) : null}
             </span>
           </button>
@@ -1223,7 +1227,7 @@ function AppShellInner({
                       >
                         <span className="truncate">{entry.label}</span>
                         {entry.group ? (
-                          <span className="text-xs text-ds-muted">{entry.group}</span>
+                          <span className="text-xs font-medium text-ds-muted">{entry.group}</span>
                         ) : null}
                       </LinkComponent>
                     </li>

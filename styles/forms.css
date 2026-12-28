@@ -1,0 +1,190 @@
+.aui-setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.875rem 1rem;
+  overflow-wrap: anywhere;
+}
+
+.aui-setting + .aui-setting {
+  border-top: 1px solid var(--ds-line);
+}
+
+.aui-setting > :first-child {
+  flex: 1 1 7rem;
+}
+
+.aui-radio-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow-wrap: anywhere;
+}
+
+.aui-radio-group label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  cursor: pointer;
+}
+
+.aui-radio-group label + label {
+  margin-top: 0.625rem;
+}
+
+.aui-radio-group input {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin: 0.125rem 0 0;
+  cursor: inherit;
+}
+
+@media (forced-colors: none) {
+  .aui-radio-group input {
+    appearance: none;
+    background-color: var(--ds-card);
+    border: 1px solid var(--ds-line-strong);
+    border-radius: 50%;
+  }
+
+  .aui-radio-group input:checked {
+    border-color: var(--ds-foreground);
+    background-image: radial-gradient(circle, var(--ds-foreground) 0.25rem, transparent 0.26rem);
+  }
+}
+
+.aui-radio-group input:focus-visible {
+  outline: 2px solid var(--ds-foreground);
+  outline-offset: 2px;
+}
+
+.aui-radio-group[aria-invalid='true'] input {
+  border-color: var(--ds-danger);
+}
+
+.aui-radio-group label:has(input:disabled) {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.aui-change-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+/* The gray foot reaches the edges of its dialog. Both read --aui-dialog-pad. The layer lets an
+   app's utility classes win. */
+@layer components {
+  [data-slot='dialog-content'] {
+    --aui-dialog-pad: 1.5rem;
+    padding: var(--aui-dialog-pad);
+  }
+  @media (max-width: 25rem) {
+    [data-slot='dialog-content'] {
+      --aui-dialog-pad: min(1.5rem, 5vw);
+    }
+  }
+  .aui-dialog-footer {
+    margin: 1.5rem calc(-1 * var(--aui-dialog-pad, 0px)) calc(-1 * var(--aui-dialog-pad, 0px));
+    padding: 0.8125rem var(--aui-dialog-pad, 1.5rem);
+    background-color: var(--ds-rail);
+  }
+}
+
+.aui-change-list {
+  table-layout: fixed;
+  width: 100%;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-md);
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.aui-change-list :is(th, td) {
+  padding: 0.5rem min(3vw, 1rem);
+  text-align: start;
+  font-weight: 400;
+}
+
+.aui-change-list thead th {
+  height: 2.25rem;
+  font-size: 0.75rem;
+  color: var(--ds-dim);
+}
+
+.aui-change-list thead th:first-child {
+  width: 44%;
+}
+
+.aui-change-list tbody :is(th, td) {
+  height: 3rem;
+  border-top: 1px solid var(--ds-line);
+}
+
+.aui-review {
+  container: aui-review / inline-size;
+}
+.aui-change-list td span {
+  display: none;
+}
+@container aui-review (width < 19rem) {
+  .aui-change-list,
+  .aui-change-list tbody,
+  .aui-change-list tr,
+  .aui-change-list th,
+  .aui-change-list td {
+    display: block;
+  }
+  .aui-change-list thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .aui-change-list tbody :is(th, td) {
+    height: auto;
+    border: 0;
+    padding: 0.25rem 0.5rem;
+  }
+  .aui-change-list tbody th {
+    font-weight: 600;
+  }
+  .aui-change-list tr + tr {
+    border-top: 1px solid var(--ds-line);
+  }
+  .aui-change-list td span {
+    display: block;
+    color: var(--ds-muted);
+    font-size: 0.75rem;
+  }
+}
+
+.aui-code {
+  min-width: 0;
+  margin: 0;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.5rem;
+  background: var(--ds-subtle);
+  color: var(--ds-foreground);
+  font: 0.8125rem / 1.375rem var(--ds-font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.aui-code code {
+  font: inherit;
+}

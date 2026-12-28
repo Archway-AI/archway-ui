@@ -122,11 +122,6 @@ test('@archwayai/ui builds cleanly with Apache-2.0 metadata, export integrity, a
   }
 
   const stylesCss = readFileSync(join(ROOT, 'dist/styles.css'), 'utf8')
-  assert.match(stylesCss, /\[data-ds-preset='ink'\][\s\S]*--ds-accent-soft:\s*#f5f5f4/)
-  assert.match(
-    stylesCss,
-    /\[data-ds-mode='dark'\]\[data-ds-preset='ink'\][\s\S]*--ds-brand:\s*#fafaf9/
-  )
   assert.match(stylesCss, /\.aui-drawer-sheet\s*\{/)
   assert.match(stylesCss, /@keyframes\s+aui-sheet-in\s*\{/)
   assert.match(stylesCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)/)
@@ -148,33 +143,47 @@ test('@archwayai/ui builds cleanly with Apache-2.0 metadata, export integrity, a
     'styles.css must align dark brand marks strictly with [data-ds-mode=dark] surfaces'
   )
 
-  const darkBlockMatch = stylesCss.match(/\[data-ds-mode='dark'\]\s*\{([^}]*)\}/)
-  assert.ok(darkBlockMatch, "missing [data-ds-mode='dark'] block in dist/styles.css")
-  const darkBlock = darkBlockMatch[1]!
-  assert.match(darkBlock, /--ds-ground:\s*#09090b/)
-  assert.match(darkBlock, /--ds-rail:\s*#111114/)
-  assert.match(darkBlock, /--ds-card:\s*#16161a/)
-  assert.match(darkBlock, /--ds-line:\s*rgb\(250 250 249 \/ 0\.1\)/)
-  assert.match(darkBlock, /--ds-line-strong:\s*#70707a/)
-  assert.doesNotMatch(
-    darkBlock,
-    /#(?:0c0a09|141210|1c1917|24211f|292524|3f3f46|857d77)/i,
-    'dark mode surfaces must use neutral Obsidian / Carbon tokens (never brownish Stone-900)'
-  )
-
   const light = JSON.parse(readFileSync(join(ROOT, 'dist/tokens/archway.light.json'), 'utf8'))
   const dark = JSON.parse(readFileSync(join(ROOT, 'dist/tokens/archway.dark.json'), 'utf8'))
   assert.equal(light.designSystem, 'archway-new-v3')
+  assert.equal(light.tokens['--color-ground'], '#FFFFFF')
+  assert.equal(light.tokens['--color-rail'], '#FAFAF9')
   assert.equal(light.tokens['--color-ink'], '#1C1917')
-  assert.equal(light.tokens['--color-accent'], '#0F766E')
+  assert.equal(light.tokens['--color-chart-teal'], '#0F766E')
   assert.equal(dark.tokens['--color-ground'], '#09090B')
   assert.equal(dark.tokens['--color-rail'], '#111114')
-  assert.equal(dark.tokens['--color-card'], '#16161A')
-  assert.equal(dark.tokens['--color-muted'], '#D4D4D8')
-  assert.equal(dark.tokens['--color-dim'], '#A1A1AA')
-  assert.equal(dark.tokens['--color-rule'], 'rgb(250 250 249 / 10%)')
+  assert.equal(dark.tokens['--color-selected'], '#26262B')
   assert.equal(dark.tokens['--color-rule-2'], '#70707A')
-  assert.equal(dark.tokens['--color-accent'], '#5EEAD4')
+  assert.equal(dark.tokens['--color-ink'], '#FAFAF9')
+  assert.equal(dark.tokens['--color-chart-teal'], '#5EEAD4')
+
+  for (const { mode, preset, tokens } of [light, dark]) {
+    assert.equal(preset, 'ink')
+    assert.equal(tokens['--color-accent'], tokens['--color-ink'])
+    const selector = mode === 'dark' ? "[data-ds-mode='dark']" : "[data-ds-theme='archway']"
+    const block = stylesCss
+      .split(selector + ' {')[1]!
+      .split('}')[0]!
+      .toUpperCase()
+    for (const key of [
+      'ground',
+      'rail',
+      'card',
+      'subtle',
+      'hover',
+      'selected',
+      'muted',
+      'dim',
+      'chart-teal',
+    ]) {
+      assert.ok(
+        block.includes(`--DS-${key.toUpperCase()}: ${tokens['--color-' + key]};`),
+        `${mode} ${key}`
+      )
+    }
+    assert.ok(block.includes(`--DS-FOREGROUND: ${tokens['--color-ink']};`))
+    assert.ok(block.includes(`--DS-LINE-STRONG: ${tokens['--color-rule-2']};`))
+  }
 })
 
 test('@archwayai/ui server-safe ./tokens and ./helpers work without React or DOM', async () => {
@@ -182,8 +191,8 @@ test('@archwayai/ui server-safe ./tokens and ./helpers work without React or DOM
   const helpers = await import('../dist/helpers.js')
 
   assert.equal(tokens.cn('px-2', 'px-4', undefined, false, null), 'px-4')
-  assert.equal(tokens.ARCHWAY_V3_LIGHT_TOKENS['--color-accent'], '#0F766E')
-  assert.equal(tokens.ARCHWAY_V3_DARK_TOKENS['--color-accent'], '#5EEAD4')
+  assert.equal(tokens.ARCHWAY_V3_LIGHT_TOKENS['--color-accent'], '#1C1917')
+  assert.equal(tokens.ARCHWAY_V3_DARK_TOKENS['--color-accent'], '#FAFAF9')
 
   assert.equal(helpers.initialsOf('Pilot Org'), 'PO')
   assert.equal(helpers.initialsOf('Archway'), 'AR')
@@ -236,7 +245,7 @@ test('@archwayai/ui DecisionCard, EvidenceThumb disclosure modes, and ExecutiveA
   assert.match(cardHtml, /View details →/)
   assert.match(cardHtml, /<img[^>]+cracked-mug\.jpg/)
 
-  // The one main button has the app's color, at every risk. The urgency label carries the warning.
+  // Risk changes the status dot and leaves the primary action alone.
   const riskyHtml = renderToStaticMarkup(
     h(decision.DecisionCard, {
       eyebrow: 'Support · Ana Ruiz',
@@ -248,7 +257,8 @@ test('@archwayai/ui DecisionCard, EvidenceThumb disclosure modes, and ExecutiveA
     })
   )
   assert.match(riskyHtml, /data-variant="primary"[^>]*>Approve &amp; send</)
-  assert.match(riskyHtml, /text-ds-danger[^>]*>.*High risk/)
+  assert.match(riskyHtml, /bg-ds-danger-dot[^>]*>.*High risk/)
+  assert.doesNotMatch(riskyHtml, /text-ds-danger/)
 
   // Fail-closed: omit_link_only must NEVER render an <img> tag.
   const omittedHtml = renderToStaticMarkup(

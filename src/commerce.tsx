@@ -1,5 +1,8 @@
 'use client'
 
+import { PageLink } from './page-link.js'
+
+import type { ArchwayShellLink } from './shell.js'
 import type { ComponentProps, ReactNode } from 'react'
 import { Minus, Plus, Star } from 'lucide-react'
 import { clampQuantity, formatRatingAriaLabel, isSafeNavigationHref } from './helpers.js'
@@ -98,7 +101,7 @@ export function QuantityStepper({
     <div
       data-slot="quantity-stepper"
       className={cn(
-        'inline-flex shrink-0 items-center overflow-hidden rounded-ds-sm border border-ds-line-strong bg-ds-card text-ds-foreground',
+        'inline-flex shrink-0 items-center rounded-ds-sm border border-ds-line-strong bg-ds-card text-ds-foreground',
         disabled && 'opacity-50',
         className
       )}
@@ -110,7 +113,7 @@ export function QuantityStepper({
         aria-label={`Decrease quantity${suffix}`}
         onClick={() => onChange?.(prevValue)}
         className={cn(
-          'inline-flex items-center justify-center text-ds-muted transition-colors hover:bg-ds-hover hover:text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ds-foreground disabled:pointer-events-none disabled:opacity-40',
+          'inline-flex items-center justify-center rounded-l-ds-sm text-ds-muted transition-colors hover:bg-ds-hover hover:text-ds-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:pointer-events-none disabled:opacity-40',
           cellClass
         )}
       >
@@ -131,7 +134,7 @@ export function QuantityStepper({
         aria-label={`Increase quantity${suffix}`}
         onClick={() => onChange?.(nextValue)}
         className={cn(
-          'inline-flex items-center justify-center text-ds-foreground transition-colors hover:bg-ds-hover focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ds-foreground disabled:pointer-events-none disabled:opacity-40',
+          'inline-flex items-center justify-center rounded-r-ds-sm text-ds-foreground transition-colors hover:bg-ds-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground disabled:pointer-events-none disabled:opacity-40',
           cellClass
         )}
       >
@@ -142,6 +145,7 @@ export function QuantityStepper({
 }
 
 export interface ProductCardProps extends Omit<ComponentProps<'article'>, 'title'> {
+  readonly LinkComponent?: ArchwayShellLink
   readonly title: string
   readonly subtitle?: string
   readonly price: string
@@ -159,6 +163,7 @@ export interface ProductCardProps extends Omit<ComponentProps<'article'>, 'title
 }
 
 export function ProductCard({
+  LinkComponent,
   title,
   subtitle,
   price,
@@ -178,14 +183,15 @@ export function ProductCard({
 }: ProductCardProps) {
   const safeHref = href && isSafeNavigationHref(href) ? href : undefined
   const titleNode = safeHref ? (
-    <a
+    <PageLink
+      LinkComponent={LinkComponent}
       href={safeHref}
-      className="text-[0.9375rem] font-semibold leading-snug text-ds-foreground no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground"
+      className="text-sm leading-5 font-medium text-ds-foreground no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground"
     >
       {title}
-    </a>
+    </PageLink>
   ) : (
-    <div className="text-[0.9375rem] font-semibold leading-snug text-ds-foreground">{title}</div>
+    <div className="text-sm leading-5 font-medium text-ds-foreground">{title}</div>
   )
 
   return (
@@ -208,7 +214,9 @@ export function ProductCard({
       <div className="flex flex-1 flex-col gap-2.5 p-4">
         <div className="flex flex-col gap-0.5">
           {titleNode}
-          {subtitle ? <div className="text-[0.78125rem] text-ds-dim">{subtitle}</div> : null}
+          {subtitle ? (
+            <div className="text-[0.8125rem] leading-[1.125rem] text-ds-muted">{subtitle}</div>
+          ) : null}
         </div>
         {typeof rating === 'number' ? (
           <RatingStars rating={rating} count={reviewCount} size="sm" />
@@ -287,13 +295,17 @@ export function CartLineItem({
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-0.5">
-            <div className="truncate text-sm font-semibold text-ds-foreground">{title}</div>
-            {variant ? <div className="text-[0.78125rem] text-ds-muted">{variant}</div> : null}
+            <div className="truncate text-sm leading-5 font-medium text-ds-foreground">{title}</div>
+            {variant ? (
+              <div className="text-[0.8125rem] leading-[1.125rem] text-ds-muted">{variant}</div>
+            ) : null}
           </div>
           <div className="flex shrink-0 flex-col items-end gap-0.5">
             <span className="aui-num text-sm font-semibold text-ds-foreground">{price}</span>
             {unitNote ? (
-              <span className="aui-num text-[0.71875rem] text-ds-dim">{unitNote}</span>
+              <span className="aui-num text-[0.8125rem] leading-[1.125rem] text-ds-dim">
+                {unitNote}
+              </span>
             ) : null}
           </div>
         </div>

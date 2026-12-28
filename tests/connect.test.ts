@@ -1109,7 +1109,7 @@ test('@archwayai/ui ConnectCatalogCard, ConnectCatalogGrid, ConnectConnectorIcon
   assert.match(connectedHtml, /data-slot="connect-catalog-card"/)
   assert.match(connectedHtml, /data-connector-slug="notion"/)
   assert.match(connectedHtml, /data-connector-state="connected"/)
-  assert.match(connectedHtml, /Connected/)
+  assert.match(connectedHtml, /data-tone="ok"[^>]*>Connected</)
   assert.match(connectedHtml, /ops@example\.com/)
   assert.match(connectedHtml, /1 bot grant/)
   assert.match(connectedHtml, /aria-label="Manage Notion MCP"/)
@@ -1122,7 +1122,7 @@ test('@archwayai/ui ConnectCatalogCard, ConnectCatalogGrid, ConnectConnectorIcon
       onOpenDrawer: () => {},
     })
   )
-  assert.match(reauthHtml, /Reconnect needed/)
+  assert.match(reauthHtml, /data-tone="warn"[^>]*>Reconnect needed</)
   assert.match(reauthHtml, /aria-label="Reconnect Sentry MCP"/)
   assert.match(reauthHtml, />Reconnect</)
 
@@ -1133,7 +1133,7 @@ test('@archwayai/ui ConnectCatalogCard, ConnectCatalogGrid, ConnectConnectorIcon
       onOpenDrawer: () => {},
     })
   )
-  assert.match(needsAuthHtml, /Not connected/)
+  assert.match(needsAuthHtml, /data-tone="idle"[^>]*>Not connected</)
   assert.doesNotMatch(needsAuthHtml, /Registered/)
   assert.match(needsAuthHtml, /aria-label="Connect Figma MCP"/)
 
@@ -1143,7 +1143,7 @@ test('@archwayai/ui ConnectCatalogCard, ConnectCatalogGrid, ConnectConnectorIcon
       onOpenDrawer: () => {},
     })
   )
-  assert.match(disabledHtml, /Disabled/)
+  assert.match(disabledHtml, /data-tone="idle"[^>]*>Disabled</)
   assert.match(disabledHtml, /aria-label="Manage Stripe MCP"/)
 
   const internalTemplateHtml = renderToStaticMarkup(
@@ -2211,6 +2211,29 @@ test('@archwayai/ui Wave 2 Connector Profiles list, panel, drawer, and Config-as
   assert.match(createPanelHtml, /New connector profile/)
   assert.match(createPanelHtml, /Create profile/)
 
+  const customPanel = renderToStaticMarkup(
+    h(connect.ConnectProfilePanel, {
+      profile: sampleProfile,
+      activeTab: 'bindings',
+      onTabChange: () => {},
+      availableConnections,
+      botInstances: [],
+      busy: false,
+      now,
+      onSaveProfile: () => true,
+      labels: {
+        bindings: 'What it can use',
+        assignments: 'Who has it',
+        slug: 'Address name',
+        save: 'Apply',
+        editDescription: 'Account access',
+      },
+    })
+  )
+  for (const label of ['What it can use', 'Who has it', 'Address name', 'Apply', 'Account access'])
+    assert.ok(customPanel.includes(label))
+  assert.doesNotMatch(customPanel, /Reusable permission bundle|>Slug</)
+
   const editBindingsHtml = renderToStaticMarkup(
     h(connect.ConnectProfilePanel, {
       profile: sampleProfile,
@@ -2229,6 +2252,7 @@ test('@archwayai/ui Wave 2 Connector Profiles list, panel, drawer, and Config-as
   assert.match(editBindingsHtml, /removed from server/)
   assert.match(editBindingsHtml, /Pinned to connection revision \(required for governed writes\)/)
   assert.match(editBindingsHtml, /Account needs reconnect/)
+  assert.match(editBindingsHtml, /Bound accounts/)
   assert.match(editBindingsHtml, /Revoke profile/)
   assert.match(editBindingsHtml, /Assignments \(2\)/)
 
@@ -2249,6 +2273,24 @@ test('@archwayai/ui Wave 2 Connector Profiles list, panel, drawer, and Config-as
   assert.match(editAssignmentsHtml, /merlin/)
   assert.match(editAssignmentsHtml, /growth_analyst/)
   assert.match(editAssignmentsHtml, /Expired/)
+  assert.match(editAssignmentsHtml, /data-slot="connect-profile-assignment-row"[^]*?>Bot<\/span>/)
+  const customAssignments = renderToStaticMarkup(
+    h(connect.ConnectProfilePanel, {
+      profile: sampleProfile,
+      activeTab: 'assignments',
+      onTabChange: () => {},
+      availableConnections,
+      botInstances: [],
+      busy: false,
+      now,
+      onSaveProfile: () => true,
+      labels: { bot: 'Assistant account' },
+    })
+  )
+  assert.match(
+    customAssignments,
+    /data-slot="connect-profile-assignment-row"[^]*?>Assistant account<\/span>/
+  )
 
   // ConnectProfileDrawer & ConnectProfilesConfigDialog render SSR-cleanly (empty portal HTML).
   assert.equal(
@@ -3863,7 +3905,8 @@ test('@archwayai/ui Connect brand marks enforce WCAG AA dark contrast and optica
     return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
   }
 
-  const darkSurfaces = ['#16161A', '#1C1C21', '#1E1E24'] as const
+  const { ARCHWAY_V3_DARK_TOKENS: dark } = await import('../dist/tokens.js')
+  const darkSurfaces = [dark['--color-subtle'], '#16161A', '#1C1C21', '#1E1E24']
   const hexColorRe = /^#[0-9A-F]{6}$/
 
   for (const [slug, spec] of Object.entries(helpers.CONNECT_BRAND_ICONS)) {
@@ -3882,10 +3925,10 @@ test('@archwayai/ui Connect brand marks enforce WCAG AA dark contrast and optica
         `expected canonical 6-digit uppercase hex color for ${slug}`
       )
       const effectiveDark = spec.darkColor ?? spec.color
-      const cardRatio = contrastRatio(effectiveDark, '#16161A')
+      const cardRatio = contrastRatio(effectiveDark, dark['--color-card'])
       assert.ok(
         cardRatio >= 5.0,
-        `expected ${slug} dark mark (${effectiveDark}) >= 5.0:1 on #16161A card, got ${cardRatio.toFixed(2)}:1`
+        `expected ${slug} dark mark (${effectiveDark}) >= 5.0:1 on the dark card, got ${cardRatio.toFixed(2)}:1`
       )
       for (const surface of darkSurfaces) {
         const ratio = contrastRatio(effectiveDark, surface)

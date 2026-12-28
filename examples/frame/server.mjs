@@ -18,11 +18,17 @@ const bundle = await build({
 })
 
 const styles = {
-  '/styles.css': '../../dist/styles.css',
-  '/shell.css': '../../dist/shell.css',
-  '/example.css': './example.css',
+  '/styles.css': await file('../../dist/styles.css'),
+  '/shell.css': await file('../../dist/shell.css'),
+  '/example.css': await file('./example.css'),
 }
 
+// Allow the same local font as the page examples for offline browser checks.
+if (process.env.EXAMPLE_FONT) {
+  const data = await readFile(process.env.EXAMPLE_FONT, 'base64')
+  styles['/font.css'] =
+    `@font-face{font-family:"Instrument Sans";src:url(data:font/woff2;base64,${data});font-weight:400 700}`
+}
 const FONT =
   'https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap'
 
@@ -35,7 +41,7 @@ function page(url) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>App frame example</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="${FONT}">
+<link rel="stylesheet" href="${process.env.EXAMPLE_FONT ? '/font.css' : FONT}">
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/shell.css">
 <link rel="stylesheet" href="/example.css">
@@ -64,13 +70,15 @@ const CHECK = `<!doctype html>
 
 async function answer(url) {
   if (url.pathname === '/check') return ['text/html', CHECK]
+  if (url.pathname === '/layout-checks.mjs' || url.pathname === '/choice-checks.mjs')
+    return ['text/javascript', await file('.' + url.pathname)]
   if (url.pathname === '/check.js') return ['text/javascript', await file('./check.mjs')]
   if (url.pathname === '/client.js') return ['text/javascript', bundle.outputFiles[0].contents]
-  if (styles[url.pathname]) return ['text/css', await file(styles[url.pathname])]
+  if (Object.hasOwn(styles, url.pathname)) return ['text/css', styles[url.pathname]]
   return ['text/html', page(url)]
 }
 
-const server = createServer(async (request, response) => {
+export const server = createServer(async (request, response) => {
   const [type, body] = await answer(new URL(request.url, 'http://localhost'))
   response.writeHead(200, { 'content-type': `${type}; charset=utf-8` })
   response.end(body)

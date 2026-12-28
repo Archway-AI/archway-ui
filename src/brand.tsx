@@ -46,3 +46,23 @@ export function ArchwayMark({ size = BRAND_BOX, title, className, style }: Archw
     </svg>
   )
 }
+
+export interface AssistantBadgeProps {
+  /** Height in design pixels at the default text size. */
+  readonly size?: 14 | 18 | 20 | 24 | 28
+  /** Set beside text or within an already named control. */
+  readonly decorative?: boolean
+}
+
+/** One mark for the assistant, named by default when used on its own. */
+export function AssistantBadge({ size = 18, decorative = false }: AssistantBadgeProps) {
+  return (
+    <span
+      className="aui-frame-agent"
+      data-size={size}
+      {...(decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': 'Assistant' })}
+    >
+      <span>A</span>
+    </span>
+  )
+}

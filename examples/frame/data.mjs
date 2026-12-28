@@ -8,17 +8,18 @@ const APPS = [
   ['convert', 'Convert', 'sell'],
   ['campaigns', 'Campaigns', 'engage'],
   ['helpdesk', 'Help Desk', 'engage'],
+  ['crm', 'CRM', 'engage'],
+  ['content', 'Content', 'engage'],
   ['connections', 'Connections', 'data'],
+  ['links', 'Links', 'data'],
   ['attribution', 'Analytics', 'data'],
   ['flows', 'Automations', 'run'],
   ['action-ledger', 'Action Ledger', 'run'],
+  ['knowledge', 'Knowledge', 'run'],
 ]
 
 /* The other apps with an icon, and one this package does not know. */
 const MORE_APPS = [
-  ['crm', 'CRM', 'sell'],
-  ['links', 'Links', 'engage'],
-  ['content', 'Content', 'engage'],
   ['pixel', 'Pixel', 'data'],
   ['notes', 'Notes', 'run'],
 ]
@@ -27,19 +28,34 @@ const STORES = [
   { id: 'goods', name: 'Fieldwork Goods', host: 'archway' },
   { id: 'eu', name: 'Fieldwork EU', host: 'archway' },
   { id: 'wholesale', name: 'Fieldwork Wholesale', host: 'shopify' },
-  { id: 'outlet', name: 'Fieldwork Outlet', host: 'shopify' },
   { id: 'kiln', name: 'Kiln & Co', host: 'archway' },
 ]
 
 export const TICKETS = [
-  ['Clara Weiss', 'Parcel stuck in customs', '14 min'],
-  ['Jon Bell', 'Glaze chipped on arrival', '1 h'],
-  ['Ruth Osei', 'Bowl arrived chipped', '2 h'],
-  ['Hana Ito', 'Swap the mug for the bowl', '3 h'],
-  ['Dee Marsh', 'Chip on the rim, moss bowl', '3 h'],
-  ['Studio North', 'Net 30 terms on PO 1182', '4 h'],
-  ['Luca Ferri', 'Refund to a new card', '5 h'],
-  ['Kai Lund', 'Change delivery address', '6 h'],
+  ['Clara Weiss', 'Parcel stuck in customs', '14 min', 'eu', 'ready'],
+  ['Jon Bell', 'Glaze chipped on arrival', '1 h', 'goods', 'approval'],
+  ['Ruth Osei', 'Bowl arrived chipped', '2 h', 'goods', 'ready'],
+  ['Hana Ito', 'Swap the mug for the bowl', '3 h', 'goods'],
+  ['Dee Marsh', 'Chip on the rim, moss bowl', '3 h', 'goods', 'ready'],
+  ['Studio North', 'Net terms on a purchase order', '4 h', 'wholesale'],
+  ['Luca Ferri', 'Refund to a new card', '5 h', 'eu'],
+  ['Kai Lund', 'Change delivery address', '6 h', 'eu'],
+  ['Paul Giraud', 'Missing invoice for three orders', '7 h', 'eu'],
+  ['Eve Hart', 'Skip my next box', '8 h', 'goods', 'ready'],
+  ['Owen Pike', 'Where is my order?', '9 h', 'goods'],
+  ['Mara Lindqvist', 'Gift note was missing', '10 h', 'goods'],
+  ['Theo Banks', 'Change the name on my order', '11 h', 'goods'],
+  ['Ivy Moss', 'Delivery to a collection point', '12 h', 'eu'],
+]
+
+const otherOrganizations = [
+  ['Harbor Supply', 'admin'],
+  ['Linden Loom', 'member'],
+  ['Cedar House', 'owner'],
+  ['Elm & Ash', 'member'],
+  ['Moss & Oak', 'admin'],
+  ['Northline Support', 'member'],
+  ['Watershed', 'admin'],
 ]
 
 /* On for the whole organization, so Console lists every store. The other apps are off for one. */
@@ -49,7 +65,7 @@ export function sample(options) {
   const long = (name) => (options.long ? name + LONG : name)
   const stores = STORES.slice(
     0,
-    options.stores === 'none' ? 0 : options.stores === 'one' ? 1 : 5
+    options.stores === 'none' ? 0 : options.stores === 'one' ? 1 : STORES.length
   ).map((store) => ({ ...store, name: long(store.name) }))
   const listed = options.allApps ? [...APPS, ...MORE_APPS] : APPS
   const apps = listed.map(([slug, name, group]) => ({
@@ -57,16 +73,18 @@ export function sample(options) {
     name: slug === 'helpdesk' ? long(name) : name,
     group,
     url: `/studio/${slug}`,
-    storeIds: stores
-      .filter((store) => EVERY_STORE.includes(slug) || store.id !== 'kiln')
-      .map((store) => store.id),
+    storeIds:
+      slug === 'links'
+        ? []
+        : stores
+            .filter((store) => EVERY_STORE.includes(slug) || store.id !== 'kiln')
+            .map((store) => store.id),
   }))
   return {
     org: { id: 'org_fieldwork', name: long('Fieldwork Group'), role: 'owner' },
-    otherOrgs: [
-      { id: 'org_harbor', name: 'Harbor Supply', role: 'admin' },
-      { id: 'org_linden', name: 'Linden Loom', role: 'member' },
-    ],
+    otherOrgs: otherOrganizations
+      .slice(0, options.singleOrg ? 0 : options.manyOrgs ? 7 : 2)
+      .map(([name, role], index) => ({ id: 'other-' + index, name, role })),
     stores,
     apps,
     attention: options.uncounted
@@ -124,14 +142,14 @@ export const ATTENTION = [
     request(assistant)
   ),
   item(
-    'meta',
+    'orders',
     'connections',
     'wholesale',
     98,
     'problem',
-    'Meta signed out',
+    'The orders connection signed out',
     '201 events are waiting to send',
-    'Sign in to Meta'
+    'Sign in again'
   ),
   item(
     'domain',

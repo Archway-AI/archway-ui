@@ -271,3 +271,34 @@ export function formatRatingAriaLabel(rating: number, max = 5, count?: number): 
   }
   return base
 }
+
+export interface PageWindow {
+  readonly offset: number
+  readonly rowCount: number
+  readonly total: number
+}
+
+export function hasPreviousPage(offset: number) {
+  return offset > 0
+}
+
+export function hasNextPage({ offset, rowCount, total }: PageWindow) {
+  return offset + rowCount < total
+}
+
+export function describePageRange({ offset, rowCount, total }: PageWindow): string {
+  if (total <= 0 || rowCount <= 0) return 'No results'
+  return `Showing ${(offset + 1).toLocaleString('en-US')}–${(offset + rowCount).toLocaleString('en-US')} of ${total.toLocaleString('en-US')}`
+}
+
+export function listState(
+  loading: boolean,
+  error: string | null,
+  count: number,
+  filtered: boolean
+) {
+  if (error) return 'failed'
+  if (loading && !count) return 'loading'
+  if (count) return 'ready'
+  return filtered ? 'nothing' : 'empty'
+}

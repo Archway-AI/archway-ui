@@ -1,16 +1,51 @@
-/* global window */
+/* global window, document */
 import { createElement as h, useEffect, useRef, useState } from 'react'
-import { AppFrame, ArchwayMenu, AttentionList, StoreIcon } from '../../dist/frame.js'
+import { AppFrame, ArchwayMenu, AttentionList } from '../../dist/frame.js'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+  SidePanel,
+} from '../../dist/ui.js'
+import {
+  appMenu,
+  studioPage,
+  inboxTabs,
+  Inbox,
+  LoadingInbox,
+  Notice,
+  findResults,
+} from './pages.mjs'
 import { ATTENTION, LONG, NOW, sample, TICKETS } from './data.mjs'
 
 export function readOptions(url) {
   const query = url.searchParams
   const kept = new URLSearchParams(query)
-  kept.delete('open')
+  for (const key of ['open', 'q', 'state', 'draft', 'item', 'view', 'store', 'search', 'mode'])
+    kept.delete(key)
   return {
     path: url.pathname,
+    query: query.get('q') ?? '',
+    view: query.get('view') ?? 'all',
+    search: query.get('search'),
+    modal: query.get('modal') === '1',
+    singleOrg: query.get('orgs') === 'one',
+    disableSwitch: query.get('switch') === 'none',
+    state: query.get('state'),
+    store: query.get('store'),
+    ticket: Number(query.get('item') ?? 1),
+    draft: query.get('draft') === '1',
+    saveClears: query.get('save') === 'clears',
+    saveFails: query.get('save') === 'failed',
+    compact: query.get('compact') === '1',
+    manyOrgs: query.get('orgs') === 'many',
+    org: query.get('org'),
     mode: query.get('mode') === 'dark' ? 'dark' : 'light',
-    stores: query.get('stores') ?? 'many',
+    stores: query.get('stores') ?? (query.get('console') === 'none' ? 'one' : 'many'),
     long: query.get('names') === 'long',
     allApps: query.get('apps') === 'all',
     quiet: query.get('attention') === '0',
@@ -25,9 +60,14 @@ export function readOptions(url) {
      */
     console: query.get('console') ?? 'ready',
     hold: query.get('hold') === '1',
+    /* The answer adds the number of new notifications to their entry. */
+    news: query.get('news') === '1',
+    swap: query.get('swap') === '1',
+    /* Two entries share a name and change places with the answer. */
+    twins: query.get('twins') === '1',
     /* The app's chosen store is one Console does not list. */
     unlisted: query.get('unlisted') === '1',
-    /* Without approvals and an assistant, so the app has no tabs of its own. */
+    /* Exercise the bar without approvals and the assistant. */
     bare: query.get('bare') === '1',
     /* On /menu: how trying again ends, and a mode for the menu alone. */
     then: query.get('then') === 'ready' ? 'ready' : 'failed',
@@ -42,13 +82,16 @@ function ticketList(to, current) {
   return h(
     'ul',
     { className: 'ex-tickets' },
-    TICKETS.map(([who, subject, due]) =>
+    TICKETS.map(([who, subject, due], index) =>
       h(
         'li',
         { key: who },
         h(
           'a',
-          { href: to('/inbox/ticket'), 'aria-current': who === current ? 'true' : undefined },
+          {
+            href: to('/inbox/ticket', { item: index }),
+            'aria-current': who === current ? 'true' : undefined,
+          },
           h('span', { className: 'ex-who' }, who),
           h('span', { className: 'ex-due' }, due),
           h('span', { className: 'ex-subject' }, subject)
@@ -87,7 +130,7 @@ function useConsole({ console: kind, hold }, answer) {
     return () => clearTimeout(timer)
     /* The sample answer is made new on each render and never changes, so only kind is watched. */
   }, [kind])
-  return received
+  return [received, () => setReceived(answer)]
 }
 
 let mounts = 0
@@ -111,20 +154,10 @@ function MountCount() {
   )
 }
 
-/* The app owns search and its keys. The frame only draws the button. */
-function useSearch() {
+/* An app that still owns its own panel can keep supplying just onOpen. */
+function useLegacySearch() {
   const dialog = useRef(null)
   const onOpen = () => dialog.current?.showModal()
-  useEffect(() => {
-    const onKeyDown = (event) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault()
-        onOpen()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
   const element = h(
     'dialog',
     { ref: dialog, className: 'ex-search', 'aria-label': 'Jump to' },
@@ -162,67 +195,86 @@ const storeMenu = (to, currentId) => ({
     },
     { label: 'Apps', items: [item('reviews', 'Reviews', 'star', to('/reviews'))] },
   ],
-  settings: { id: 'settings', label: 'Store settings', href: '#settings' },
+  settings: { id: 'settings', label: 'Store settings', href: to('/studio/commerce/settings') },
 })
 
 const PAGES = {
+  '/canvas': ({ to, options }) => ({
+    back: options.state === 'detail' ? { label: 'Automations', href: to('/canvas') } : undefined,
+    actions:
+      options.view === 'edit' ? { primary: { label: 'Publish', onSelect: () => {} } } : undefined,
+    appSlug: 'flows',
+    appName: 'Automations',
+    title: 'Welcome series',
+    nav: appMenu('flows', 'Automations', to),
+    body: h(
+      'div',
+      { className: 'ex-flex-body' },
+      h('div', { className: 'ex-canvas' }, h('span', null, 'Send welcome message'))
+    ),
+  }),
+  '/editor': ({ to }) => ({
+    appSlug: 'campaigns',
+    appName: 'Campaigns',
+    title: 'Edit template',
+    nav: appMenu('campaigns', 'Campaigns', to),
+    body: h(
+      'label',
+      { className: 'ex-editor' },
+      'Message',
+      h('textarea', { className: 'ex-note', defaultValue: 'Welcome to Fieldwork Goods.' })
+    ),
+  }),
   '/inbox': ({ to }) => ({
     appSlug: 'helpdesk',
     appName: 'Help Desk',
     title: 'Inbox',
-    nav: {
-      kind: 'menu',
-      currentId: 'inbox',
-      groups: [
-        {
-          items: [
-            item('inbox', 'Inbox', 'inbox', to('/inbox'), 14),
-            item('mine', 'Mine', 'people', '#mine', 4),
-            item('closed', 'Closed', 'check', '#closed'),
-          ],
-        },
-      ],
-      settings: { id: 'settings', label: 'Help Desk settings', href: '#settings' },
-    },
+    nav: appMenu('helpdesk', 'Help Desk', to),
     stores: 'all',
     context: 'Looking at Inbox',
-    body: card(ticketList(to)),
   }),
 
-  '/inbox/ticket': ({ to }) => ({
+  '/inbox/new': ({ to }) => ({
     appSlug: 'helpdesk',
     appName: 'Help Desk',
-    title: 'Glaze chipped on arrival',
-    nav: {
-      kind: 'list',
-      back: { label: 'Inbox', href: to('/inbox'), count: 14 },
-      search: { label: 'Search the inbox', href: '#search' },
-      children: ticketList(to, 'Jon Bell'),
-    },
+    title: 'New ticket',
+    nav: appMenu('helpdesk', 'Help Desk', to),
+    back: { label: 'Inbox', href: to('/inbox') },
     stores: 'fixed',
-    actions: {
-      secondary: [
-        { label: 'Assign', onSelect: () => {} },
-        { label: 'Close', onSelect: () => {} },
-      ],
-    },
-    context: 'Looking at Jon Bell, one order and two photos',
-    body: h(
-      'div',
-      { className: 'ex-thread' },
-      card(h('strong', null, 'Jon Bell'), h('p', null, 'Both moss bowls came with chips.')),
-      card(
-        h('strong', null, 'Refund $184.00 for 2 moss bowls'),
-        h('p', null, 'Hi Jon, sorry about the chips. I have refunded the two bowls.'),
-        h('button', { type: 'button', className: 'ex-primary' }, 'Refund and send reply')
-      )
-    ),
+    context: 'Writing a ticket',
+    body: h(NewTicket),
   }),
+
+  '/inbox/ticket': ({ to, options }) => {
+    const [who, subject, , store] = TICKETS[options.ticket] ?? TICKETS[1]
+    return {
+      appSlug: 'helpdesk',
+      appName: 'Help Desk',
+      title: subject,
+      nav: {
+        kind: 'list',
+        back: { label: 'Inbox', href: to('/inbox'), count: TICKETS.length },
+        children: ticketList(to, who),
+      },
+      stores: 'fixed',
+      chosen: store,
+      context: 'Looking at ' + who,
+      body: h(
+        'div',
+        { className: 'ex-thread' },
+        card(
+          h('strong', null, who),
+          h('p', null, who === 'Jon Bell' ? 'Both moss bowls came with chips.' : subject)
+        ),
+        h('label', null, 'Reply to ' + who, h('textarea', { className: 'ex-note' }))
+      ),
+    }
+  },
 
   '/routes/route': ({ to }) => ({
     appSlug: 'connections',
     appName: 'Connections',
-    title: 'Orders to Meta',
+    title: 'Orders to fulfillment',
     back: { label: 'Routes', href: to('/routes') },
     nav: {
       kind: 'menu',
@@ -233,7 +285,7 @@ const PAGES = {
     chosen: 'wholesale',
     actions: { primary: { label: 'Sign in again', onSelect: () => {} } },
     context: 'Looking at this route',
-    body: card(h('p', null, 'Meta signed out at 8:22. 201 events are waiting.')),
+    body: card(h('p', null, 'The connection signed out at 8:22. 201 events are waiting.')),
   }),
 
   '/review': ({ to }) => ({
@@ -290,7 +342,11 @@ const PAGES = {
           ],
         },
       ],
-      settings: { id: 'settings', label: 'Connections settings', href: '#settings' },
+      settings: {
+        id: 'settings',
+        label: 'Connections settings',
+        href: to('/studio/connections/settings'),
+      },
     },
     stores: 'all',
     chosen: 'wholesale',
@@ -299,7 +355,7 @@ const PAGES = {
       secondary: [{ label: 'Import', onSelect: () => {} }],
     },
     context: 'Looking at Routes',
-    body: card(h('p', null, 'Meta signed out at 8:22. 201 events are waiting.')),
+    body: card(h('p', null, 'The connection signed out at 8:22. 201 events are waiting.')),
   }),
 
   '/orders': ({ to }) => ({
@@ -347,7 +403,7 @@ const PAGES = {
 
   '/home': ({ to, data, options, answered }) => ({
     appSlug: null,
-    appName: 'Home',
+    appName: 'Console',
     title: 'Home',
     nav: {
       kind: 'menu',
@@ -401,11 +457,19 @@ function consoleAnswer(data, to) {
     attention: data.attention,
     links: {
       home: to('/home'),
-      stores: '#stores',
-      people: '#people',
+      stores: to('/studio/console/stores'),
+      people: to('/studio/console/people'),
       attention: to('/home'),
-      orgSettings: '#organization',
-      mySettings: '#me',
+      orgSettings: to('/studio/console/settings'),
+      mySettings: to('/studio/console/settings/profile'),
+      ...(data.org.role === 'owner'
+        ? {
+            turnOnApp: to('/studio/console/apps'),
+            addStore: to('/studio/console/stores'),
+            invite: to('/studio/console/people'),
+            newOrg: to('/studio/console/settings'),
+          }
+        : {}),
     },
   }
 }
@@ -476,30 +540,292 @@ function OwnButton({ options }) {
 }
 
 export function Example({ options }) {
-  return h(options.path === '/menu' ? OwnButton : Frame, { options })
+  if (options.path === '/menu') return h(OwnButton, { options })
+  if (options.path === '/editor') return h('div', { 'data-menu': 'hidden' }, h(Frame, { options }))
+  if (options.state === 'popover')
+    return h(
+      Frame,
+      { options },
+      h(
+        Popover,
+        { defaultOpen: true },
+        h(PopoverTrigger, null, 'Options'),
+        h(PopoverContent, { 'aria-label': 'Options' }, h('button', null, 'Sort'))
+      )
+    )
+  if (options.state === 'panel')
+    return h(Frame, { options }, h(SidePanel, { title: 'Filters', onClose: () => {} }, 'Status'))
+  if (options.modal || options.search === 'dialog') return h(DialogExample, { options })
+  if (options.search === 'inline') return h(InlineSearch, { options })
+  return h(Frame, { options })
 }
 
-function Frame({ options }) {
-  const to = (path) => `${path}${options.keep}`
+/* The app remembers the original button when its own search dialog opens. */
+function DialogExample({ options }) {
+  const [open, setOpen] = useState(options.modal)
+  const [calls, setCalls] = useState(0)
+  const origin = useRef(null)
+  const owned = options.search === 'dialog'
+  function show() {
+    origin.current = document.activeElement
+    setCalls((n) => n + 1)
+    setOpen(true)
+  }
+  return h(
+    Frame,
+    { options, searchOverride: owned ? { label: 'Jump to', onOpen: show } : undefined },
+    h(
+      'button',
+      { type: 'button', className: 'aui-frame-button ex-origin', onClick: show },
+      owned ? 'Find a ticket' : 'Review draft'
+    ),
+    h(
+      Dialog,
+      { open, onOpenChange: setOpen },
+      h(
+        DialogContent,
+        {
+          className: 'ex-local-modal',
+          'data-opens': calls,
+          onCloseAutoFocus: (event) => {
+            if (origin.current) {
+              event.preventDefault()
+              origin.current.focus()
+            }
+          },
+        },
+        h(DialogTitle, null, owned ? 'Find a ticket' : 'Review draft'),
+        h(
+          DialogDescription,
+          null,
+          owned ? 'Search the inbox.' : 'Check your reply before sending.'
+        ),
+        h('input', { 'aria-label': owned ? 'Ticket' : 'Reply', className: 'ex-note' })
+      )
+    )
+  )
+}
+
+/* Updating an app-owned counter gives the frame a fresh callback after each request. */
+function InlineSearch({ options }) {
+  const [calls, setCalls] = useState(0)
+  const [revision, setRevision] = useState(0)
+  const failed = useRef(false)
+  useEffect(() => {
+    const refresh = () => setRevision((n) => n + 1)
+    window.addEventListener('ex:refresh', refresh)
+    return () => window.removeEventListener('ex:refresh', refresh)
+  }, [])
+  const search = {
+    label: 'Search the inbox',
+    onSearch: async (query, scope) => {
+      // Bound a broken caller so this example can report repeated requests without hanging.
+      if (calls < 8) setCalls((n) => n + 1)
+      if (query === 'retry' && !failed.current) {
+        failed.current = true
+        throw new Error('Try again')
+      }
+      return TICKETS.slice(0, 3).map(([name, subject], index) => ({
+        id: String(index),
+        label: name,
+        detail: subject,
+        hint: scope,
+        onSelect: () => window.location.assign('/inbox/ticket?item=' + index),
+      }))
+    },
+  }
+  return h(
+    Frame,
+    { options, searchOverride: search },
+    h(
+      'output',
+      { className: 'ex-search-count', 'data-calls': calls, 'data-revision': revision },
+      'Searches: ' + calls
+    )
+  )
+}
+
+function NewTicket() {
+  const [saved, setSaved] = useState(false)
+  return h(
+    'form',
+    {
+      className: 'ex-card',
+      onSubmit: (event) => {
+        event.preventDefault()
+        setSaved(true)
+      },
+    },
+    h('label', null, 'Subject', h('input', { className: 'ex-note', required: true })),
+    h('label', null, 'Message', h('textarea', { className: 'ex-note', required: true })),
+    h('button', { className: 'aui-frame-button aui-frame-button--primary' }, 'Save draft'),
+    saved && h('p', { role: 'status' }, 'Draft saved.')
+  )
+}
+
+function useListFilter(active) {
+  const [filter, setFilter] = useState('')
+  const [visible, setVisible] = useState(false)
+  const input = useRef(null)
+  useEffect(() => {
+    if (!active) return
+    function show(event) {
+      if (
+        event.key !== '/' ||
+        event.defaultPrevented ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey
+      )
+        return
+      if (
+        event.target.closest?.('input, textarea, [contenteditable], [role="dialog"], [role="menu"]')
+      )
+        return
+      event.preventDefault()
+      if (visible) input.current.focus()
+      else setVisible(true)
+    }
+    window.addEventListener('keydown', show)
+    return () => window.removeEventListener('keydown', show)
+  }, [active, visible])
+  useEffect(() => {
+    if (visible) input.current?.focus()
+  }, [visible])
+  return {
+    filter: filter.trim().toLowerCase(),
+    field: h('input', {
+      className: 'ex-filter',
+      ref: input,
+      hidden: !visible,
+      type: 'search',
+      value: filter,
+      placeholder: 'Find in this list',
+      'aria-label': 'Find in this list',
+      onChange: (event) => setFilter(event.target.value),
+      onKeyDown: (event) => {
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          setFilter('')
+          setVisible(false)
+          document.querySelector('main')?.focus()
+        }
+      },
+    }),
+  }
+}
+
+function useTheme(initial) {
+  const [value, onChange] = useState(initial)
+  useEffect(() => {
+    const system = window.matchMedia('(prefers-color-scheme: dark)')
+    const update = () => {
+      document.documentElement.dataset.dsMode =
+        value === 'auto' ? (system.matches ? 'dark' : 'light') : value
+    }
+    update()
+    system.addEventListener('change', update)
+    return () => system.removeEventListener('change', update)
+  }, [value])
+  return { value, onChange }
+}
+
+function Frame({ options, searchOverride, children }) {
   const data = sample(options)
-  const state = useConsole(options, consoleAnswer(data, to))
-  const search = useSearch()
+  const theme = useTheme(options.mode)
+  const [orgId, setOrgId] = useState(options.org)
+  const [status, setStatus] = useState('')
+  const [requested, setRequested] = useState(false)
+  const [issue, setIssue] = useState(options.state)
+  const [questions, setQuestions] = useState([])
+  const [assistantOpen, setAssistantOpen] = useState(options.open === 'assistant')
+  const [more, setMore] = useState(false)
+  const [drafts, setDrafts] = useState({})
+  const [reply, setReply] = useState(
+    options.draft ? 'Hi Jon, I can send two replacement bowls.' : ''
+  )
+  const [view, setView] = useState(options.view)
+  const [selected, setSelected] = useState()
+  const legacy = useLegacySearch()
+
+  const to = (path, params = {}) => {
+    const query = new URLSearchParams(options.keep)
+    if (orgId) query.set('org', orgId)
+    if (theme.value === 'dark') query.set('mode', theme.value)
+    for (const [key, value] of Object.entries(params)) query.set(key, value)
+    return path + (query.size ? '?' + query : '')
+  }
+  const [state, retry] = useConsole(options, consoleAnswer(data, to))
   const answered = typeof state === 'object' && state !== null
-  const page = (PAGES[options.path] ?? PAGES['/inbox'])({ to, data, options, answered })
-  /* The app keeps a store's name and host with its id, so the header can say it at once. */
+  let source = state
+  if (answered) {
+    const orgs = [state.org, ...state.otherOrgs]
+    const org = orgs.find((o) => o.id === orgId) ?? state.org
+    source = consoleAnswer(
+      {
+        ...data,
+        org: issue === 'denied' ? { ...org, role: 'member' } : org,
+        otherOrgs: orgs.filter((o) => o !== org),
+        apps: data.apps.map((app) => ({ ...app, url: to(app.url) })),
+      },
+      to
+    )
+  }
+
+  const slug = options.path.split('/')[2]
+  const studio =
+    options.path.startsWith('/studio/') &&
+    (slug === 'console' || data.apps.some((a) => a.slug === slug))
+  const inbox =
+    ['/', '/inbox'].includes(options.path) || /^\/studio\/helpdesk(?:\/inbox)?$/.test(options.path)
+  const page =
+    studio && !inbox
+      ? studioPage(
+          slug,
+          data.apps.find((a) => a.slug === slug)?.name ?? 'Console',
+          to,
+          options.path
+        )
+      : (PAGES[options.path] ?? PAGES['/inbox'])({ to, data, options, answered })
+  const filter = useListFilter(inbox && !issue)
   const pick = (id) => {
-    const found = data.stores.find((candidate) => candidate.id === id)
+    const found = data.stores.find((store) => store.id === id)
     return found && { kind: 'store', ...found }
   }
-  const [chosen, setChosen] = useState(
-    () =>
-      (options.unlisted ? UNLISTED : pick(page.chosen)) ??
-      (data.stores.length === 1 ? pick('goods') : { kind: 'all' })
-  )
-  const [questions, setQuestions] = useState([])
-
-  /* An app with one store names it itself, so it shows before Console answers. */
-  const own = data.stores[0]
+  const chosen =
+    selected ??
+    (options.unlisted
+      ? UNLISTED
+      : pick(issue === 'off' ? 'kiln' : (options.store ?? page.chosen))) ??
+    (data.stores.length === 1 ? pick('goods') : { kind: 'all' })
+  const key = (choice) => (choice.kind === 'store' ? choice.id : choice.kind)
+  const forChoice = (choice) =>
+    TICKETS.filter((ticket) => choice.kind === 'all' || ticket[3] === choice.id)
+  const tickets = forChoice(chosen)
+  const onChoose = (choice) => {
+    if (key(chosen) === key(choice)) return
+    setSelected(choice)
+    setReply(drafts[key(choice)] ?? '')
+    setMore(false)
+    if (!forChoice(choice).some((t) => t[4] === view)) setView('all')
+    if (issue === 'off') setIssue(null)
+  }
+  const draft =
+    inbox && reply.trim()
+      ? {
+          message:
+            'Your reply to Jon Bell is unsent. We will keep it as a draft for when you come back.',
+          save: () => {
+            if (options.saveFails) throw new Error('Saving failed')
+            setDrafts((previous) => ({ ...previous, [key(chosen)]: reply }))
+            if (options.saveClears) {
+              setReply('')
+              return new Promise((resolve) => setTimeout(resolve, 100))
+            }
+          },
+        }
+      : undefined
+  const own = pick(page.chosen) ?? data.stores[0]
   const store =
     page.stores === 'fixed'
       ? own && { kind: 'fixed', name: own.name, host: own.host }
@@ -507,57 +833,247 @@ function Frame({ options }) {
         ? {
             kind: 'menu',
             chosen,
-            onChoose: setChosen,
-            all: data.stores.length > 1 ? {} : undefined,
-            none: data.stores.length > 1 ? { detail: 'General inbox' } : undefined,
+            onChoose,
+            stores: state === 'none' ? data.stores : undefined,
+            all:
+              data.stores.length > 1
+                ? { detail: inbox ? TICKETS.length + ' open tickets' : undefined }
+                : undefined,
+            summary: inbox && !issue ? tickets.length + ' open' : undefined,
+            draft,
+            confirmId: options.open === 'confirm' ? 'eu' : undefined,
           }
         : undefined
+  const ask = (question) => {
+    setAssistantOpen(true)
+    setQuestions((asked) => [...asked, question || 'What should I answer first?'])
+  }
+  const appName = page.appName
+  const search = {
+    label: page.appSlug ? 'Search ' + appName : 'Search',
+    shortcut: '⌘K',
+    initialQuery: options.query,
+    onSearch: async (query, scope, signal) => {
+      if (options.search === 'failed') throw new Error('Search failed')
+      if (options.search === 'empty' || issue === 'off' || issue === 'denied') return []
+      if (options.search === 'slow' || options.search === 'loading') {
+        await new Promise((resolve) => {
+          const timer = options.search === 'slow' ? setTimeout(resolve, 1200) : undefined
+          signal.addEventListener(
+            'abort',
+            () => {
+              clearTimeout(timer)
+              resolve()
+            },
+            { once: true }
+          )
+        })
+        if (signal.aborted) return []
+      }
+      return findResults({
+        slug: page.appSlug ?? 'console',
+        apps: data.apps,
+        connected: answered,
+        query,
+        scope,
+        to,
+        open: (path) => window.location.assign(path),
+      })
+    },
+    onAsk: options.bare ? undefined : ask,
+  }
+  if (inbox) {
+    const loading = issue === 'loading'
+    const count =
+      state === 'none' && data.stores.length === 1
+        ? { Inbox: 8, Mine: 2, Orders: 3, Returns: 3, Product: 2 }
+        : undefined
+    page.nav = appMenu('helpdesk', appName, to, 'inbox', false, issue ? {} : count)
+    page.context = 'Looking at Inbox, ' + (chosen.name ?? 'all stores')
+    if (!issue || loading) {
+      const visible = tickets.filter(
+        ([name, subject, , , state]) =>
+          (view === 'all' || state === view) &&
+          (name + ' ' + subject).toLowerCase().includes(filter.filter)
+      )
+      page.tabs = inboxTabs(
+        (path, params) => to(path, { ...params, store: key(chosen) }),
+        view,
+        tickets,
+        loading
+      )
+      page.actions = { primary: { label: 'New ticket', href: to('/inbox/new') } }
+      page.body = loading
+        ? h(LoadingInbox)
+        : h(
+            'div',
+            { className: options.compact ? 'ex-compact' : undefined },
+            filter.field,
+            options.draft &&
+              h(
+                'label',
+                { className: 'ex-draft' },
+                'Reply to Jon Bell',
+                h('textarea', {
+                  className: 'ex-note ex-reply',
+                  value: reply,
+                  onChange: (event) => setReply(event.target.value),
+                })
+              ),
+            visible.length
+              ? h(Inbox, {
+                  to,
+                  tickets: visible,
+                  stores: chosen.kind === 'all' ? data.stores : [],
+                  more,
+                  onMore: () => setMore(!more),
+                })
+              : h('p', { role: 'status' }, 'No matching tickets.')
+          )
+    } else if (issue === 'failed') {
+      page.body = h(Notice, {
+        title: 'The inbox did not load',
+        detail: 'Your tickets are safe. We could not reach Help Desk just now.',
+        primary: 'Try again',
+        onClick: () => setIssue(null),
+        second: 'See status',
+        href: to('/studio/console/activity'),
+      })
+    } else {
+      const off = issue === 'off'
+      page.nav = { kind: 'menu', groups: [] }
+      page.body = h(
+        Notice,
+        off
+          ? {
+              title: 'Help Desk is off for Kiln & Co',
+              detail:
+                'Turn it on to answer customers here. No messages go out until you connect an address.',
+              primary: 'Turn on Help Desk',
+              onClick: () => window.location.assign(to('/studio/console/apps')),
+              second: 'Back to Fieldwork Goods',
+              href: to('/inbox', { store: 'goods' }),
+            }
+          : {
+              title: 'You do not have access to Help Desk',
+              detail:
+                'Maya Chen and Iris Holm can grant access. We will let you know when they reply.',
+              primary: requested ? 'Access requested' : 'Ask for access',
+              onClick: () => setRequested(true),
+              second: 'Console home',
+              href: to('/home'),
+            }
+      )
+    }
+  }
 
+  const account = {
+    name: issue === 'denied' ? 'Theo Park' : 'Maya Chen',
+    email: issue === 'denied' ? 'theo@example.com' : 'maya@example.com',
+    items: [
+      ...(source === 'none'
+        ? []
+        : [
+            {
+              label: options.news && state !== 'loading' ? 'Notifications, 3 new' : 'Notifications',
+              href: to('/studio/console/settings/notifications'),
+            },
+            { label: 'My accounts', href: to('/studio/console/settings/my-accounts') },
+          ]),
+      { label: 'Help', href: to('/studio/helpdesk/settings/help-articles') },
+      {
+        label: 'Keyboard shortcuts',
+        onSelect: () =>
+          setStatus('Press Ctrl K or ⌘K for search. Press / to find a ticket in the list.'),
+      },
+      { label: 'Sign out', onSelect: () => setStatus('Signed out of the example.') },
+    ],
+    theme,
+  }
+  if (options.swap) {
+    const labels = state === 'loading' ? ['Notifications', 'Help'] : ['Billing', 'Notifications']
+    account.items = [...labels, 'Sign out'].map((label) => ({
+      label,
+      onSelect: () => setStatus('Opened ' + label),
+    }))
+  }
+  if (options.twins && (!options.swap || state !== 'loading')) {
+    const pages = state === 'loading' ? ['first', 'second'] : ['second', 'first']
+    account.items = [
+      ...pages.map((name) => ({ label: 'Open', onSelect: () => setStatus('Opened ' + name) })),
+      { label: 'Sign out', onSelect: () => setStatus('Opened Sign out') },
+    ]
+  }
+  const showInbox = inbox && !issue
+  const assistant = options.bare
+    ? undefined
+    : {
+        name: 'Assistant',
+        open: assistantOpen,
+        onOpenChange: setAssistantOpen,
+        context: page.context,
+        content: h(
+          'div',
+          { className: 'ex-chat' },
+          showInbox && h('p', { className: 'ex-asked' }, 'What should I answer first?'),
+          h(
+            'p',
+            null,
+            showInbox
+              ? 'Clara Weiss is due a reply in 14 minutes. A draft is ready. Then tackle the three tickets about chipped bowls together.'
+              : 'What would you like to know about ' + page.title + '?'
+          ),
+          showInbox &&
+            h(
+              'div',
+              { className: 'ex-followups' },
+              h(
+                'a',
+                { href: to('/inbox/ticket', { item: 0 }) },
+                'Parcel stuck in customs',
+                h('span', null, 'Open')
+              ),
+              h(
+                'a',
+                { href: to('/inbox', { view: 'ready' }) },
+                'Three chipped bowls',
+                h('span', null, 'Open')
+              )
+            ),
+          questions.map((q, index) => h('p', { key: index, className: 'ex-asked' }, q))
+        ),
+        ask: { placeholder: inbox ? 'Ask about this inbox' : 'Ask about this page', onAsk: ask },
+      }
   return h(
     AppFrame,
     {
       appSlug: page.appSlug,
-      appName: page.appName,
-      console: state,
-      onSwitchOrg: () => {},
+      appName,
+      appHome:
+        page.appSlug === 'helpdesk' ? to('/inbox') : to('/studio/' + (page.appSlug ?? 'console')),
+      console: source,
+      onSwitchOrg: options.disableSwitch ? undefined : setOrgId,
+      onRetryConsole: retry,
+      organizationName: source === 'none' ? data.org.name : undefined,
       nav: page.nav,
       title: page.title,
       back: page.back,
       store,
       tabs: page.tabs,
       actions: page.actions,
-      search: search.control,
-      approvals: options.bare
-        ? undefined
-        : { href: '#approvals', count: data.attention.total ? 4 : 0 },
-      account: { name: 'Nora Reyes', items: [{ label: 'Sign out', onSelect: () => {} }] },
-      defaultOpen: options.open,
-      assistant: options.bare
-        ? undefined
-        : {
-            name: 'Assistant',
-            context: page.context,
-            content: h(
-              'div',
-              { className: 'ex-chat' },
-              h(
-                'p',
-                null,
-                h(StoreIcon, { kind: 'archway' }),
-                ' Three tickets this morning report chipped glaze.'
-              ),
-              questions.map((question, index) =>
-                h('p', { key: index, className: 'ex-asked' }, question)
-              )
-            ),
-            ask: {
-              placeholder: 'Ask about this page',
-              onAsk: (question) => setQuestions((asked) => [...asked, question]),
-            },
-          },
+      search: searchOverride ?? (options.search === 'legacy' ? legacy.control : search),
+      approvals:
+        options.bare || state === 'none'
+          ? undefined
+          : { href: to('/studio/action-ledger'), count: data.attention.total ? 4 : 0 },
+      account,
+      defaultOpen: options.open === 'confirm' ? undefined : options.open,
+      assistant,
     },
-    options.console !== 'ready' && h(MountCount),
+    children,
+    ['late', 'failed'].includes(options.console) && h(MountCount),
+    status && h('p', { role: 'status' }, status),
     page.body,
-    search.element
+    options.search === 'legacy' && legacy.element
   )
 }

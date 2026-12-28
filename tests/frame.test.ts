@@ -77,6 +77,7 @@ function named(nodes: Node[], wanted: string | RegExp): Node {
 }
 
 const ORG = { id: 'org_1', name: 'Fieldwork Group', role: 'owner' }
+const OTHER_ORG = { id: 'org_2', name: 'Atelier', role: 'member' }
 const STORES = [
   { id: 'goods', name: 'Fieldwork Goods', host: 'archway' },
   { id: 'wholesale', name: 'Fieldwork Wholesale', host: 'shopify' },
@@ -282,6 +283,32 @@ test('the pages of a menu entry are a list inside it, and their links are made s
   assert.equal(named(tags(pages!, 'a'), 'Returns').attrs.href, '#')
 })
 
+test('menu and tab counts distinguish zero, loading and an omitted count', async () => {
+  const pages = [
+    { id: 'all', label: 'All', href: '/', count: 0, showZero: true },
+    { id: 'open', label: 'Waiting', href: '/open', count: 7, countLoading: true },
+    { id: 'first', label: 'First load', href: '/first', countLoading: true },
+    { id: 'closed', label: 'Closed', href: '/closed', count: 0 },
+    { id: 'other', label: 'Other', href: '/other', showZero: true },
+  ]
+  const page = await render({
+    nav: { kind: 'menu', currentId: 'all', groups: [{ items: pages }] },
+    tabs: { currentId: 'all', pages },
+  })
+  for (const label of ['Help Desk', 'Inbox pages']) {
+    const nav = named(tags(page, 'nav'), label)
+    assert.deepEqual(tags(nav, 'a').map(name), [
+      'All 0',
+      'Waiting, count loading',
+      'First load, count loading',
+      'Closed',
+      'Other',
+    ])
+    assert.equal(classed(nav, 'aui-frame-count').length, 3)
+    for (const link of tags(nav, 'a').slice(1, 3)) assert.deepEqual(drawn(link), ['…'])
+  }
+})
+
 test('tabs are a row of links in the page, before its content, named after the title', async () => {
   const page = await render({
     title: 'Reviews',
@@ -298,7 +325,8 @@ test('tabs are a row of links in the page, before its content, named after the t
   const tabs = named(tags(main!, 'nav'), 'Reviews pages')
   const links = tags(tabs, 'a')
 
-  assert.equal(main!.children[0], tabs)
+  assert.equal(main!.children[0], classed(page, 'aui-frame__heading')[0])
+  assert.equal(main!.children[1], tabs)
   assert.deepEqual(links.map(name), ['Overview', 'Requests 3', 'Widgets'])
   assert.deepEqual(
     links.map((link) => link.attrs['aria-current']),
@@ -325,25 +353,48 @@ test('without tabs, or with none to show, the page has no second menu', async ()
   }
 })
 
-test('AppFrame turns unsafe links into #, also for an app link component', async () => {
-  const page = await render({
+test('the frame makes links safe before handing them to the app router', async () => {
+  const unsafe = 'javascript:alert(1)'
+  const props = {
     ...answered({
-      apps: [{ ...APPS[1], url: 'javascript:alert(1)' }],
-      links: { ...LINKS, home: 'data:text/html,x', orgSettings: '//evil.example' },
+      otherOrgs: [OTHER_ORG],
+      apps: [{ ...APPS[1], url: unsafe }, APPS[0]],
+      links: {
+        ...LINKS,
+        home: 'data:text/html,x',
+        orgSettings: '//evil.example',
+        invite: unsafe,
+        newOrg: unsafe,
+        turnOnApp: unsafe,
+        addStore: unsafe,
+      },
     }),
-    nav: { kind: 'list', back: { label: 'Inbox', href: 'javascript:alert(2)' }, children: null },
-    defaultOpen: 'apps',
+    onSwitchOrg: () => {},
     LinkComponent: (props: Record<string, unknown>) => h('a', { ...props, 'data-custom': true }),
-  })
-
-  const links = tags(page, 'a')
-  assert.ok(
-    links.every(
-      (link) => link.attrs['data-custom'] !== undefined || link.attrs.href?.startsWith('#')
-    )
+  }
+  const check = (page: Node, names: (string | RegExp)[]) => {
+    const links = tags(page, 'a')
+    for (const wanted of names) {
+      const { attrs } = named(links, wanted)
+      assert.equal(attrs['data-custom'], 'true')
+      assert.equal(attrs.href, '#', String(wanted))
+    }
+  }
+  const list = { kind: 'list', back: { label: 'Inbox', href: unsafe }, children: null }
+  const page = await render({ ...props, nav: list, defaultOpen: 'apps' })
+  check(tags(page, 'header')[0]!, ['Help Desk', 'Fieldwork Group'])
+  check(page, ['Inbox'])
+  check(role(page, 'dialog')[0]!, [/^Help Desk/, 'Console home', 'Turn on an app'])
+  check(await render({ ...props, defaultOpen: 'org' }), [
+    'Organization settings',
+    'Invite people',
+    'New organization',
+  ])
+  check(await render({ ...props, store: STORE_MENU, defaultOpen: 'store' }), ['Add a store'])
+  check(
+    await render({ ...props, appHome: unsafe, approvals: { href: unsafe }, defaultOpen: 'menu' }),
+    ['Help Desk', 'Approvals']
   )
-  for (const wanted of [/^Help Desk/, /^Home/, /^Fieldwork Group settings/, /^Inbox/])
-    assert.equal(named(links, wanted).attrs.href, '#', String(wanted))
 })
 
 test('AppFrame turns an unsafe menu link into # before an app link component gets it', async () => {
@@ -360,20 +411,16 @@ test('AppFrame turns an unsafe menu link into # before an app link component get
     assert.equal(named(tags(page, 'a'), wanted).attrs.href, '#', wanted)
 })
 
-test('the Archway button names the app with no count, and the panel carries the total', async () => {
-  const page = await render({ defaultOpen: 'apps' })
-
-  named(tags(page, 'button'), 'Help Desk Fieldwork Group')
+test('the standalone menu carries the attention total and marks the current app', async () => {
+  const page = await menu({ appSlug: 'helpdesk' })
+  named(tags(page, 'button'), 'Fieldwork Group')
   const items = role(page, 'menuitem')
   assert.equal(named(items, /^Attention/).attrs.href, '/attention')
   assert.equal(name(named(items, /^Attention/)), 'Attention 7')
   assert.match(name(named(items, /^Commerce/)), /5 need attention$/)
   assert.equal(named(items, /^Help Desk/).attrs['aria-current'], 'true')
 
-  const quiet = await render({
-    defaultOpen: 'apps',
-    ...answered({ attention: { total: 0, byApp: {}, incomplete: [] } }),
-  })
+  const quiet = await menu(answered({ attention: NOTHING_WAITS }))
   assert.equal(name(named(role(quiet, 'menuitem'), /^Attention/)), 'Attention All clear')
 })
 
@@ -386,7 +433,6 @@ test('without an answer, AppFrame draws what the app knows and nothing it does n
       store: { kind: 'fixed', name: 'Fieldwork Goods', host: 'archway' },
       actions: { primary: { label: 'Reply', onSelect: () => {} } },
       assistant: { name: 'Assistant' },
-      approvals: { href: '/approvals', count: 0 },
       defaultOpen: 'apps',
     })
 
@@ -395,11 +441,11 @@ test('without an answer, AppFrame draws what the app knows and nothing it does n
     assert.match(text(page), /Fieldwork Goods/)
     named(tags(page, 'a'), 'Inbox 14')
     named(tags(page, 'button'), 'Reply')
-    named(tags(page, 'a'), 'Approvals')
+    assert.equal(named(tags(page, 'a'), 'Help Desk').attrs.href, '/inbox')
 
     assert.doesNotMatch(text(page), /Fieldwork Group|Attention|Stores|\b0\b/)
-    assert.equal(role(page, 'menu').length, 0)
-    assert.ok(!tags(page, 'button').some((button) => /^(Apps|Help Desk)/.test(name(button))))
+    assert.equal(role(page, 'dialog').length, 0)
+    assert.ok(!tags(page, 'button').some((button) => name(button).startsWith('Change ')))
     assert.ok(!tags(page, 'a').some((link) => name(link) === 'Home' || link.attrs.href === '#'))
   }
 })
@@ -407,70 +453,130 @@ test('without an answer, AppFrame draws what the app knows and nothing it does n
 const classed = (page: Node, value: string) =>
   all(page, (node) => (node.attrs.class ?? '').split(' ').includes(value))
 
-/*
- * What each place in the phone tab bar says. null when there is no bar. A menu's announcements,
- * which are kept beside its button, are no place.
- */
-function places(page: Node): string[] | null {
-  const [bar] = classed(page, 'aui-frame__tabs')
-  return bar
-    ? bar.children
-        .filter((child) => typeof child === 'string' || child.attrs.role !== 'status')
-        .map((child) => (typeof child === 'string' ? child : name(child)))
-    : null
-}
-
-test('each Console state says what it is under the app name', async () => {
-  const line = async (console: unknown) => {
-    const page = await render({ console })
-    const [second] = classed(page, 'aui-frame__where-org')
-    return second ? name(second) : null
+test('the bar keeps each home link separate from its change button, before the app navigation', async () => {
+  const page = await render({
+    ...answered({ otherOrgs: [OTHER_ORG] }),
+    onSwitchOrg: () => {},
+    store: { ...STORE_MENU, chosen: GOODS, summary: '2 open orders' },
+    appHome: '/inbox',
+  })
+  const [bar, ...others] = tags(page, 'header')
+  assert.equal(others.length, 0)
+  assert.deepEqual(
+    all(page, (node) => ['header', 'nav', 'h1', 'main'].includes(node.tag)).map((node) => node.tag),
+    ['header', 'nav', 'main', 'h1']
+  )
+  assert.deepEqual(
+    tags(bar!, 'a').map((node) => [name(node), node.attrs.href]),
+    [
+      ['Fieldwork Group', '/home'],
+      ['Help Desk', '/inbox'],
+    ]
+  )
+  for (const link of tags(bar!, 'a')) assert.equal(tags(link, 'button').length, 0)
+  assert.deepEqual(tags(bar!, 'button').map(name), [
+    'Open menu',
+    'Change organization',
+    'Change app',
+    'Change store',
+  ])
+  for (const button of tags(bar!, 'button')) {
+    assert.equal(button.attrs['aria-haspopup'], 'dialog')
+    assert.equal(button.attrs['aria-expanded'], 'false')
   }
-
-  assert.equal(await line(ANSWER), 'Fieldwork Group')
-  assert.equal(await line('loading'), 'Loading organization')
-  assert.equal(await line('unavailable'), 'Organization unavailable')
-  assert.equal(await line('none'), null)
+  assert.match(name(bar!), /Fieldwork Group Help Desk Fieldwork Goods 2 open orders/)
+  assert.equal(named(tags(await render(), 'a'), 'Help Desk').attrs.href, '/help')
 })
 
-test('the phone tab bar holds Home and Apps until there is no Console to come', async () => {
-  const own = { approvals: { href: '/approvals' }, assistant: { name: 'Assistant' } }
-  const bar = async (console: unknown, props = {}) => places(await render({ console, ...props }))
+test('a change requires another destination and a way to choose it', async () => {
+  const only = answered({ apps: [APPS[1]] })
+  for (const props of [
+    { ...only, defaultOpen: 'apps' },
 
-  assert.deepEqual(await bar(ANSWER, own), ['Home', 'Approvals', 'Apps', 'Assistant'])
-  assert.deepEqual(await bar('loading', own), [
-    '',
-    'Approvals',
-    'Loading organization',
-    'Assistant',
-  ])
-  assert.deepEqual(await bar('unavailable', own), [
-    '',
-    'Approvals',
-    'Organization unavailable',
-    'Assistant',
-  ])
-  /* The short word fits a quarter of a narrow phone. It is not read out twice. */
-  const [shown] = classed(await render({ console: 'unavailable', ...own }), 'aui-frame__tab-note')
-  assert.ok(drawn(shown!).includes('Unavailable'))
-  assert.deepEqual(await bar('none', own), ['Approvals', 'Assistant'])
-
-  assert.deepEqual(await bar(ANSWER), ['Home', 'Apps'])
-  assert.deepEqual(await bar('loading'), ['', 'Loading organization'])
-  assert.deepEqual(await bar('unavailable'), ['Organization unavailable'])
-  assert.equal(await bar('none'), null)
-
-  const detail = { back: { label: 'Inbox', href: '/inbox' } }
-  assert.equal(await bar('loading', { ...own, ...detail }), null)
+    {
+      defaultOpen: 'store',
+      store: { kind: 'menu', chosen: GOODS, onChoose: () => {} },
+      ...answered({ apps: [APPS[1]], stores: [STORES[0], STORES[2]] }),
+    },
+  ]) {
+    const page = await render(props)
+    assert.equal(role(page, 'dialog').length, 0)
+    assert.deepEqual(tags(page, 'button').map(name), ['Open menu', 'Organization menu'])
+  }
 })
 
-/* A page stays mounted only while every element above it keeps its kind and its place. */
+test('the organization menu keeps granted links when switching is unavailable', async () => {
+  for (const props of [
+    { ...answered({}), onSwitchOrg: () => {} },
+    answered({ otherOrgs: [OTHER_ORG] }),
+  ]) {
+    const page = await render({ ...props, defaultOpen: 'org' })
+    const panel = role(page, 'dialog')[0]!
+    named(tags(panel, 'h2'), 'Organization menu')
+    assert.deepEqual(
+      tags(panel, 'a').map((link) => link.attrs.href),
+      ['/home', '/attention', '/stores', '/org', '/people', '/me']
+    )
+    assert.equal(tags(panel, 'input').length, 0)
+  }
+})
+
+test('the phone menu offers the same scopes, pages and approvals', async () => {
+  const page = await render({
+    ...answered({ otherOrgs: [OTHER_ORG] }),
+    onSwitchOrg: () => {},
+    defaultOpen: 'menu',
+    store: STORE_MENU,
+    approvals: { href: '/approvals', count: 3 },
+  })
+  assert.equal(named(tags(page, 'button'), 'Open menu').attrs['aria-expanded'], 'true')
+  const panel = role(page, 'dialog')[0]!
+  named(tags(panel, 'h2'), 'Menu')
+  assert.deepEqual(tags(panel, 'button').map(name), [
+    'Close',
+    'Change organization',
+    'Change app',
+    'Change store',
+  ])
+  assert.deepEqual(
+    tags(panel, 'a').map((link) => link.attrs.href),
+    ['/home', '/help', '/inbox', '/closed', '/approvals']
+  )
+  named(tags(panel, 'a'), 'Approvals 3')
+  const independent = await render({
+    console: 'none',
+    defaultOpen: 'menu',
+    approvals: { href: '/approvals', count: 0 },
+  })
+  named(tags(independent, 'a'), 'Approvals')
+})
+
+test('Console loading, failure and independent mode have distinct names and recovery actions', async () => {
+  for (const [console, label] of [
+    ['loading', 'Loading organization Help Desk'],
+    ['unavailable', 'Organization unavailable Help Desk'],
+    ['none', 'Help Desk'],
+  ] as const) {
+    const page = await render({ console, onRetryConsole: () => {} })
+    const notice = role(page, 'status')
+    assert.equal(name(tags(page, 'header')[0]!), label)
+    if (console === 'unavailable') {
+      assert.match(text(notice[0]!), /Console is not answering/)
+      named(tags(notice[0]!, 'button'), 'Try again')
+    } else {
+      assert.equal(notice.length, 0)
+    }
+  }
+  const failed = await render({ console: 'unavailable' })
+  assert.ok(!tags(failed, 'button').some((node) => name(node) === 'Try again'))
+})
+
+/* The failure notice can precede the page body inside the same main element. */
 test('the page sits at the same place in the frame whatever Console says', async () => {
   const path = async (console: unknown) => {
     const page = await render({ console })
-    const chain = chains(page, []).find(
-      (nodes) => text(nodes.at(-1)!).trim() === 'Page body' && nodes.at(-1)!.tag === 'p'
-    )!
+    const chain = chains(page, []).find((nodes) => nodes.at(-1)!.tag === 'main')!
+    assert.match(text(chain.at(-1)!), /Page body/)
     return chain.map((node, depth) => {
       const siblings = depth ? chain[depth - 1]!.children : page.children
       return `${node.tag}@${siblings.indexOf(node)}`
@@ -484,17 +590,17 @@ test('the page sits at the same place in the frame whatever Console says', async
 test('before the store list arrives, the app choice holds the place and is no control', async () => {
   const held = async (store: Record<string, unknown>) => {
     const page = await render({ console: 'loading', store, defaultOpen: 'store' })
-    assert.equal(role(page, 'menu').length, 0)
-    assert.ok(!tags(page, 'button').some((button) => name(button).startsWith('Store ')))
+    assert.equal(role(page, 'dialog').length, 0)
+    assert.ok(!tags(page, 'button').some((button) => name(button) === 'Change store'))
     const [header] = tags(page, 'header')
     return text(header!).replace(/\s+/g, ' ')
   }
 
-  assert.match(await held(STORE_MENU), /Store All stores/)
-  assert.match(await held({ ...STORE_MENU, chosen: GOODS }), /Store Fieldwork Goods/)
+  assert.match(await held(STORE_MENU), /All stores/)
+  assert.match(await held({ ...STORE_MENU, chosen: GOODS }), /Fieldwork Goods/)
   assert.match(
     await held({ ...STORE_MENU, chosen: { kind: 'none' }, none: undefined }),
-    /Store Choose a store/
+    /Choose a store/
   )
 })
 
@@ -503,40 +609,52 @@ test('a chosen store Console does not list keeps the name the app gave', async (
 
   for (const stores of [ANSWER.stores, []]) {
     const page = await render({ ...answered({ stores }), store, defaultOpen: 'store' })
-    const checked = role(page, 'menuitemradio').filter(
-      (choice) => choice.attrs['aria-checked'] === 'true'
-    )
+    const checked = tags(page, 'button').filter((choice) => choice.attrs['aria-current'] === 'true')
 
-    named(tags(page, 'button'), 'Store Fieldwork Atelier')
+    named(tags(page, 'button'), 'Change store')
     assert.deepEqual(checked.map(name), ['Fieldwork Atelier Shopify'])
-    assert.match(text(tags(page, 'header')[0]!), /Help Desk, Fieldwork Atelier/)
+    assert.match(text(tags(page, 'header')[0]!), /Fieldwork Atelier/)
     assert.doesNotMatch(text(page), /Choose a store|No stores/)
   }
 })
 
-test('the phone line says neither the title again nor a broken address', async () => {
-  const line = async (props: Record<string, unknown>) => {
-    const page = await render(props)
-    const [found] = classed(page, 'aui-frame__subline')
-    const [menu] = classed(page, 'aui-frame__title-menu')
-    assert.equal(menu!.attrs['aria-describedby'], found?.attrs.id)
-    return found ? text(found).replace(/\s+/g, ' ').trim() : null
+test('a detail page names the store but offers no change, even in the phone menu', async () => {
+  const back = { label: 'Inbox', href: '/inbox' }
+  for (const parent of [{ back }, { nav: { kind: 'list', back, children: null } }]) {
+    for (const defaultOpen of ['store', 'menu']) {
+      const page = await render({ ...parent, defaultOpen, store: { ...STORE_MENU, chosen: GOODS } })
+      assert.match(text(tags(page, 'header')[0]!), /Fieldwork Goods/)
+      assert.ok(!tags(page, 'button').some((button) => name(button) === 'Change store'))
+      assert.equal(role(page, 'dialog').length, defaultOpen === 'menu' ? 1 : 0)
+    }
   }
-  const address = { kind: 'fixed', name: 'fieldwork-annex.example.com', host: 'shopify' }
+})
 
-  assert.equal(await line({ store: STORE_MENU }), 'Help Desk, all stores')
-  assert.equal(await line({ store: STORE_MENU, title: 'Help Desk' }), 'All stores')
-  assert.equal(await line({ title: 'Help Desk' }), null)
-  assert.equal(await line({ title: 'Help Desk', store: address }), address.name)
-  assert.equal(classed(await render({ store: address }), 'aui-frame__domain').length, 1)
-  assert.equal(classed(await render({ store: STORE_MENU }), 'aui-frame__domain').length, 0)
+test('an independent app can offer its own stores without an organization or app switch', async () => {
+  const page = await render({
+    console: 'none',
+    organizationName: 'Fieldwork Group',
+    defaultOpen: 'store',
+    store: { kind: 'menu', stores: STORES, chosen: GOODS, onChoose: () => {} },
+  })
+  const header = tags(page, 'header')[0]!
+  assert.equal(name(header), 'Fieldwork Group Help Desk Fieldwork Goods')
+  assert.deepEqual(tags(header, 'a').map(name), ['Help Desk'])
+  assert.deepEqual(tags(header, 'button').map(name), ['Open menu', 'Change store'])
+  const panel = role(page, 'dialog')[0]!
+  assert.equal(named(tags(panel, 'button'), 'Kiln & Co Commerce').attrs.disabled, undefined)
+  assert.doesNotMatch(text(panel), /All stores|Without a store|Add a store/)
 })
 
 test('a fixed store is named by the app, whether or not Console lists it', async () => {
   const store = { kind: 'fixed', name: 'kiln-and-co.example.com', host: 'shopify' }
 
-  for (const console of [...WITHOUT_ANSWER, ANSWER])
-    assert.match(text(await render({ console, store })), /kiln-and-co\.example\.com/)
+  for (const console of [...WITHOUT_ANSWER, ANSWER]) {
+    const page = await render({ console, store, defaultOpen: 'store' })
+    assert.match(text(page), /kiln-and-co\.example\.com/)
+    assert.equal(role(page, 'dialog').length, 0)
+    assert.ok(!tags(page, 'button').some((button) => name(button) === 'Change store'))
+  }
 })
 
 const ACCOUNT = {
@@ -603,58 +721,183 @@ test('an account with nothing to open shows who is signed in and is not a menu',
   named(role(page, 'img'), 'Nora Reyes')
 })
 
-test('search is one header button before the assistant, and shows the shortcut it is given', async () => {
-  const page = await render({
-    search: { label: 'Jump to', shortcut: 'Ctrl K', onOpen: () => {} },
-    actions: { primary: { label: 'Reply', onSelect: () => {} } },
-    assistant: { name: 'Assistant' },
-    account: ACCOUNT,
-  })
-  const [header] = tags(page, 'header')
-  const buttons = tags(header!, 'button')
-
-  assert.deepEqual(buttons.map(name).slice(-4), [
-    'Reply',
-    'Jump to',
-    'Assistant',
-    'Account, Nora Reyes',
-  ])
-  assert.ok(drawn(named(buttons, 'Jump to')).includes('Ctrl K'))
-  /* Page actions stay what the page does. */
-  const actions = all(header!, (node) => node.attrs.class === 'aui-frame__actions')[0]!
-  assert.deepEqual(tags(actions, 'button').map(name), ['Reply'])
-
-  const bare = await render()
-  assert.equal(tags(bare, 'kbd').length, 0)
+test('a theme can be changed from the account even when the app supplies no links', async () => {
+  const account = {
+    name: ACCOUNT.name,
+    email: 'nora@example.com',
+    items: [],
+    theme: { value: 'auto', onChange: () => {} },
+  }
+  const page = await render({ console: 'none', account, defaultOpen: 'account' })
+  const panel = named(role(page, 'menu'), 'Account, Nora Reyes')
+  assert.match(text(panel), /nora@example\.com/)
+  assert.deepEqual(
+    role(panel, 'menuitemradio').map((item) => [name(item), item.attrs['aria-checked']]),
+    [
+      ['Light', 'false'],
+      ['Dark', 'false'],
+      ['Auto', 'true'],
+    ]
+  )
 })
 
-test('the title and actions are boxed apart from the tools, so only they wrap', async () => {
+test('the account menu shows my settings, the theme and then the entries of the app', async () => {
+  const account = {
+    name: ACCOUNT.name,
+    items: [
+      { label: 'Keyboard shortcuts', icon: 'grid', shortcut: '?', onSelect: () => {} },
+      { label: 'Sign out', icon: 'arrow', href: '/sign-out' },
+      { label: 'My accounts', icon: 'chain', personal: true, href: '/accounts' },
+    ],
+    theme: { value: 'light', onChange: () => {} },
+  }
+  const page = await render({ ...answered({}), account, defaultOpen: 'account' })
+  const panel = named(role(page, 'menu'), 'Account, Nora Reyes')
+  assert.match(
+    text(panel),
+    /My settings.*My accounts.*Light.*Dark.*Auto.*Keyboard shortcuts.*Sign out/s
+  )
+  named(role(panel, 'group'), 'Theme')
+  assert.equal(role(panel, 'separator').length, 1)
+  named(role(panel, 'menuitem'), 'Keyboard shortcuts')
+})
+
+test('app-owned search keeps its shortcut and one button before the assistant', async () => {
+  const page = await render({
+    search: { label: 'Jump to', shortcut: 'Ctrl K', onOpen: () => assert.fail() },
+    assistant: { name: 'Assistant' },
+    account: ACCOUNT,
+    defaultOpen: 'search',
+  })
+  const buttons = tags(tags(page, 'header')[0]!, 'button')
+  assert.deepEqual(buttons.map(name).slice(-3), ['Jump to', 'Assistant', 'Account, Nora Reyes'])
+  const trigger = named(buttons, 'Jump to')
+  assert.ok(drawn(trigger).includes('Ctrl K'))
+  assert.equal(trigger.attrs['aria-keyshortcuts'], 'Meta+K Control+K')
+  assert.equal(role(page, 'dialog').length, 0)
+  assert.equal(tags(await render(), 'kbd').length, 0)
+})
+
+test('frame search starts in the current app and waits for the browser to request results', async () => {
+  const search = {
+    label: 'Search Help Desk',
+    initialQuery: 'receipt',
+    onSearch: () => assert.fail(),
+  }
+  const readOnly = await render({ defaultOpen: 'search', search, assistant: { name: 'Assistant' } })
+  assert.equal(role(readOnly, 'option').length, 0)
+  const page = await render({
+    defaultOpen: 'search',
+    search,
+    assistant: { name: 'Assistant', ask: { placeholder: 'Ask', onAsk: () => assert.fail() } },
+  })
+  const panel = named(role(page, 'dialog'), search.label)
+  assert.equal(panel.attrs['aria-modal'], 'true')
+  named(tags(panel, 'button'), 'Close search')
+  const input = named(role(panel, 'combobox'), search.label)
+  assert.equal(input.attrs.value, search.initialQuery)
+  const results = named(role(panel, 'listbox'), 'Search results')
+  assert.equal(input.attrs['aria-controls'], results.attrs.id)
+  assert.equal(results.attrs['aria-busy'], 'true')
+  named(role(panel, 'status'), 'Searching…')
+  assert.deepEqual(
+    role(panel, 'tab').map((tab) => [name(tab), tab.attrs['aria-selected']]),
+    [
+      ['Help Desk', 'true'],
+      ['Everywhere', 'false'],
+    ]
+  )
+  assert.deepEqual(role(results, 'option').map(name), ['Ask the assistant about “receipt”'])
+  assert.equal(
+    all(
+      results,
+      (node) => node.attrs.class === 'aui-frame-agent' && node.attrs['aria-hidden'] === 'true'
+    ).length,
+    1
+  )
+  const withoutAssistant = await render({ defaultOpen: 'search', search })
+  assert.equal(role(withoutAssistant, 'option').length, 0)
+  const noHandler = await render({ search: { label: 'Find' } })
+  assert.ok(!tags(noHandler, 'button').some((button) => name(button) === 'Find'))
+})
+
+test('the title and page actions stay outside the bar', async () => {
   const page = await render({
     search: { label: 'Jump to', onOpen: () => {} },
     actions: { primary: { label: 'Reply', onSelect: () => {} } },
     account: ACCOUNT,
   })
-  const [box] = all(page, (node) => node.attrs.class === 'aui-frame__page')
+  const [box] = classed(page, 'aui-frame__page')
 
+  assert.equal(tags(tags(page, 'header')[0]!, 'h1').length, 0)
   assert.equal(tags(box!, 'h1').length, 1)
   const inBox = tags(box!, 'button').map(name)
   assert.ok(inBox.includes('Reply'))
   assert.ok(!inBox.includes('Jump to') && !inBox.includes('Account, Nora Reyes'))
 })
 
-/* Layout needs a browser, so this only holds the rule that puts a lone title on the search line. */
-test('the title box is as tall as the header row and centers what is in it', async () => {
-  const css = await readFile(new URL('../dist/shell.css', import.meta.url), 'utf8')
-  const [rule] = /\.aui-frame__page \{\s*display: flex;[^}]*\}/.exec(css)!
+test('the heading renders only the actions an app supplies', async () => {
+  for (const actions of [
+    undefined,
+    {},
+    { content: false },
+    { content: '' },
+    { content: [null, false] },
+  ]) {
+    assert.equal(classed(await render({ actions }), 'aui-frame__actions').length, 0)
+  }
+  const page = await render({ actions: { primary: { label: 'Reply', onSelect: () => {} } } })
+  assert.equal(classed(page, 'aui-frame__actions').length, 1)
+})
 
-  assert.match(rule, /align-self: stretch;/)
-  assert.match(rule, /align-items: center;/)
+test('the title row puts the parent before the title and ends with one primary action', async () => {
+  const page = await render({
+    back: { label: 'All mail', href: '/mail' },
+    actions: {
+      secondary: [{ label: 'Forward', href: '//evil.example' }],
+      primary: { label: 'Reply', onSelect: () => {} },
+    },
+  })
+  const row = classed(page, 'aui-frame__page')[0]!
+  assert.deepEqual(all(row, (n) => ['a', 'button', 'h1'].includes(n.tag)).map(name), [
+    'All mail',
+    'Inbox',
+    'Forward',
+    'Reply',
+  ])
+  assert.equal(named(tags(row, 'a'), 'All mail').attrs.href, '/mail')
+  assert.equal(named(tags(row, 'a'), 'Forward').attrs.href, '#')
+  assert.deepEqual(classed(row, 'aui-frame-button--primary').map(name), ['Reply'])
+})
+
+test('settings replace the app menu and lead back to the app', async () => {
+  const settings = { id: 'settings', label: 'Help Desk settings', href: '/settings' }
+  const groups = [
+    ...BASE.nav.groups,
+    { label: 'Manage', items: [{ id: 'team', label: 'Team', href: '/team' }] },
+  ]
+  const page = await render({ nav: { ...BASE.nav, groups, settings } })
+  const nav = named(tags(page, 'nav'), 'Help Desk')
+  assert.deepEqual(tags(nav, 'a').map(name), ['Inbox 14', 'Closed', 'Team', 'Help Desk settings'])
+  assert.deepEqual(role(nav, 'group').map(name), ['Manage Team'])
+  const back = { label: 'Back to Help Desk', href: '//evil.example' }
+  const preferences = await render({
+    nav: {
+      kind: 'menu',
+      back,
+      settings,
+      groups: [{ items: [{ id: 'edit', label: 'Edit replies', href: '/edit' }] }],
+    },
+  })
+  const links = tags(named(tags(preferences, 'nav'), 'Help Desk'), 'a')
+  assert.deepEqual(links.map(name), ['Back to Help Desk', 'Edit replies'])
+  assert.equal(links[0]!.attrs.href, '#')
 })
 
 test('the panel says once that nothing was counted', async () => {
   const incomplete = APPS.map((app) => app.slug)
   const open = async (props: Record<string, unknown>) =>
-    role(await render({ defaultOpen: 'apps', ...answered(props) }), 'menuitem')
+    role(await menu(answered(props)), 'menuitem')
   const unread = (items: readonly Node[]) => items.filter((item) => /Not read$/.test(name(item)))
 
   const none = await open({ attention: { total: 0, byApp: {}, incomplete } })
@@ -676,10 +919,10 @@ test('the panel says once that nothing was counted', async () => {
   assert.equal(name(named(clear, /^Attention/)), 'Attention All clear')
 })
 
-test('the Attention row has the warning color only while something waits', async () => {
+test('the Attention icon signals a warning only while something waits', async () => {
   const waiting = async (total: number, incomplete: readonly string[]) => {
     const attention = { total, byApp: total ? { helpdesk: total } : {}, incomplete }
-    const page = await render({ defaultOpen: 'apps', ...answered({ attention }) })
+    const page = await menu(answered({ attention }))
     return named(role(page, 'menuitem'), /^Attention/).attrs['data-waiting']
   }
 
@@ -689,31 +932,18 @@ test('the Attention row has the warning color only while something waits', async
   assert.equal(await waiting(0, ['flows']), undefined)
 })
 
-test('Console draws the same menu on its own button, with its own entries after Stores', async () => {
-  const { ArchwayMenu } = await import('../dist/frame.js')
-  const inApp = role(await render({ defaultOpen: 'apps', appSlug: null }), 'menuitem').map(name)
-  const page = parse(
-    renderToStaticMarkup(
-      h(
-        ArchwayMenu as unknown as (props: Record<string, unknown>) => null,
-        {
-          console: ANSWER,
-          appSlug: null,
-          defaultOpen: true,
-          places: [
-            { label: 'Turn on an app', href: '/apps', icon: 'grid' },
-            { label: 'Unsafe', href: 'javascript:alert(1)', icon: 'clock' },
-          ],
-        },
-        h('button', { type: 'button' }, 'Fieldwork Group')
-      )
-    )
-  )
+test('Console adds its own entries after Stores in the standalone menu', async () => {
+  const defaults = role(await menu(), 'menuitem').map(name)
+  const page = await menu({
+    places: [
+      { label: 'Turn on an app', href: '/apps', icon: 'grid' },
+      { label: 'Unsafe', href: 'javascript:alert(1)', icon: 'clock' },
+    ],
+  })
   const items = role(page, 'menuitem')
-
   assert.deepEqual(
     items.map(name).filter((item) => !/^(Turn on|Unsafe)/.test(item)),
-    inApp
+    defaults
   )
   const after = items.map(name).findIndex((item) => item.startsWith('Stores')) + 1
   assert.equal(name(items[after]!), 'Turn on an app')
@@ -904,9 +1134,6 @@ test('only the address the caller names is marked as the current page', async ()
     assert.deepEqual(await marked(href), [href])
   /* The Attention row shares its address with Home in Console, and is not a page of its own. */
   assert.deepEqual(await marked('/attention'), [])
-
-  const home = await render({ appSlug: null, defaultOpen: 'apps' })
-  assert.equal(named(role(home, 'menuitem'), 'Home').attrs['aria-current'], 'page')
 })
 
 test('the panel says which counts may be too low', async () => {
@@ -915,7 +1142,7 @@ test('the panel says which counts may be too low', async () => {
     byApp: { helpdesk: 2, commerce: 5 },
     incomplete: ['helpdesk', 'flows'],
   }
-  const items = role(await render({ defaultOpen: 'apps', ...answered({ attention }) }), 'menuitem')
+  const items = role(await menu(answered({ attention })), 'menuitem')
   const total = named(items, /^Attention/)
 
   assert.equal(name(total), 'Attention at least 7')
@@ -923,37 +1150,35 @@ test('the panel says which counts may be too low', async () => {
   assert.match(name(named(items, /^Help Desk/)), /at least 2 need attention$/)
   assert.ok(drawn(named(items, /^Help Desk/)).includes('2+'))
   assert.match(name(named(items, /^Automations/)), /Not read$/)
+  const quiet = await menu({ ...answered({ attention }), hideUnreadText: true })
+  assert.doesNotMatch(name(named(role(quiet, 'menuitem'), /^Automations/)), /Not read/)
+  assert.match(name(named(role(quiet, 'menuitem'), /^Help Desk/)), /at least 2/)
   assert.match(name(named(items, /^Commerce/)), /5 need attention$/)
   assert.doesNotMatch(name(named(items, /^Commerce/)), /at least|Not read/)
   assert.doesNotMatch(name(named(items, /^Connections/)), /Not read/)
 })
 
 test('the panel lists Sell, Engage, Data, Run, then the organization links', async () => {
-  const page = await render({ defaultOpen: 'apps' })
-  const menu = role(page, 'menu')[0]!
+  const page = await menu()
+  const panel = role(page, 'menu')[0]!
 
   assert.deepEqual(
-    role(menu, 'group').map((group) => group.attrs['aria-label']),
+    role(panel, 'group').map((group) => group.attrs['aria-label']),
     ['Sell', 'Engage', 'Data', 'Run']
   )
-  const names = role(menu, 'menuitem').map(name)
+  const names = role(panel, 'menuitem').map(name)
   assert.deepEqual(
     names.slice(-5).map((value) => value.replace(/ \d+$/, '')),
     ['Home', 'Stores', 'People', 'Fieldwork Group settings', 'My settings']
   )
 
-  const member = await render({
-    defaultOpen: 'apps',
-    ...answered({ links: { ...LINKS, orgSettings: null } }),
-  })
+  const member = await menu(answered({ links: { ...LINKS, orgSettings: null } }))
   assert.ok(!role(member, 'menuitem').some((item) => name(item).endsWith('Group settings')))
 })
 
 test('the panel links to Stores for everyone but a person who has none and may not add one', async () => {
   const hasStores = async (over: Record<string, unknown>) =>
-    role(await render({ defaultOpen: 'apps', ...answered(over) }), 'menuitem').some((item) =>
-      name(item).startsWith('Stores')
-    )
+    role(await menu(answered(over)), 'menuitem').some((item) => name(item).startsWith('Stores'))
   const none = { stores: [], apps: ANSWER.apps.map((app) => ({ ...app, storeIds: [] })) }
   const member = { links: { ...LINKS, orgSettings: null } }
 
@@ -967,7 +1192,7 @@ test('the panel counts stores only beside an app that is on for some of them', a
   const all = ANSWER.stores.map((store) => store.id)
   const shown = async (storeIds: readonly string[]) => {
     const apps = ANSWER.apps.map((app) => (app.slug === 'flows' ? { ...app, storeIds } : app))
-    const items = role(await render({ defaultOpen: 'apps', ...answered({ apps }) }), 'menuitem')
+    const items = role(await menu(answered({ apps })), 'menuitem')
     return name(named(items, /^Automations/)).match(/\d+ stores?/)?.[0] ?? null
   }
 
@@ -978,19 +1203,142 @@ test('the panel counts stores only beside an app that is on for some of them', a
 })
 
 test('the panel links to People only for a person who may see it', async () => {
-  const page = await render({ defaultOpen: 'apps' })
+  const page = await menu()
   assert.equal(named(role(page, 'menuitem'), 'People').attrs.href, '/people')
 
-  const hidden = await render({
-    defaultOpen: 'apps',
-    ...answered({ links: { ...LINKS, people: null } }),
-  })
+  const hidden = await menu(answered({ links: { ...LINKS, people: null } }))
   assert.ok(!role(hidden, 'menuitem').some((item) => name(item) === 'People'))
 })
 
+test('the app picker groups apps, marks the active one and never infers activation from visible stores', async () => {
+  const attention = { ...ANSWER.attention, incomplete: ['helpdesk', 'flows'] }
+  const page = await render({ ...answered({ attention }), defaultOpen: 'apps' })
+  const panel = role(page, 'dialog')[0]!
+  assert.equal(named(tags(page, 'button'), 'Change app').attrs['aria-expanded'], 'true')
+  named(tags(panel, 'h2'), 'Change app')
+  named(tags(panel, 'input'), 'Find an app')
+  assert.deepEqual(role(panel, 'group').map(name), ['Sell', 'Engage', 'Data', 'Run'])
+  const links = tags(panel, 'a')
+  assert.deepEqual(links.map(name), [
+    'Commerce 5 need attention',
+    'Help Desk at least 2 need attention',
+    'Connections',
+    'Automations Not read',
+    'Console home',
+  ])
+  assert.equal(named(links, 'Console home').attrs.href, LINKS.home)
+  assert.deepEqual(
+    links.filter((link) => link.attrs['aria-current'] === 'true').map((link) => link.attrs.href),
+    ['/help']
+  )
+  const home = await render({ defaultOpen: 'apps', appSlug: null, appName: 'Console' })
+  assert.equal(named(tags(home, 'a'), 'Console').attrs.href, LINKS.home)
+  const panelLinks = tags(role(home, 'dialog')[0]!, 'a')
+  assert.ok(panelLinks.every((link) => !link.attrs['aria-current']))
+})
+
+test('the organization picker shows roles and adds a finder above seven organizations', async () => {
+  for (const count of [7, 8]) {
+    const otherOrgs = Array.from({ length: count - 1 }, (_, i) => ({
+      ...OTHER_ORG,
+      id: String(i),
+      name: 'Atelier ' + i,
+    }))
+    const page = await render({
+      ...answered({ otherOrgs }),
+      onSwitchOrg: () => {},
+      defaultOpen: 'org',
+    })
+    const panel = role(page, 'dialog')[0]!
+    named(tags(panel, 'h2'), 'Change organization')
+    assert.deepEqual(tags(panel, 'input').map(name), count > 7 ? ['Find an organization'] : [])
+    const buttons = tags(panel, 'button')
+    assert.equal(named(buttons, 'Fieldwork Group owner').attrs['aria-current'], 'true')
+    assert.equal(named(buttons, 'Atelier 0 member').attrs['aria-current'], undefined)
+    assert.deepEqual(
+      tags(panel, 'a').map((node) => node.attrs.href),
+      ['/home', '/attention', '/stores', '/org', '/people', '/me']
+    )
+  }
+})
+
+test('each picker exposes only the management links provided for this person', async () => {
+  const allowed = {
+    ...LINKS,
+    invite: '/invite',
+    newOrg: '/create',
+    turnOnApp: '/apps',
+    addStore: '/add',
+  }
+  const restricted = { ...LINKS, people: null, orgSettings: null }
+  const destinations = async (defaultOpen: string, links: Record<string, unknown>) => {
+    const page = await render({
+      ...answered({ otherOrgs: [OTHER_ORG], links }),
+      onSwitchOrg: () => {},
+      defaultOpen,
+      store: STORE_MENU,
+    })
+    return tags(role(page, 'dialog')[0]!, 'a').map((node) => node.attrs.href)
+  }
+  assert.deepEqual(await destinations('org', allowed), [
+    '/home',
+    '/attention',
+    '/stores',
+    '/org',
+    '/people',
+    '/invite',
+    '/create',
+    '/me',
+  ])
+  assert.deepEqual(await destinations('org', restricted), ['/home', '/attention', '/stores', '/me'])
+  assert.equal((await destinations('apps', allowed)).at(-1), '/apps')
+  assert.equal((await destinations('apps', restricted)).at(-1), '/home')
+  assert.deepEqual(await destinations('store', allowed), ['/add'])
+  assert.deepEqual(await destinations('store', restricted), [])
+
+  const single = await render({
+    ...answered({ apps: [APPS[1]], links: allowed }),
+    defaultOpen: 'apps',
+  })
+  assert.equal(named(tags(single, 'a'), 'Turn on an app').attrs.href, '/apps')
+})
+
+test('only a different available store can prompt the app to keep a draft', async () => {
+  const draft = { message: 'Save this reply as a draft before leaving.', save: () => assert.fail() }
+  const store = {
+    ...STORE_MENU,
+    chosen: GOODS,
+    draft,
+    onChoose: () => assert.fail(),
+    confirmId: 'wholesale',
+  }
+  const page = await render({ store })
+  const panel = role(page, 'dialog')[0]!
+  named(tags(panel, 'h2'), 'Change to Fieldwork Wholesale?')
+  named(tags(panel, 'p'), draft.message)
+  assert.deepEqual(tags(panel, 'button').map(name), ['Stay here', 'Keep draft and change'])
+  assert.match(text(tags(page, 'header')[0]!), /Fieldwork Goods/)
+  for (const overrides of [
+    { confirmId: 'goods' },
+    { confirmId: 'kiln' },
+    { confirmId: 'missing' },
+    { draft: undefined },
+  ]) {
+    const unchanged = await render({ store: { ...store, ...overrides } })
+    assert.equal(role(unchanged, 'dialog').length, 0)
+  }
+})
+
+function storeChoices(page: Node) {
+  const panel = role(page, 'dialog')[0]!
+  named(tags(panel, 'h2'), 'Change store')
+  named(tags(panel, 'input'), 'Find a store')
+  return tags(panel, 'button').filter((button) => name(button) !== 'Close')
+}
+
 test('the store menu lists all, without a store, then stores, and an off store is disabled', async () => {
   const page = await render({ defaultOpen: 'store', store: STORE_MENU })
-  const choices = role(page, 'menuitemradio')
+  const choices = storeChoices(page)
 
   assert.deepEqual(choices.map(name), [
     'All stores 2 on',
@@ -1000,11 +1348,11 @@ test('the store menu lists all, without a store, then stores, and an off store i
     'Kiln & Co Commerce Off',
   ])
   assert.deepEqual(
-    choices.map((choice) => choice.attrs['aria-disabled'] === 'true'),
+    choices.map((choice) => choice.attrs.disabled !== undefined),
     [false, false, false, false, true]
   )
-  assert.equal(choices[0]!.attrs['aria-checked'], 'true')
-  named(tags(page, 'button'), 'Store All stores')
+  assert.equal(choices[0]!.attrs['aria-current'], 'true')
+  named(tags(page, 'button'), 'Change store')
 })
 
 test('the store menu counts no stores for a person who sees none', async () => {
@@ -1015,7 +1363,7 @@ test('the store menu counts no stores for a person who sees none', async () => {
     store: STORE_MENU,
   })
 
-  assert.deepEqual(role(page, 'menuitemradio').map(name), ['All stores', 'Without a store'])
+  assert.deepEqual(storeChoices(page).map(name), ['All stores', 'Without a store'])
 })
 
 test('a store menu with nothing to offer says there are no stores', async () => {
@@ -1024,7 +1372,7 @@ test('a store menu with nothing to offer says there are no stores', async () => 
     store: { kind: 'menu', chosen: { kind: 'none' }, onChoose: () => {} },
   })
 
-  assert.ok(!tags(page, 'button').some((button) => name(button).startsWith('Store ')))
+  assert.ok(!tags(page, 'button').some((button) => name(button) === 'Change store'))
   /* In the box the switch had, so the header keeps its height and search stays where it was. */
   const [box] = classed(page, 'aui-frame__store')
   assert.match(text(box!), /No stores/)
@@ -1040,12 +1388,17 @@ test('long names stay whole in the accessible name', async () => {
     store: { ...STORE_MENU, chosen: { ...GOODS, name: `${long} Store` } },
   })
 
-  named(tags(page, 'button'), `Help Desk ${long}`)
-  named(tags(page, 'button'), `Store ${long} Store`)
+  const bar = tags(page, 'header')[0]!
+  named(tags(bar, 'a'), long)
+  assert.equal(name(classed(bar, 'aui-frame__store')[0]!), `${long} Store`)
 })
 
 test('the assistant button says whether its panel is open and points at it', async () => {
-  const assistant = { name: 'Assistant', context: 'Looking at Inbox' }
+  const assistant = {
+    name: 'Assistant',
+    context: 'Looking at Inbox',
+    ask: { placeholder: 'Ask a question', onAsk: () => {} },
+  }
   const closed = await render({ assistant })
   const opened = await render({ assistant: { ...assistant, open: true, onOpenChange: () => {} } })
 
@@ -1061,6 +1414,13 @@ test('the assistant button says whether its panel is open and points at it', asy
   const [dialog] = role(opened, 'dialog')
   assert.equal(name(tags(dialog!, 'h2')[0]!), 'Assistant')
   named(tags(dialog!, 'button'), 'Close Assistant')
+  named(tags(dialog!, 'button'), 'Ask')
+  const badges = all(opened, (node) => node.attrs.class === 'aui-frame-agent')
+  assert.deepEqual(
+    badges.map((node) => node.attrs['data-size']),
+    ['18', '20']
+  )
+  assert.ok(badges.every((node) => node.attrs['aria-hidden'] === 'true'))
 })
 
 const NOW = '2026-03-04T10:00:00Z'
@@ -1259,27 +1619,62 @@ test('AttentionList says how long, how soon, which store and from whom', async (
   assert.match(rows[1]!, /Overdue 2 days.*Waiting 2 h/)
   assert.match(rows[2]!, /From Assistant.*Waiting 9 min/)
   assert.doesNotMatch(rows[2]!, /Store/)
+  assert.equal(named(tags(page, 'span'), 'Due in 14 min').attrs['data-tone'], 'warning')
+  assert.equal(named(tags(page, 'span'), 'Overdue 2 days').attrs['data-tone'], 'danger')
 })
 
-test('every app icon has its own color, and its white glyph is readable on it', async () => {
+test('the default and named ink presets keep actions and app icons neutral in both modes', async () => {
   const css = await readFile(new URL('../dist/styles.css', import.meta.url), 'utf8')
+  for (const mode of ['light', 'dark']) {
+    for (const preset of ['', 'ink', 'teal']) {
+      const root: Node = {
+        tag: 'html',
+        attrs: { 'data-ds-mode': mode, 'data-ds-preset': preset },
+        children: [],
+      }
+      for (const token of ['accent', 'brand', 'app-glyph']) {
+        assert.equal(tokenAt(css, [root], '--ds-' + token), 'var(--ds-foreground)')
+      }
+      assert.equal(tokenAt(css, [root], '--ds-on-ink'), mode === 'dark' ? '#09090b' : '#ffffff')
+    }
+  }
   const source = await readFile(new URL('../src/frame.tsx', import.meta.url), 'utf8')
   const [, list] = /APP_GLYPHS[^{]*\{([^}]*)\}/.exec(source)!
   const slugs = [...list!.matchAll(/^\s*'?([\w-]+)'?:/gm)].map((match) => match[1]!)
-  const channel = (value: string) => {
-    const part = parseInt(value, 16) / 255
-    return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4
+  for (const slug of [...slugs, 'other']) {
+    assert.ok(css.includes(`--ds-app-${slug}: var(--ds-subtle);`), slug)
   }
+})
 
-  assert.equal(slugs.length, 14)
-  const colors = slugs.map((slug) => {
-    const hex = new RegExp(`--ds-app-${slug}: #(\\w{2})(\\w{2})(\\w{2});`).exec(css)
-    assert.ok(hex, `${slug} has no color`)
-    const [r, g, b] = [hex[1]!, hex[2]!, hex[3]!].map(channel) as [number, number, number]
-    assert.ok(1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05) >= 4.5, slug)
-    return hex.slice(1).join('')
-  })
-  assert.equal(new Set(colors).size, slugs.length)
+test('The shared assistant badge keeps its letter and has a name on its own', async () => {
+  const frame = await import('../dist/frame.js')
+  const ui = await import('../dist/ui.js')
+  assert.equal(frame.AssistantBadge, ui.AssistantBadge)
+  const standalone = renderToStaticMarkup(h(frame.AssistantBadge, { size: 24 }))
+  assert.match(standalone, /role="img" aria-label="Assistant"/)
+  assert.match(standalone, />A</)
+  const besideText = renderToStaticMarkup(h(frame.AssistantBadge, { decorative: true }))
+  assert.match(besideText, /aria-hidden="true"/)
+  assert.doesNotMatch(besideText, /role=|aria-label=/)
+})
+
+test('The chosen store keeps its own initials in the menu and on fixed pages', async () => {
+  for (const choice of [GOODS, ATELIER]) {
+    const expected = choice === GOODS ? 'FG' : 'FA'
+    for (const store of [
+      { ...STORE_MENU, chosen: choice },
+      { ...choice, kind: 'fixed' },
+    ]) {
+      const page = await render({ store })
+      const icons = all(
+        page,
+        (node) => node.attrs.class === 'aui-store-icon' && node.attrs['data-kind'] === choice.host
+      )
+      assert.equal(icons.length, 1)
+      assert.equal(icons[0]?.children.join(''), expected)
+      assert.equal(icons[0]?.attrs['aria-hidden'], 'true')
+    }
+  }
 })
 
 test('AppIcon and StoreIcon are decorative beside a name and labelled on their own', async () => {
@@ -1312,4 +1707,88 @@ test('shell.css suppresses visual focus outline on programmatically focused head
     css,
     /:is\(h1,\s*h2,\s*h3,\s*\.aui-frame__title,\s*\.aui-frame__main\)\[tabindex='-1'\]:is\(:focus,\s*:focus-visible\)\s*\{[^}]*outline:\s*none;/
   )
+})
+
+test('search shows supplied scope counts only for their query', async () => {
+  for (const query of ['tea', 'other', '']) {
+    const page = await render({
+      defaultOpen: 'search',
+      search: {
+        label: 'Find',
+        initialQuery: query,
+        onSearch: () => [],
+        scopeCounts: { query: 'tea', app: 0, everywhere: 12 },
+      },
+    })
+    const tabs = role(page, 'tab')
+    assert.deepEqual(tabs.map(drawn), query === 'tea' ? [[' 0'], [' 12']] : [[], []])
+  }
+})
+
+test('local search omits the scope switcher and leaves the results labelled', async () => {
+  const page = await render({
+    defaultOpen: 'search',
+    search: { label: 'Find', onSearchApp: () => assert.fail() },
+  })
+  const panel = named(role(page, 'dialog'), 'Find')
+  assert.equal(role(panel, 'tab').length, 0)
+  assert.equal(role(panel, 'tabpanel').length, 0)
+  named(role(panel, 'listbox'), 'Search results')
+})
+
+test('menu counts include thousands separators without an app link adapter', async () => {
+  const page = await render({
+    nav: {
+      kind: 'menu',
+      currentId: 'orders',
+      groups: [{ items: [{ id: 'orders', label: 'Orders', href: '/orders', count: 1312 }] }],
+    },
+  })
+  named(tags(page, 'a'), 'Orders 1,312')
+})
+
+test('Frame notice, disabled store and descriptive menu counts', async () => {
+  const page = await render({
+    ...answered({ stores: [{ ...STORES[0], disabledReason: 'Paused' }] }),
+    store: STORE_MENU,
+    defaultOpen: 'store',
+    nav: {
+      ...BASE.nav,
+      groups: [{ items: [{ ...BASE.nav.groups[0].items[0], countLabel: '14 open items' }] }],
+    },
+    notice: { text: 'Some apps could not be loaded', action: { label: 'Retry', onSelect() {} } },
+  })
+  assert.match(text(page), /Some apps could not be loaded/)
+  named(tags(page, 'button'), 'Retry')
+  assert.ok(tags(page, 'button').some((b) => 'disabled' in b.attrs && name(b).includes('Paused')))
+  assert.ok(
+    tags(page, 'span').some(
+      (n) => n.attrs.title === '14 open items' && text(n).includes('14 open items')
+    )
+  )
+  const apps = await render({
+    ...answered({ attention: { total: 0, byApp: {}, incomplete: ['helpdesk'] } }),
+    defaultOpen: 'apps',
+    hideUnreadText: true,
+  })
+  assert.doesNotMatch(text(apps), /Not read/)
+})
+
+test('Edit, access and currency icons match the menu stroke and view box', async () => {
+  const items = ['pencil', 'lock', 'dollar'].map((icon) => ({
+    id: icon,
+    icon,
+    label: icon,
+    href: '/' + icon,
+  }))
+  const page = await render({ nav: { ...BASE.nav, groups: [{ items }] } })
+  const paths = new Set()
+  for (const item of items) {
+    const link = tags(page, 'a').find((a) => a.attrs.href === item.href)!
+    const svg = tags(link, 'svg')[0]!
+    assert.equal(svg.attrs.viewBox, '0 0 16 16')
+    assert.equal(svg.attrs['stroke-width'], '1.5')
+    paths.add(tags(svg, 'path')[0]!.attrs.d)
+  }
+  assert.equal(paths.size, 3)
 })

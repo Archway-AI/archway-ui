@@ -1,39 +1,41 @@
 /* Archway New v3 · Open-Source Agent-First UI Stylesheet (@archwayai/ui)
-   - Light mode: Warm Stone grounds (#f8f7f5 / #fafaf9) + warm Stone-900 ink (#1c1917) alpha ramp.
-   - Dark mode: Neutral Obsidian / Carbon grounds (#09090b / #111114 / #16161a) + translucent hairlines (zero brownish Stone-900 dark surfaces).
-   - Teal primary accent (#0f766e light / #5eead4 dark).
+   - White page and stone rail in light mode, neutral greys in dark mode.
+   - Ink actions in both modes. Teal is reserved for charts.
    - Instrument Sans (tabular-nums) on data-ds-surface="app"; Instrument Serif on marketing/docs heroes.
    - Geist Mono reserved strictly for receipts, fingerprints, hashes, code, and legal clauses. */
 
 :root,
 [data-ds-theme='archway'] {
   --ds-color-scheme: light;
-  --ds-ground: #f8f7f5;
-  --ds-background: #fafaf9;
-  --ds-rail: #f3f2ef;
+  --ds-ground: #ffffff;
+  --ds-background: #ffffff;
+  --ds-rail: #fafaf9;
   --ds-surface: #f5f5f4;
   --ds-surface-strong: #f0f0ed;
   --ds-fill: #ffffff;
   --ds-overlay: #ffffff;
   --ds-card: #ffffff;
-  --ds-subtle: #f5f4f1;
-  --ds-hover: #ecece8;
+  --ds-subtle: #f5f5f4;
+  --ds-hover: #f1f0ed;
+  --ds-selected: #ededeb;
   --ds-foreground: #1c1917;
   --ds-ink-2: rgb(28 25 23 / 0.78);
   --ds-muted: #57534e;
-  --ds-dim: #78716c;
+  --ds-dim: #6c6661;
   --ds-line: rgb(28 25 23 / 0.09);
   --ds-line-soft: rgb(28 25 23 / 0.05);
-  --ds-line-strong: #78716c;
+  --ds-edge: rgb(28 25 23 / 0.14);
+  --ds-line-strong: #8c8782;
 
-  --ds-accent: #0f766e;
-  --ds-accent-soft: #eef9f7;
-  --ds-accent-edge: rgb(15 118 110 / 0.22);
-  --ds-brand: #0f766e;
-  --ds-on-brand: #ffffff;
-  --ds-brand-hover: #115e59;
-  --ds-cta-fill: var(--ds-brand);
-  --ds-cta-label: var(--ds-on-brand);
+  --ds-ink-hover: #292524;
+  --ds-on-ink: #ffffff;
+  --ds-ink-soft: #f5f5f4;
+  --ds-ink-edge: rgb(28 25 23 / 0.18);
+  --ds-chart-teal: #0f766e;
+  --ds-violet: #6d28d9;
+  --ds-violet-soft: #f5f3ff;
+  --ds-violet-edge: rgb(109 40 217 / 0.22);
+  --ds-violet-hover: #5b21b6;
 
   --ds-success: #156032;
   --ds-success-soft: #ecf6ef;
@@ -43,28 +45,7 @@
   --ds-danger: #b42318;
   --ds-danger-dot: #dc2626;
   --ds-danger-soft: #fdf0ef;
-  --ds-info: #1d4ed8;
-  --ds-info-soft: #f2f6ff;
-  --ds-agent-bar: rgb(29 78 216 / 0.45);
-
-  /* One icon color for each app, with a white glyph on top. */
-  --ds-app-commerce: #0f766e;
-  --ds-app-subscriptions: #3f7a55;
-  --ds-app-reviews: #9a6510;
-  --ds-app-convert: #b4532a;
-  --ds-app-campaigns: #4c3487;
-  --ds-app-helpdesk: #1f6a8a;
-  --ds-app-connections: #4b5563;
-  --ds-app-attribution: #76583a;
-  --ds-app-flows: #8a3b5e;
-  --ds-app-action-ledger: #1c1917;
-  --ds-app-crm: #35509a;
-  --ds-app-links: #62661c;
-  --ds-app-content: #8a3a8f;
-  --ds-app-pixel: #a2353c;
-  --ds-app-other: #57534e;
-  --ds-app-glyph: #ffffff;
-  --ds-org-tile: #0f766e;
+  --ds-assistant: #1d4ed8;
 
   --ds-radius-sm: 0.375rem;
   --ds-radius-md: 0.75rem;
@@ -100,20 +81,25 @@
   --ds-card: #16161a;
   --ds-subtle: #1c1c21;
   --ds-hover: #24242b;
+  --ds-selected: #26262b;
   --ds-foreground: #fafaf9;
   --ds-ink-2: rgb(250 250 249 / 0.84);
   --ds-muted: #d4d4d8;
   --ds-dim: #a1a1aa;
   --ds-line: rgb(250 250 249 / 0.1);
   --ds-line-soft: rgb(250 250 249 / 0.06);
+  --ds-edge: rgb(250 250 249 / 0.18);
   --ds-line-strong: #70707a;
 
-  --ds-accent: #5eead4;
-  --ds-accent-soft: rgb(94 234 212 / 0.14);
-  --ds-accent-edge: rgb(94 234 212 / 0.28);
-  --ds-brand: #5eead4;
-  --ds-on-brand: #09090b;
-  --ds-brand-hover: #99f6e4;
+  --ds-ink-hover: #e4e4e7;
+  --ds-on-ink: #09090b;
+  --ds-ink-soft: rgb(250 250 249 / 0.12);
+  --ds-ink-edge: rgb(250 250 249 / 0.24);
+  --ds-chart-teal: #5eead4;
+  --ds-violet: #c4b5fd;
+  --ds-violet-soft: rgb(196 181 253 / 0.14);
+  --ds-violet-edge: rgb(196 181 253 / 0.22);
+  --ds-violet-hover: #ddd6fe;
 
   --ds-success: #86efac;
   --ds-success-soft: rgb(134 239 172 / 0.14);
@@ -123,47 +109,111 @@
   --ds-danger: #fda4af;
   --ds-danger-dot: #f43f5e;
   --ds-danger-soft: rgb(253 164 175 / 0.14);
-  --ds-info: #93c5fd;
-  --ds-info-soft: rgb(147 197 253 / 0.14);
-  --ds-agent-bar: rgb(147 197 253 / 0.45);
-
-  /* The light color disappears on a dark ground. The other app colors stay. */
-  --ds-app-action-ledger: #52525b;
+  --ds-assistant: #93c5fd;
 
   --ds-shadow-card: 0 1px 2px rgb(0 0 0 / 0.32), 0 8px 22px -10px rgb(0 0 0 / 0.45);
   --ds-shadow-hero: 0 1px 2px rgb(0 0 0 / 0.4), 0 22px 48px -18px rgb(0 0 0 / 0.65);
   --ds-shadow-float: 0 14px 36px rgb(0 0 0 / 0.55);
 }
 
-/* Preset overrides: accent & brand only — geometry, grounds, and type stay unified. */
-[data-ds-preset='ink'] {
-  --ds-accent: #1c1917;
-  --ds-accent-soft: #f5f5f4;
-  --ds-accent-edge: rgb(28 25 23 / 0.18);
-  --ds-brand: #1c1917;
-  --ds-on-brand: #ffffff;
-  --ds-brand-hover: #292524;
+/* Resolve aliases at each mode boundary, including a dark subtree inside a light page. */
+:root,
+[data-ds-theme='archway'],
+[data-ds-mode='dark'] {
+  --ds-info: var(--ds-dim);
+  --ds-info-soft: var(--ds-subtle);
+  --ds-agent-bar: var(--ds-edge);
+  --ds-app-commerce: var(--ds-subtle);
+  --ds-app-subscriptions: var(--ds-subtle);
+  --ds-app-reviews: var(--ds-subtle);
+  --ds-app-convert: var(--ds-subtle);
+  --ds-app-campaigns: var(--ds-subtle);
+  --ds-app-helpdesk: var(--ds-subtle);
+  --ds-app-connections: var(--ds-subtle);
+  --ds-app-attribution: var(--ds-subtle);
+  --ds-app-flows: var(--ds-subtle);
+  --ds-app-action-ledger: var(--ds-subtle);
+  --ds-app-crm: var(--ds-subtle);
+  --ds-app-links: var(--ds-subtle);
+  --ds-app-knowledge: var(--ds-subtle);
+  --ds-app-content: var(--ds-subtle);
+  --ds-app-pixel: var(--ds-subtle);
+  --ds-app-other: var(--ds-subtle);
+  --ds-app-glyph: var(--ds-foreground);
+  --ds-org-tile: var(--ds-subtle);
 }
-[data-ds-mode='dark'][data-ds-preset='ink'] {
-  --ds-accent: #fafaf9;
-  --ds-accent-soft: rgb(250 250 249 / 0.12);
-  --ds-accent-edge: rgb(250 250 249 / 0.24);
-  --ds-brand: #fafaf9;
-  --ds-on-brand: #09090b;
-  --ds-brand-hover: #e4e4e7;
+
+/* Existing ink and teal callers get the same controls as the default. */
+:root,
+[data-ds-theme='archway'],
+[data-ds-mode='dark'],
+[data-ds-preset='ink'],
+[data-ds-preset='teal'],
+[data-ds-preset='violet'] {
+  --ds-accent: var(--ds-foreground);
+  --ds-accent-soft: var(--ds-ink-soft);
+  --ds-accent-edge: var(--ds-ink-edge);
+  --ds-brand: var(--ds-foreground);
+  --ds-on-brand: var(--ds-on-ink);
+  --ds-brand-hover: var(--ds-ink-hover);
+  --ds-cta-fill: var(--ds-brand);
+  --ds-cta-label: var(--ds-on-brand);
 }
 [data-ds-preset='violet'] {
-  --ds-accent: #6d28d9;
-  --ds-accent-soft: #f5f3ff;
-  --ds-accent-edge: rgb(109 40 217 / 0.22);
-  --ds-brand: #6d28d9;
-  --ds-brand-hover: #5b21b6;
+  --ds-accent: var(--ds-violet);
+  --ds-accent-soft: var(--ds-violet-soft);
+  --ds-accent-edge: var(--ds-violet-edge);
+  --ds-brand: var(--ds-violet);
+  --ds-brand-hover: var(--ds-violet-hover);
 }
-[data-ds-mode='dark'][data-ds-preset='violet'] {
-  --ds-accent: #c4b5fd;
-  --ds-accent-soft: rgb(196 181 253 / 0.14);
-  --ds-brand: #c4b5fd;
-  --ds-on-brand: #09090b;
+
+/* Shared by the frame and inline reply states. */
+.aui-frame-agent {
+  --aui-badge-height: 1.125rem;
+  --aui-badge-width: calc(var(--aui-badge-height) * 0.92);
+  --aui-badge-top: calc(var(--aui-badge-width) / 2);
+  --aui-badge-bottom: max(2px, calc(var(--aui-badge-height) * 0.12));
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--aui-badge-width);
+  height: var(--aui-badge-height);
+  border-radius: var(--aui-badge-top) var(--aui-badge-top) var(--aui-badge-bottom)
+    var(--aui-badge-bottom);
+  background: var(--ds-assistant);
+  color: var(--ds-card);
+  font: 700 0.625rem / 1 var(--ds-font-sans);
+  letter-spacing: normal;
+}
+
+@supports (width: round(nearest, 1.5px, 1px)) {
+  .aui-frame-agent {
+    --aui-badge-width: round(nearest, calc(var(--aui-badge-height) * 0.92), 1px);
+  }
+}
+
+.aui-frame-agent > span {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  transform: translateY(8%);
+}
+
+.aui-frame-agent[data-size='14'] {
+  --aui-badge-height: 0.875rem;
+  font-size: 0.5625rem;
+}
+.aui-frame-agent[data-size='20'] {
+  --aui-badge-height: 1.25rem;
+}
+.aui-frame-agent[data-size='24'] {
+  --aui-badge-height: 1.5rem;
+  font-size: 0.75rem;
+}
+.aui-frame-agent[data-size='28'] {
+  --aui-badge-height: 1.75rem;
+  font-size: 0.8125rem;
 }
 
 /* Open-Source App Shell */
@@ -187,6 +237,9 @@
 }
 .aui-shell__skip:focus-visible {
   transform: none;
+}
+.aui-shell__skip:focus-visible,
+.aui-shell__nav-item:focus-visible {
   outline: 2px solid var(--ds-foreground);
   outline-offset: 2px;
 }
@@ -215,15 +268,11 @@
   background: var(--ds-hover);
   color: var(--ds-foreground);
 }
-/* Archway New v3 Decision B: crisp white lifted active nav card + 2px teal left bar. */
+/* The current page is a grey row. Color is kept for status and for the one main action. */
 .aui-shell__nav-item[data-active='true'] {
-  background: var(--ds-card);
+  background: var(--ds-selected);
   color: var(--ds-foreground);
   font-weight: 500;
-  border-radius: 0 var(--ds-radius-sm) var(--ds-radius-sm) 0;
-  box-shadow:
-    inset 2.5px 0 0 var(--ds-accent),
-    0 1px 2px rgb(28 25 23 / 0.06);
 }
 .aui-shell__main {
   flex: 1 1 0;
@@ -293,4 +342,27 @@
 }
 [data-ds-mode='dark'] [data-ds-mode='light'] .aui-brand-mark {
   color: var(--aui-brand-color, currentColor);
+}
+
+@media (max-width: 48rem), (pointer: coarse) {
+  :where(
+    [data-slot='button']:not(
+      :is(table, [role='table'], [role='grid'], [role='cell'], [role='gridcell']) *
+    )
+  ) {
+    position: relative;
+
+    /* Start at the outer edge of the 1px border. Each button gets 4px of an 8px gap. */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      margin-block: -4px;
+    }
+
+    /* :only-child alone also matches an icon next to a text node. */
+    &[data-single-element]:has(:is(svg, img):only-child) {
+      min-inline-size: 44px;
+    }
+  }
 }

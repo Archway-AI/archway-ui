@@ -6,8 +6,260 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Upgrade checks for existing pages
+
+These changes apply even if you leave your app code as it is.
+
+- Page links inherit `AppFrame.LinkComponent`, including those in tables, empty states and
+  decision cards. Check that your adapter forwards anchor props and children, keeps modified
+  clicks and external links working, and adds icons only where intended.
+- Without `rowLabel`, the primary cell text now names the row opener in place of the record ID.
+  Check the spoken name and update tests that locate a row by ID. Supply `rowLabel` for
+  repeated names or icon-only cells.
+- Every `DataTable` now sets explicit table roles, so that a phone layout is still read as a
+  table. Check tests and scripts that select by role.
+- The actions column allows two short actions side by side and wraps between them on phones.
+  Check long labels and the space left for data at high zoom. Set `--aui-table-actions-width`
+  on the table parent to reserve a specific width.
+- `ToastProvider` now renders directly in `document.body`, above dialogs and phone panels.
+  Check Undo with Tab, pointer and Escape. Put theme variables and `--aui-toast-clearance`
+  on the document root or body. Check that the lockfile resolves `radix-ui` to 1.8.1 or later
+  in the 1.x series for dialog focus support.
+- A phone `SidePanel` makes the background inert. Closing a panel leaves focus alone if it
+  moved elsewhere. Check menus, keyboard dismissal and the return to the opener.
+- An existing `UnsavedChanges` now also asks on browser Back and Forward. Check pages that
+  relied on leaving this way without a question.
+- Edited forms share one leave question. Check that each `onDiscard` resets its draft,
+  remove duplicate Back listeners and check the router's base path. A second Back while
+  the question is open can leave without confirmation.
+- Missing and non-finite chart readings leave gaps. Check the spoken “No data” and that
+  zero still draws a reading. `ChartPoint.value` remains a number.
+- `DialogFooter` now draws a gray band to the edges of the dialog. Nothing may follow it. Dialog
+  padding comes from `--aui-dialog-pad`, which is narrower on small phones. For other padding set
+  that variable, for example `[--aui-dialog-pad:1rem]`, in place of a `p-*` class. Remove your own
+  negative margins, borders and backgrounds from the footer.
+- `SecretOnce` shows a failed copy below the key, so its buttons stay side by side.
+- `CardHeader` has 12 px vertical padding and a full-width rule. `CardTitle` is 14 px on a
+  20 px line in medium weight. `CardDescription` is 13 px on an 18 px line.
+  `CardContent` has 16 px on all four sides. `CardFooter` has 16 px at the sides and 12 px above
+  and below. In your cards, remove `border-*`, `p*-*` and title size classes from the header, a
+  `border-t` from the part after it, and `pt-0` or `pt-6` from the content. Check headers with a
+  description or controls, and wrappers of your own around these parts.
+- `EmptyState` has a smaller title and an icon tile without a border. It draws every icon at 14 px
+  in the text color, so remove a size or color from the icon.
+- The account menu lists My settings, entries marked `personal` such as My accounts, the theme on
+  one line, and then the app's entries. Put Sign out last. Remove your own My settings entry.
+  `icon` takes the name of a frame icon. `shortcut` shows a key that your app handles itself. An
+  open menu now keeps the entries it opened with: an added entry appears, and a removed one goes,
+  the next time it opens. An entry renamed in place shows its new name at once if the number of
+  entries stays the same. Entries that share a name keep the name and action they opened with, so give each
+  entry a name of its own.
+- On a wide screen the organization menu has no title when there is nothing to search. Its name
+  for screen readers and the Close button for the keyboard remain. Phones show both.
+- A frame notice can appear alongside the Console outage message. Check that each action
+  retries the right request.
+
+#### Frame and phone controls
+
+- The primary page action now turns into an outline beside an open desktop `SidePanel`.
+  Previously only the Assistant did this. Set `AppFrame.keepPrimaryOnPanel` to keep the fill
+  beside either panel. Modal dialogs still take precedence.
+- Phone page actions now look 32 px tall instead of 36 px. Ask goes from 34 to 32 px.
+  The frame’s own top bar actions and Ask keep their 44 px touch targets.
+- On phones and touch screens, a 32 px `Button` has a 40 px touch target. CSS adds
+  4 px above and below without measuring the page. Leave at least 8 px between rows
+  so adjacent targets stay separate, even when buttons wrap or a field appears later.
+  CSS makes icon-only buttons at least 44 px wide. Text buttons keep their width.
+  In tables the touch target is the visible button, even for icons.
+- The Assistant badge goes from 28 to 20 px, its minimum header height from 64 to 56 px
+  and its name from 15 to 14 px. The page title has a 24 px line and −0.015em tracking.
+  The parent link changes from muted to dim.
+- Page tabs go from 15 to 14 px. Tab counts grow from 12 to 13 px and change from muted
+  to dim. The current menu count changes from ink to dim.
+- Phone pickers show the title above the finder. Picker titles go from 16 to 14 px at
+  weight 600. Change buttons use 13 px at 500. Menu details go from 12 to 13 px.
+  Menu headings change from muted at 500 to dim at 400. If an app already supplies a
+  second heading, remove the duplicate. Keep the sheet title accessible.
+- Add a store gains a plus sign on desktop and a full-width outlined button at the foot
+  of the phone picker. Omit `links.addStore` to leave it out. A store with
+  `disabledReason: 'Setting up'` gets an amber dot. For another reason, supply that
+  reason and omit `setup`. Use `setup: true` to keep the dot with a translated reason.
+- The notice lead drops from 600 to 500 at 14 px on a 20 px line. The body uses muted
+  13 px text on an 18 px line. Keyboard hints are 12 px.
+- When a search group is pending or fails, the spoken count says “At least” to match the
+  plus sign. Pass `scopeCounts` for a known total when showing a limited list.
+- A result repeated in Recent counts once if both its `id` and visible `label` match
+  the original. A different label with the same ID counts separately.
+
+#### Page parts
+
+- A medium `Button` goes from 36 to 32 px high and from 13.5 to 13 px text. A standalone
+  `SelectTrigger` goes from 14 px at 400 to 13 px at 500, with a fixed 32 px height and dim
+  placeholder. `SelectField` stays 36 px high with 14 px text at 400.
+- `CardHeader` drops its 44 px minimum. `CardTitle` grows from 13 to 14 px and
+  `CardDescription` goes from 13.5 to 13 px. Check the padding changes above.
+- State labels in `Badge` go from 12 px at 500 to 13 px at 400. Neutral and accent
+  keep their old styling. `TabsTrigger` and `FilterChips` use weight 400 until selected,
+  then 500. Chip counts grow from 12 to 13 px. `Facts` values grow from 13 to 14 px.
+- The `KpiCard` figure goes from 28 to 24 px and the label drops from 500 to 400.
+  `MetricStrip` figures use a 30 px line instead of 32 px. `DialogTitle` uses an 18 px
+  size on a 24 px line. `SidePanel` titles now specify ink and 14 px on a 20 px line
+  at weight 600 instead of inheriting the surrounding type.
+- The `Toast` title goes from 13.5 px at 600 to 14 px at 500. Its description goes
+  from 12.5 to 13 px and its action from 12 to 13 px with a 32 px minimum height.
+  The `EmptyState` description goes from 13.5 to 13 px and its eyebrow is 12 px.
+  The `RadioGroup` legend goes from 14 to 13 px and its gap from 8 to 6 px.
+- `RolePerspectiveSwitch` goes from 12 px at 500 to 13 px at 400 for unselected options.
+  The role in `OrgSwitcher` and email in `NavUser` grow from 12 to 13 px.
+
+#### Commerce, Connect and Decision
+
+- The `ProductCard` title goes from 15 px at 600 to 14 px at 500. The subtitle changes
+  from 12.5 px dim to 13 px muted. The `CartLineItem` title goes from 600 to 500,
+  its variant from 12.5 to 13 px and its unit note to 13 px.
+- Connect lists, presets and bot keys use 14 px titles at 500 in place of 15 px at 600.
+  Details grow from 12 to 13 px. `ConnectRecoveryBanner` changes from card to rail
+  background with 12 px vertical and 16 px horizontal padding, previously 16 px all around.
+- Connect drawers and profiles replace the selected tab’s white card and shadow with
+  selected gray. Section headings change from ink at 600 to muted at 500. Inputs and
+  selects grow from 32 px high with 12 px text to 36 px with 14 px text. Info notes
+  change from subtle to a rail background with 13 px text. Dialog titles go from
+  16 to 18 px. Check 13 px descriptions and warnings and 12 px tool labels and codes.
+- `DecisionCard` eyebrow and trust text grow from 12.5 to 13 px. Evidence captions
+  use 12 px. `DomainBatchGrid` names go from 16 px at 600 to 14 px at 500 and figures
+  from 26 to 24 px. The `ExecutiveAwarenessList` actor changes from 12.5 px muted at
+  600 to 14 px ink at 500.
+- `ReceiptAuditSection` padding goes from 20 to 16 px and values from 12 to 14 px.
+  `DeclineReasonPicker` chips go from 12 px at 500 to 13 px at 400 in a 28 px control.
+  Its note field grows from 13 to 14 px. `ImpactPreview` labels grow from 12 to 13 px.
+
+#### Keeping an existing appearance
+
+For a part that accepts `className`, pass only the values to keep. For example,
+`<Button className="h-9 text-[0.84375rem]">Save</Button>` keeps the former medium size.
+For internal parts, scope an override to the app and the relevant `data-slot` or frame
+class after the package styles. For example, use `.aui-frame__page .aui-frame-button`
+for a taller page action and `[data-slot="connect-recovery-banner"]` for the former
+card background and padding. For portaled pickers, scope the rule on the portal side.
+To keep a title for screen readers only, visually hide `.aui-frame-picker__title` while
+retaining its accessible name. There is no global switch for the previous styles.
+
+### New options for app pages
+
+- `DataTable` supports `initialSort`, labeled `phone: 'extra'` cells and explicit table roles
+  on small screens. Check server sort order and the reading order on a phone.
+  `EditableCell` supports custom labels, validation and focus recovery. Check a rejected
+  save and a save that removes the row.
+- Use `rowExpansion` for child rows or detail content and `totals` for page or overall totals.
+  Check the scope against the rows counted. Use `loadingRows` to keep real columns in place
+  while loading. Check that Select all stays clear and disabled without rows.
+- Turn on `keyboardNavigation` for J/K, arrows, X and Enter. Check that controls in cells
+  keep their own keys and the selected count is announced once.
+- `UnsavedChanges` accepts `leaveDialog` and `onNavigate`. Use `requestLeave` for tabs and
+  commands. Check Stay and Leave for links, tabs and cancellable browser history, and the
+  browser warning on reload.
+- `useToast` shows one timed message with an optional action. Check that hover and focus
+  pause even a replacement message and that Undo runs once.
+- `Disclosure` accepts `openOnError`. Check native and app-supplied errors in collapsed fields.
+- The arrow of `Disclosure` stands before the summary. Check summaries that carry their own icon.
+- `DevicePreview` scales sandboxed HTML. Check both Desktop and Phone layouts with your content.
+- `RangePlot` labels low, middle, high and zero. Check your formatter and the spoken values.
+- `ReorderableList` supports buttons and dragging. Check stable IDs, focus and the announced
+  position after a slow save.
+- Chart data accepts null. Check gaps, isolated readings and focus rings near clipped edges.
+- Frame search accepts groups with independent loading, failure and retry. Check that the
+  chosen result stays active as other groups answer. Set `showScope` for a local app label
+  and result count. Use `scopeCounts` to show known counts for both scopes for a given query.
+- `SidePanel` accepts a `subtitle` below the title on desktop and phone. Screen readers
+  receive it as the panel description.
+- Menu links and page tabs accept `showZero` to display a count of zero and `countLoading` to
+  show an ellipsis in place of a stale or missing count. Both default to off.
+- The frame adds `notice`, `disabledReason`, `hideUnreadText`, `countLabel`, `countAtLeast`
+  and search, pencil, lock and dollar icons. Check disabled stores and the spoken lower bound on counts.
+- `DeclineReasonPicker` accepts custom wording, reasons and a destructive submit button.
+  Check that only the final action looks destructive. `ConnectProfilePanel` and
+  `ConnectProfileDrawer` accept custom labels. Check both layouts and revision wording.
+
+### Shared controls for app pages
+
+- Line charts keep a sharp 2 px stroke inside the plot and show a single reading as a dot.
+- The bar sizes organization, app and store names to their contents. The arrows follow their
+  names. A longer name can move the next name while search and account controls stay anchored.
+- `DataTable.compactColumns` selects up to four data columns to keep beside a panel down to
+  460 px at default text size. Tables of four or fewer columns do this automatically.
+- `AppFrame` and `PageActions` accept a `titleBadge` beside the heading, including on phones.
+- `account.status` adds a labeled dot to the initials and shows the status in the account menu
+  alongside the app's existing `account.items`.
+
+- Added `PageActions` for route titles, parent links and actions. A nested `SidePanel` uses
+  the frame's side column and falls back to a modal when a host supplies its own bar.
+- Added `onSearchApp` for a single scope and exported `FrameSearchControl` for standalone use.
+  Existing search callbacks and frame-level controls still work.
+- Added `ListControls`, removable filters, `TablePagination` and `Disclosure`. Small screens
+  show Select all beside the table checkbox. Menu counts include thousands separators.
+- Extended the title divider to the edges. The page action uses an outline behind a panel
+  or dialog. Search keeps its focus indicator in high contrast without an extra box in normal use.
+- Aligned facts, history and activity with card headings. Activity links accept a custom label.
+  The UI entry point uses named exports for server component imports.
+
+### Breaking changes planned for 0.15.0
+
+- The old combined organization menu under the app name is gone. Use the organization arrow for
+  Stores, Attention and authorized settings, and the app arrow to change apps. Pass `onSwitchOrg`
+  only when switching is available. The standalone `ArchwayMenu` export still works.
+- The phone tab bar and `--aui-frame-tabs-h` are gone. Supply menu groups and remove bottom offsets
+  for those tabs. The bar now spans the window. Read `--aui-frame-bar-now` inside `main` for sticky
+  offsets. The initial draft removed that property. It now covers the extra phone store row.
+- The title and actions now come first inside the same `main` landmark as the page content.
+  The title row has its own spacing and side insets, independent of `main` padding.
+  `.aui-frame__actions` exists only when the page has actions. `main` has `position: relative`,
+  so it can now anchor absolutely positioned descendants that previously used the frame.
+  `main` now uses CSS Grid. Adjacent margins on direct children add up. A centered box
+  can shrink to its contents, so set `width: 100%` if it should fill the column. Wrap bare
+  text in an element so the grid places it in the content column instead of the right gutter.
+  The draft wrapper `.aui-frame__work` was removed. Target `.aui-frame > .aui-frame__main` as in 0.14.
+- On phones, page actions moved from a fixed position at the bottom of the window to the title
+  row. Remove any bottom padding reserved for them.
+- Replace `.aui-frame__where-org` and `.aui-frame__store-label` with `[data-part="org"]` and
+  `[data-part="store"]`. For the store name in the bar, replace `.aui-frame__store-name` with
+  `.aui-frame__bar [data-part="store"] .aui-frame-menu__label`.
+- Replace `.aui-frame__title-menu` with the “Open menu” button on phones and
+  `.aui-frame-title-menu` with its `[data-picker="menu"]` dialog. Use “Change app” to switch apps.
+- The frame listens for Command K and Control K when search is present. Remove duplicate shortcuts,
+  or prevent the default action from your own handler before the frame handles it. Open modal
+  dialogs own the keyboard.
+
+### Added
+
+- `DataTable` includes responsive rows, sorting, page selection, bulk actions, Show more and list states. Pass `SidePanel` to `AppFrame.panel` to open a record beside the list.
+- `Facts`, `History`, `Steps`, `SettingRow`, `Textarea`, `RadioGroup`, `CodeBlock`, `SecretOnce`, `Chart` and `LonePage` are available from the UI entry point.
+- `AppFrame.actions.content` accepts controls such as `UnsavedChanges`. `DialogFooter` groups the review actions.
+- `TabsList` accepts the page variant and `TabsTrigger` accepts a count. `Badge` adds `info` and `bad` dots with neutral text.
+- `AppFrame` now has separate organization, app and store switchers, a shared phone menu and settings navigation with a back link.
+- `search.onSearch` supplies results for the app and Everywhere. The frame handles keyboard navigation, loading, no results, retry and the Assistant handoff. Existing `search.onOpen` callbacks still work.
+- Store menus accept local stores and an optional draft save callback. Account menus can show email and theme controls.
+
+- `MetricStrip` shows key numbers in one frame with thin lines between them. Use it in place of a row of cards.
+- `FilterChips` picks one filter for a list. The chosen one is grey, so the page keeps one filled button.
+- `--ds-selected` for the current row or choice, and `--ds-edge` for the edge of an outline button. The theme bridge exposes `bg-ds-selected` and `border-ds-edge`.
+
 ### Changed
 
+- The bar spans the page above the menu. Names open home pages and arrows change context. Page actions share a separate title row. Detail pages show the store without an arrow.
+
+- The page is white and the menu is `#fafaf9`. Dark mode uses neutral greys. The current row has a grey fill.
+- The default action uses ink with a white label, reversed in dark mode. The `ink` and `teal` presets both use these colors. Use `--ds-chart-teal` for chart data. The exported tokens follow the new defaults.
+- App icons use ink on soft grey. The Assistant button has an outline. The shared `AssistantBadge` draws its blue arch in the bar, panel, search, attention list and ready replies. The submit button reads “Ask”.
+- `StoreIcon` no longer uses the Shopify logo or the Archway mark for stores. Pass `name` for initials and optionally `logoUrl` for the store's own logo. Failed images revert to initials. Without a name, stores use the same shop glyph.
+- `Badge` uses the arch for `agent`. `info` and `--ds-info` now use grey. `idle`, `ok`, `warn` and `err` show a 6 px dot and plain words. Remove any extra dot you supply. Keep `neutral` and `accent` for tags. The new `idle` tone covers states such as Disabled.
+- Outline buttons have a thinner edge. Fields keep a darker one. Keyboard focus has a 2 px gap and a 2 px ring.
+- The default segmented `TabsList` has no border. The page variant underlines the current view.
+- Switches, checkboxes, standalone selects, filters and metric values use more compact sizes. Filter chips have 6 px corners. `SelectField` forwards `aria-describedby` to its trigger.
+- Buttons and dialog text wrap between words. Button height utilities work again. Dialogs scroll when space is limited and are 1rem narrower on phones.
+- Toasts now have a maximum width of 320 px, down from 448 px. Simple ink toasts show a check.
+- `EmptyState` uses the surrounding page or card border and background. Its top and bottom padding increased from 40 px to 88 px each.
+- Full-screen panels use the shared dialog primitives. `SidePanel.recordKey` distinguishes switching records from a title update. `DataTable.onSort` delegates ordering to the app. Partial lists identify local sorts and keep selection during a reload.
+- `SecretOnce` offers a retry after a failed load and confirms dismissal of an uncopied key.
 - Headings in the Connect components, `ExecutiveAwarenessList` and `ReceiptAuditSection`, and the `EmptyState` eyebrow, are no longer drawn in capitals. The eyebrow is no longer monospace. Connect category labels and the default `ReceiptAuditSection` title are in sentence case.
 - `eyebrow` of `DecisionCard` is optional. Without it, no label is drawn above the headline.
 - `ReceiptAuditSection` uses monospace only for IDs and digests. The revision uses tabular figures.
@@ -24,9 +276,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `AttentionList` reserves red deadline text for overdue items. An item due within the hour still has time left.
 - `AppFrame` no longer draws a ring around the whole page after a click on the page and then a key press.
 
 ## [0.14.0] - 2026-12-24
+
+Upgrading from 0.14.0? See [Frame and phone controls](#frame-and-phone-controls) for
+the new button touch areas, icon widths and Recent counts.
 
 ### Added
 

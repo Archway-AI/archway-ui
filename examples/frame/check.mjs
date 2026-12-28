@@ -2,11 +2,23 @@
 
 /*
  * What a server render cannot show, checked in the browser you open this in: an answer that arrives
- * late, or cannot be read, remounts nothing, moves nothing and opens nothing. Each case loads an
+ * late keeps the page in place. A failure adds a notice without remounting the page. Each case loads an
  * example page in a frame of the given size and then lets the answer arrive. Then come an entry's
  * own pages and tabs with long names, in large text too, and last the menu on its own button: what
  * it says, what it fills and where it leaves the keyboard.
  */
+
+import { organizationLinks, appState, pickerEnter, phoneAlignment } from './choice-checks.mjs'
+import {
+  layout,
+  bareMenu,
+  modal,
+  inlineSearch,
+  landmarks,
+  canvasInsets,
+  phoneCanvas,
+  nonModalSearch,
+} from './layout-checks.mjs'
 
 const PAGES = [
   '/inbox',
@@ -18,7 +30,7 @@ const PAGES = [
   '/reviews',
   '/home',
 ]
-/* Pages with a store menu, and what else can change the header or the tab bar on arrival. */
+/* Pages with a store menu, and what else can change the header on arrival. */
 const STORE_PAGES = ['/inbox', '/routes', '/routes/route']
 const ALSO = ['&stores=none', '&unlisted=1', '&bare=1']
 const WIDE = [1280, 800]
@@ -26,18 +38,15 @@ const PHONE = [390, 664]
 /* 768 is the narrowest window with the left column, where the header has least room. */
 const SIZES = [WIDE, [768, 900], PHONE, [320, 640]]
 
-/* Where each of these starts, and how tall the header and the rail head are. */
 const PLACES = {
   'header height': ['.aui-frame__bar', 3],
-  'rail head height': ['.aui-frame__where', 3],
-  'app name': ['.aui-frame__where-app'],
+  organization: ['.aui-frame__bar .aui-frame__org'],
+  'app name vertical position': ['.aui-frame__bar .aui-frame__apps', 1],
   'first rail entry': ['.aui-frame__column a'],
   title: ['.aui-frame__title'],
   search: ['.aui-frame__search'],
+  assistant: ['.aui-frame__assistant-button'],
   account: ['.aui-frame__person'],
-  'tab bar': ['.aui-frame__tabs'],
-  'Approvals tab': ['.aui-frame__tabs a[href="#approvals"]'],
-  'assistant tab': ['.aui-frame__tab-assistant'],
 }
 
 const frame = document.getElementById('frame')
@@ -78,16 +87,19 @@ async function load(address, [width, height], text) {
 async function answer() {
   const view = frame.contentWindow
   view.dispatchEvent(new view.Event('ex:answer'))
-  await pause(150)
+  const root = view.document.querySelector('.aui-frame')
+  if (root) await until(() => root.dataset.console !== 'loading', 'the console answer')
+  else await pause(150)
 }
 
 function places(page) {
   return Object.entries(PLACES).map(([name, [selector, side]]) => {
     const box = page.querySelector(selector)?.getBoundingClientRect()
     if (!box || box.width <= 1) return `${name} absent`
-    /* Search fills what the words beside it leave, so it is its far end that must stay. */
+    /* At high zoom, a notice can scroll the page to keep the focused field visible. */
     const x = name === 'search' ? box.right : box.x
-    const sides = [x, box.y, box.width, box.height].map(Math.round)
+    const y = box.y + (name === 'title' ? page.defaultView.scrollY : 0)
+    const sides = [x, y, box.width, box.height].map(Math.round)
     return `${name} ${side === undefined ? sides.slice(0, 2) : sides[side]}`
   })
 }
@@ -112,7 +124,7 @@ async function arrival(path, size, text, kind, query = '') {
   note.focus()
   const before = places(page)
   const content = () =>
-    [...page.querySelector('main').children].slice(0, 2).map((child) => {
+    [...page.querySelector('main').children].slice(1, 3).map((child) => {
       const { x, y, width } = child.getBoundingClientRect()
       return [x, y, width].map(Math.round).join(' ')
     })
@@ -129,19 +141,19 @@ async function arrival(path, size, text, kind, query = '') {
   expect(label, 'focus stays', page.activeElement === note)
   const after = places(page)
   before.forEach((place, index) => {
-    /* On a phone, Home gives its title's place to the organization switch. */
-    if (path === '/home' && size[0] < 768 && place.startsWith('title ')) return
     expect(label, 'holds its place', place === after[index], `${place} became ${after[index]}`)
   })
   /* Home shows its list only once there is an answer. */
-  if (path !== '/home')
+  if (kind === 'failed')
+    expect(label, 'failure notice', Boolean(page.querySelector('.aui-frame__notice')))
+  else if (path !== '/home')
     expect(label, 'the content holds its place', String(above) === String(content()))
 }
 
 async function opensNothing(menu, size) {
   const label = `open=${menu} ${size[0]}`
   const page = await load(`/inbox?console=late&hold=1&open=${menu}`, size, 100)
-  const open = () => page.querySelectorAll('[role="menu"]').length
+  const open = () => page.querySelectorAll('[role="menu"],[role="dialog"]').length
   const before = open()
   await answer()
   expect(label, 'no menu opens or shuts on arrival', open() === before, `${before} to ${open()}`)
@@ -168,18 +180,38 @@ async function accountRows(size) {
   expect(label, 'the next one has My settings', rows(page)[0] === 'My settings', `${rows(page)}`)
 }
 
+/* A row that gets other words while the menu is open stays where it is. */
+async function accountNews(size) {
+  const label = `account news ${size[0]}`
+  const page = await load('/inbox?console=late&hold=1&news=1', size, 100)
+  const trigger = page.querySelector('button.aui-frame__person')
+  trigger.focus()
+  press(trigger, 'Enter')
+  await until(() => rows(page).length, 'the account menu')
+  const held = rows(page)
+  const row = [...page.querySelectorAll('[role="menuitem"]')][held.indexOf('Notifications')]
+  row.focus()
+  await answer()
+  const wanted = held.map((text) => (text === 'Notifications' ? 'Notifications, 3 new' : text))
+  await until(() => rows(page).includes('Notifications, 3 new'), 'the new words')
+  expect(label, 'only the words change', String(rows(page)) === String(wanted), `${rows(page)}`)
+  expect(label, 'the row keeps the focus', page.activeElement === row)
+}
+
 const left = (element) => Math.round(element.getBoundingClientRect().x)
 
 async function entryPages(size, text) {
-  const label = `title menu ${size[0]} at ${text}%`
+  const label = `menu ${size[0]} at ${text}%`
   const page = await load('/orders', size, text)
-  press(page.querySelector('button[aria-label$=" menu"]'), 'Enter')
-  await until(() => page.querySelector('.aui-frame-menu__page'), "an entry's pages")
-  const [entry, inner] = [
-    '.aui-frame-menu__row:not(.aui-frame-menu__page)',
-    '.aui-frame-menu__page',
-  ].map((row) => left(page.querySelector(`.aui-frame-title-menu ${row} .aui-frame-menu__label`)))
-  expect(label, "a page starts below its entry's name", entry === inner, `${entry} and ${inner}`)
+  const { panel } = await pick(page, 'menu')
+  const entry = panel.querySelector('.aui-frame__item .aui-frame-menu__label')
+  const inner = panel.querySelector('.aui-frame__item-page .aui-frame-menu__label')
+  expect(
+    label,
+    'subpage under the entry',
+    Math.abs(left(entry) - left(inner)) <= 1,
+    `${left(entry)} and ${left(inner)}`
+  )
 }
 
 async function longTabs(size, text) {
@@ -312,8 +344,439 @@ async function organizations() {
   )
 }
 
+const picker = '.aui-frame-picker'
+const bar = '.aui-frame__bar'
+const trigger = (kind) =>
+  kind === 'menu' ? '.aui-frame__phone-menu' : `${bar} [data-part="${kind}"] .aui-frame__change`
+async function click(page, selector) {
+  const button = await until(() => page.querySelector(selector), selector)
+  button.focus()
+  button.click()
+  await pause()
+  return button
+}
+async function pick(page, kind) {
+  const button = await click(page, trigger(kind))
+  const panel = await until(() => page.querySelector(`[data-picker="${kind}"]`), kind)
+  expect(
+    kind,
+    'panel named and focused',
+    panel.getAttribute('aria-labelledby') && panel.contains(page.activeElement)
+  )
+  return { button, panel }
+}
+async function dismiss(page, button) {
+  press(page.activeElement, 'Escape')
+  await until(
+    () => !page.querySelector(picker) && page.activeElement === button,
+    'focus back on ' + button.className
+  )
+}
+function typeInto(input, text) {
+  const view = input.ownerDocument.defaultView
+  const proto = input.tagName === 'TEXTAREA' ? view.HTMLTextAreaElement : view.HTMLInputElement
+  Object.getOwnPropertyDescriptor(proto.prototype, 'value').set.call(input, text)
+  input.dispatchEvent(new view.Event('input', { bubbles: true }))
+}
+async function geometry(size) {
+  const selectors = [
+    '.aui-frame__org',
+    '.aui-frame__apps',
+    '.aui-frame__store',
+    '.aui-frame__search',
+    '.aui-frame__assistant-button',
+    '.aui-frame__person',
+  ]
+  let baseline
+  for (const app of ['helpdesk', 'commerce', 'reviews', 'subscriptions', 'action-ledger']) {
+    const page = await load('/studio/' + app, size, 100)
+    const slots = selectors.map((s) => {
+      const el = page.querySelector(bar + ' ' + s)
+      const { x, y, width, height } = el.getBoundingClientRect()
+      if (size !== PHONE || s !== '.aui-frame__org')
+        expect(app, s + ' is visible', width > 0 && height > 0)
+      return [x, y, width, height].map(Math.round)
+    })
+    const label = page.querySelector(bar + ' .aui-frame__apps .aui-frame-menu__label')
+    expect(app, 'full app name', label.scrollWidth <= label.clientWidth)
+    // The app name sets the position of its arrow and the following store.
+    // Everything else stays anchored as the app changes.
+    const anchors =
+      size === PHONE
+        ? slots
+        : [slots[0], slots[1].slice(0, 2), slots[2].slice(1), ...slots.slice(3)]
+    baseline ??= JSON.stringify(anchors)
+    expect(
+      app,
+      'same bar anchors',
+      baseline === JSON.stringify(anchors),
+      JSON.stringify(anchors) + ' expected ' + baseline
+    )
+    const rect = (s) => page.querySelector(s).getBoundingClientRect()
+    const rail = rect('.aui-frame__column')
+    expect(app, 'bar fills viewport', rect(bar).width === size[0])
+    if (size !== PHONE) {
+      expect(
+        app,
+        'bar, menu and title',
+        rect(bar).height === 56 &&
+          rail.y === 56 &&
+          rail.width === 232 &&
+          rect('.aui-frame__page').height === 56
+      )
+      expect(app, 'search width', slots[3][2] === 280)
+      for (const kind of ['org', 'apps', 'store']) {
+        const arrow = rect(trigger(kind))
+        expect(app, kind + ' arrow', arrow.width === 24 && arrow.height === 24)
+        const name = rect(bar + ' [data-part="' + kind + '"] .aui-frame-menu__label')
+        expect(app, kind + ' arrow follows its name', arrow.left - name.right === 8)
+      }
+    }
+  }
+}
+async function switches(size) {
+  const page = await load('/inbox?orgs=many', size, 100)
+  for (const kind of ['org', 'apps', 'store']) {
+    const { button, panel } = await pick(page, size === PHONE ? 'menu' : kind)
+    if (size === PHONE) await click(page, `${picker} [data-part="${kind}"] .aui-frame__change`)
+    const field = panel.querySelector('input')
+    const term = { org: 'Harbor', apps: 'Commerce', store: 'Fieldwork EU' }[kind]
+    typeInto(field, term)
+    await pause()
+    press(field, 'ArrowDown')
+    expect(
+      kind,
+      'filter and arrow reach ' + term,
+      page.activeElement.textContent.includes(term),
+      page.activeElement.textContent.slice(0, 60)
+    )
+    await dismiss(page, button)
+  }
+  const { panel } = await pick(page, 'store')
+  expect(
+    'store',
+    'inactive store disabled',
+    panel.querySelector('button:disabled')?.textContent.includes('Kiln')
+  )
+  press(panel.querySelector('input'), 'ArrowDown')
+  press(page.activeElement, 'ArrowUp')
+  expect('store', 'arrows skip disabled items', !page.activeElement.disabled)
+}
+async function searchKeys(size, mod) {
+  const page = await load('/inbox', size, 100)
+  const view = page.defaultView
+  const shortcut = () =>
+    page.body.dispatchEvent(
+      new view.KeyboardEvent('keydown', { key: 'k', [mod]: true, bubbles: true, cancelable: true })
+    )
+  press(page.body, '/')
+  await until(() => page.activeElement.classList.contains('ex-filter'), 'list filter')
+  expect('list', 'slash leaves search closed', !page.querySelector('dialog[open]'))
+  shortcut()
+  const field = await until(() => page.querySelector('dialog[open] [role=combobox]'), 'search open')
+  await until(() => page.activeElement === field, 'input focused')
+  typeInto(field, 'moss bowl')
+  const selected = () => page.querySelector('[role=option][aria-selected=true]')
+  await until(() => selected()?.textContent.includes('Jon Bell'), 'first result')
+  press(field, 'ArrowDown')
+  await until(() => selected()?.textContent.includes('Ruth'), 'next result')
+  press(field, 'ArrowUp')
+  await until(() => selected()?.textContent.includes('Jon Bell'), 'previous result')
+  const everywhere = await click(page, '[data-scope=everywhere]')
+  expect('search', 'scope changed', everywhere.getAttribute('aria-selected') === 'true')
+  press(field, 'Escape')
+  await until(() => !page.querySelector('dialog.aui-frame-search'), 'search unmounted')
+  expect(
+    'search',
+    'returns focus to trigger or shortcut origin',
+    page.activeElement.matches('.aui-frame__search,.ex-filter'),
+    page.activeElement.className
+  )
+  await pause()
+  shortcut()
+  const input = await until(() => page.querySelector('dialog[open] input'), 'second search')
+  typeInto(input, 'moss bowl')
+  await until(() => selected()?.textContent.includes('Jon Bell'), 'fresh results')
+  press(input, 'ArrowUp')
+  await until(() => selected()?.classList.contains('aui-frame-search__ask'), 'assistant row')
+  press(input, 'Enter')
+  await until(
+    () => page.querySelector('.aui-frame__sheet')?.textContent.includes('moss bowl'),
+    'question handed off'
+  )
+  press(page.querySelector('.aui-frame__ask-input'), 'Escape')
+  await until(() => !page.querySelector('.aui-frame__sheet'), 'assistant closes')
+}
+async function searchState(kind, words) {
+  const page = await load('/inbox?open=search&search=' + kind, PHONE, 100)
+  await until(
+    () => page.querySelector('.aui-frame-search__status')?.textContent.includes(words),
+    words
+  )
+  expect(kind, 'assistant row present', Boolean(page.querySelector('.aui-frame-search__ask')))
+  if (kind === 'failed') await click(page, '.aui-frame-search__retry')
+}
+async function change(page, term) {
+  const { panel } = await pick(page, 'store')
+  const choice = [...panel.querySelectorAll('button')].find((b) => b.textContent.includes(term))
+  choice.click()
+  await pause()
+}
+async function draft(failed) {
+  const page = await load('/inbox?draft=1' + (failed ? '&save=failed' : ''), WIDE, 100)
+  const note = page.querySelector('.ex-reply')
+  typeInto(note, 'Keep this exact reply')
+  await pause()
+  await change(page, 'Fieldwork EU')
+  const confirm = picker + ' .aui-frame-button--primary'
+  await click(page, picker + ' .aui-frame-button:not(.aui-frame-button--primary)')
+  expect(
+    'cancel',
+    'no scope change',
+    page.querySelector(bar + ' .aui-frame__store').textContent.includes('All stores')
+  )
+  await change(page, 'Fieldwork EU')
+  await click(page, confirm)
+  if (failed) {
+    expect(
+      'draft',
+      'failed save stays put',
+      Boolean(page.querySelector(picker + ' [role=alert]')) &&
+        page.querySelector(bar + ' .aui-frame__store').textContent.includes('All stores')
+    )
+  } else {
+    expect(
+      'draft',
+      'new store',
+      page.querySelector(bar + ' .aui-frame__store').textContent.includes('Fieldwork EU')
+    )
+    await change(page, 'All stores')
+  }
+  expect(
+    'draft',
+    'preserved exact text',
+    page.querySelector('.ex-reply')?.value === 'Keep this exact reply'
+  )
+}
+async function storeRoute(view, target) {
+  const page = await load('/inbox?view=' + view, PHONE, 100)
+  await change(page, 'Fieldwork EU')
+  const href = page.querySelector('.aui-frame__page-tab[aria-current]').getAttribute('href')
+  expect(
+    'store',
+    view + ' to ' + target,
+    href.includes('view=' + target) && href.includes('store=eu'),
+    href
+  )
+}
+async function barStates() {
+  const alone = await load('/inbox?console=none', WIDE, 100)
+  expect(
+    'standalone',
+    'local app and store without dead arrows',
+    !alone.querySelector(trigger('apps')) &&
+      !alone.querySelector(trigger('org')) &&
+      !alone.querySelector(trigger('store')) &&
+      alone.querySelector(bar + ' .aui-frame__store').textContent.includes('Fieldwork')
+  )
+  const detail = await load('/routes/route', WIDE, 100)
+  expect(
+    'detail',
+    'plain store label',
+    !detail.querySelector(trigger('store')) && !!detail.querySelector(bar + ' .aui-frame__store')
+  )
+  const settings = await load('/studio/reviews/settings', WIDE, 100)
+  expect(
+    'settings',
+    'back instead of settings link',
+    Boolean(settings.querySelector('.aui-frame__return')) &&
+      !settings.querySelector('.aui-frame__settings')
+  )
+  const legacy = await load('/inbox?search=legacy', WIDE, 100)
+  await click(legacy, '.aui-frame__search')
+  expect('legacy', 'app dialog', Boolean(legacy.querySelector('dialog.ex-search[open]')))
+  const retry = await load('/inbox?console=unavailable', WIDE, 100)
+  await click(retry, '.aui-frame__notice button')
+  expect(
+    'retry',
+    'restores switcher',
+    !retry.querySelector('.aui-frame__notice') && Boolean(retry.querySelector(trigger('apps')))
+  )
+}
+
+async function keyboardChoices() {
+  const page = await load('/inbox?orgs=many', WIDE, 100)
+  const { panel } = await pick(page, 'org')
+  const field = panel.querySelector('input')
+  typeInto(field, 'zzzzz')
+  await pause()
+  press(field, 'Enter')
+  await pause()
+  expect('no match', 'Enter leaves picker open', panel.isConnected)
+  typeInto(field, 'Linden')
+  await pause()
+  press(field, 'Enter')
+  await until(
+    () => page.querySelector('.aui-frame__org').textContent.includes('Linden'),
+    'chosen organization'
+  )
+  const { panel: appPanel } = await pick(page, 'apps')
+  expect(
+    'permissions',
+    'management link omitted for a member',
+    !appPanel.textContent.includes('Turn on an app')
+  )
+}
+async function fit(size, text) {
+  const page = await load('/inbox', size, text)
+  const label = 'bar ' + size[0] + ' at ' + text + '%'
+  const visibleParts = [
+    ...page.querySelectorAll(bar + ' > .aui-frame__place, ' + bar + ' > .aui-frame__tools'),
+  ].filter(shown)
+  expect(
+    label,
+    'no sideways scroll',
+    page.documentElement.scrollWidth <= size[0],
+    String(page.documentElement.scrollWidth)
+  )
+  for (const slot of visibleParts) {
+    const box = slot.getBoundingClientRect()
+    expect(label, 'inside window', box.x >= 0 && box.right <= size[0], slot.className)
+    const arrow = slot.querySelector('button.aui-frame__change')
+    const icon = slot.querySelector('.aui-frame__name > :first-child')
+    if (arrow && icon && shown(arrow) && shown(icon))
+      expect(
+        label,
+        'arrow clears icon',
+        left(arrow) >= Math.floor(icon.getBoundingClientRect().right),
+        slot.className
+      )
+  }
+}
+
+async function clearsWhileSaving() {
+  const page = await load('/inbox?draft=1&save=clears', PHONE, 100)
+  const text = page.querySelector('.ex-reply').value
+  await change(page, 'Fieldwork EU')
+  await click(page, picker + ' .aui-frame-button--primary')
+  await until(
+    () => page.querySelector(bar + ' .aui-frame__store').textContent.includes('Fieldwork EU'),
+    'change after save clears the draft flag'
+  )
+  await change(page, 'All stores')
+  expect('saved', 'original draft restored', page.querySelector('.ex-reply').value === text)
+}
+
+async function providerChanges() {
+  const page = await load(
+    '/inbox?console=late&hold=1&open=search&search=slow&q=moss+bowl',
+    WIDE,
+    100
+  )
+  const option = '.aui-frame-search__results [role=option]:not(.aui-frame-search__ask)'
+  await until(() => page.querySelector(option), 'local result')
+  await answer()
+  expect(
+    'new search provider',
+    'previous results disappear during the lookup',
+    !page.querySelector(option)
+  )
+  await until(() => page.querySelector(option), 'new results')
+  expect(
+    'new search provider',
+    'connected results replace local ones',
+    page.querySelectorAll(option).length === 6
+  )
+}
+
+async function assistantBadges(size, mode) {
+  const page = await load('/inbox?open=assistant&mode=' + mode, size, 100)
+  const dark = mode === 'dark'
+  const ink = dark ? 'rgb(22, 22, 26)' : 'rgb(255, 255, 255)'
+  const blue = dark ? 'rgb(147, 197, 253)' : 'rgb(29, 78, 216)'
+  const bar = size === PHONE ? 26 : 18
+  const heading = page.querySelector('.aui-frame__sheet-head')
+  expect('Assistant', 'panel head height', heading.getBoundingClientRect().height === 56)
+  for (const [parent, height] of [
+    ['.aui-frame__assistant-button', bar],
+    ['.aui-frame__sheet', 20],
+    ['.ex-state', 14],
+  ]) {
+    const mark = page.querySelector(parent + ' .aui-frame-agent')
+    const box = mark.getBoundingClientRect()
+    const letter = mark.firstElementChild.getBoundingClientRect()
+    const css = page.defaultView.getComputedStyle(mark)
+    const width = Math.round(height * 0.92)
+    expect(
+      parent,
+      'arch dimensions',
+      box.height === height &&
+        box.width === width &&
+        parseFloat(css.borderTopLeftRadius) === width / 2 &&
+        parseFloat(css.borderBottomLeftRadius) === Math.max(2, height * 0.12)
+    )
+    expect(parent, 'letter position', Math.abs(letter.top - box.top - height * 0.08) < 0.05)
+    expect(parent, 'badge colors in ' + mode, css.color === ink && css.backgroundColor === blue)
+  }
+  const submit = page.querySelector('.aui-frame__ask-send')
+  if (size === PHONE) {
+    const box = submit.getBoundingClientRect()
+    const center = box.left + box.width / 2
+    expect(
+      'Ask',
+      '44px phone tap target',
+      box.width >= 44 &&
+        [box.top - 4.5, box.bottom + 4.5].every((y) => page.elementFromPoint(center, y) === submit)
+    )
+  }
+  const field = page.querySelector('.aui-frame__ask-input')
+  field.value = 'Example question'
+  submit.click()
+  await until(
+    () => page.querySelector('.ex-chat').textContent.includes('Example question'),
+    'Ask submits the question'
+  )
+  expect('Ask', 'clears the input', field.value === '')
+}
+
 async function run() {
-  const all = []
+  const regressions = [
+    organizationLinks,
+    layout,
+    phoneCanvas,
+    canvasInsets,
+    nonModalSearch,
+    bareMenu,
+    modal,
+    inlineSearch,
+    appState,
+    pickerEnter,
+    landmarks,
+    phoneAlignment,
+  ]
+  const all = [
+    () => assistantBadges(WIDE, 'light'),
+    () => assistantBadges(PHONE, 'dark'),
+    keyboardChoices,
+    providerChanges,
+    clearsWhileSaving,
+    ...SIZES.flatMap((size) => [100, 200].map((text) => () => fit(size, text))),
+    barStates,
+    () => draft(false),
+    () => draft(true),
+    () => storeRoute('ready', 'ready'),
+    () => storeRoute('approval', 'all'),
+    () => searchState('loading', 'Searching'),
+    () => searchState('empty', 'No results'),
+    () => searchState('failed', 'Search failed'),
+  ]
+  for (const size of [WIDE, PHONE]) {
+    all.push(
+      () => geometry(size),
+      () => switches(size),
+      () => searchKeys(size, size === PHONE ? 'metaKey' : 'ctrlKey')
+    )
+  }
   for (const path of PAGES)
     for (const size of SIZES)
       for (const text of [100, 200])
@@ -324,6 +787,7 @@ async function run() {
   for (const size of [WIDE, PHONE]) {
     for (const menu of ['apps', 'store', 'account']) all.push(() => opensNothing(menu, size))
     all.push(() => accountRows(size))
+    all.push(() => accountNews(size))
   }
   for (const text of [100, 200]) {
     for (const size of [PHONE, [320, 640]]) all.push(() => entryPages(size, text))
@@ -332,6 +796,9 @@ async function run() {
   for (const size of [WIDE, PHONE]) all.push(() => announces(size))
   for (const then of ['failed', 'ready']) all.push(() => triesAgain(then))
   all.push(itsOwnMode, organizations)
+
+  if (document.location.search === '?regressions') all.length = 0
+  for (const check of regressions) all.push(() => check(load))
 
   for (const check of all) {
     try {

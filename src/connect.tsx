@@ -82,17 +82,17 @@ function resolveConnectorStatusBadge(connector: ConnectConnectorSummary): {
   tone: BadgeTone
 } {
   if (connector.status === 'revoked') {
-    return { label: 'Revoked', tone: 'err' }
+    return { label: 'Revoked', tone: 'idle' }
   }
   if (connector.status === 'disabled') {
-    return { label: 'Disabled', tone: 'neutral' }
+    return { label: 'Disabled', tone: 'idle' }
   }
   if (connector.trustClass === 'internal_service') {
     if (connector.connectionStatus === 'not_connected') {
-      return { label: 'Not connected', tone: 'neutral' }
+      return { label: 'Not connected', tone: 'idle' }
     }
     if (connector.connectionStatus === 'revoked') {
-      return { label: 'Disconnected', tone: 'neutral' }
+      return { label: 'Disconnected', tone: 'idle' }
     }
     if (connector.connectionStatus === 'reauth_required') {
       return { label: 'Re-auth required', tone: 'warn' }
@@ -105,9 +105,9 @@ function resolveConnectorStatusBadge(connector: ConnectConnectorSummary): {
     case 'reauth_required':
       return { label: 'Re-auth required', tone: 'warn' }
     case 'revoked':
-      return { label: 'Disconnected', tone: 'neutral' }
+      return { label: 'Disconnected', tone: 'idle' }
     default:
-      return { label: 'Not connected', tone: 'neutral' }
+      return { label: 'Not connected', tone: 'idle' }
   }
 }
 
@@ -140,12 +140,10 @@ export function ConnectConnectorList({
       aria-label={title}
       className={cn('rounded-ds-md border border-ds-line bg-ds-card', className)}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ds-line px-5 py-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ds-line px-4 py-3">
         <div className="flex min-w-0 items-center gap-2">
           <Server className="size-4 shrink-0 text-ds-muted" aria-hidden="true" />
-          <h2 className="text-[0.9375rem] font-semibold tracking-tight text-ds-foreground">
-            {title}
-          </h2>
+          <h2 className="text-sm leading-5 font-medium text-ds-foreground">{title}</h2>
         </div>
         <span className="aui-num text-xs text-ds-muted">
           {connectors.length} {connectors.length === 1 ? 'connector' : 'connectors'}
@@ -155,7 +153,7 @@ export function ConnectConnectorList({
       {connectors.length === 0 ? (
         <div
           data-slot="connect-connector-empty"
-          className="px-5 py-8 text-center text-[0.84375rem] text-ds-muted"
+          className="px-5 py-8 text-center text-[0.8125rem] leading-[1.125rem] text-ds-muted"
         >
           {emptyMessage}
         </div>
@@ -199,17 +197,17 @@ export function ConnectConnectorList({
               >
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[0.9375rem] font-semibold tracking-tight text-ds-foreground">
+                    <span className="text-sm leading-5 font-medium text-ds-foreground">
                       {connector.displayName}
                     </span>
                     <code className="aui-mono rounded bg-ds-subtle px-1.5 py-0.5 text-xs text-ds-muted">
                       {connector.slug}
                     </code>
                     <Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>
-                    <Badge tone={isExternal ? 'neutral' : 'agent'}>{trustLabel}</Badge>
+                    <Badge tone="neutral">{trustLabel}</Badge>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ds-muted">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem] leading-[1.125rem] text-ds-muted">
                     <span>{authLabel}</span>{' '}
                     <span className="aui-num">
                       {summarizeToolBoundary(
@@ -348,7 +346,9 @@ export function ConnectPresetPicker({
     >
       <div className="flex flex-col gap-1">
         <h2 className="text-base font-semibold tracking-tight text-ds-foreground">{title}</h2>
-        {description ? <p className="text-[0.84375rem] text-ds-muted">{description}</p> : null}
+        {description ? (
+          <p className="text-[0.8125rem] leading-[1.125rem] text-ds-muted">{description}</p>
+        ) : null}
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -370,15 +370,17 @@ export function ConnectPresetPicker({
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="flex min-w-0 flex-col gap-0.5">
-                  <h3 className="text-[0.9375rem] font-semibold tracking-tight text-ds-foreground">
+                  <h3 className="text-sm leading-5 font-medium text-ds-foreground">
                     {preset.displayName}
                   </h3>
                   <code className="aui-mono text-xs text-ds-muted">{preset.slug}</code>
                 </div>
-                <Badge tone={isInternal ? 'agent' : 'neutral'}>{authLabel}</Badge>
+                <Badge tone="neutral">{authLabel}</Badge>
               </div>
 
-              <p className="text-[0.8125rem] leading-relaxed text-ds-muted">{preset.description}</p>
+              <p className="text-[0.8125rem] leading-[1.125rem] text-ds-muted">
+                {preset.description}
+              </p>
 
               <div className="flex flex-col gap-1.5 rounded-[9px] border border-ds-line bg-ds-subtle p-3 text-xs">
                 <div className="flex items-center justify-between gap-2">
@@ -502,7 +504,7 @@ export function ConnectRecoveryBanner({
       data-recovery-link={safeConnectUrl ? 'verified-https' : 'omitted'}
       aria-label={heading}
       className={cn(
-        'flex flex-col gap-3 rounded-ds-md border border-ds-line bg-ds-card p-4 sm:flex-row sm:items-center sm:justify-between',
+        'flex flex-col gap-3 rounded-ds-md border border-ds-line bg-ds-rail px-4 py-3 sm:flex-row sm:items-center sm:justify-between',
         className
       )}
     >
@@ -510,7 +512,7 @@ export function ConnectRecoveryBanner({
         <div
           className={cn(
             'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-ds-sm border border-ds-line',
-            isReauth ? 'bg-ds-warning-soft text-ds-warning' : 'bg-ds-info-soft text-ds-info'
+            isReauth ? 'bg-ds-warning-soft text-ds-warning' : 'bg-ds-subtle text-ds-foreground'
           )}
         >
           {isReauth || !isKnownCode ? (
@@ -522,12 +524,12 @@ export function ConnectRecoveryBanner({
 
         <div role="status" className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[0.875rem] font-semibold text-ds-foreground">{heading}</span>
+            <span className="text-sm leading-5 font-medium text-ds-foreground">{heading}</span>
             <code className="aui-mono rounded bg-ds-subtle px-1.5 py-0.5 text-xs text-ds-muted">
               {recovery.serverSlug}
             </code>
           </div>
-          <p className="text-[0.8125rem] text-ds-muted">{displayMessage}</p>
+          <p className="text-[0.8125rem] leading-[1.125rem] text-ds-muted">{displayMessage}</p>
           {!safeConnectUrl && (!isKnownCode || !onConnectClick) ? (
             <p className="text-xs text-ds-dim">
               Open your workspace Connect settings to authorize {recovery.displayName}.
@@ -542,7 +544,7 @@ export function ConnectRecoveryBanner({
             href={safeConnectUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[1.9375rem] items-center justify-center gap-1.5 rounded-ds-sm border border-transparent bg-ds-accent px-3 py-1 text-[0.8125rem] font-medium text-ds-on-brand transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground"
+            className="inline-flex min-h-8 items-center justify-center gap-1.5 rounded-ds-sm border border-transparent bg-ds-brand px-3 py-1 text-[0.8125rem] leading-[1.125rem] font-medium text-ds-on-brand transition-colors hover:bg-ds-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-foreground"
           >
             <span>{actionLabel}</span>
             <span className="sr-only"> (opens in a new tab)</span>
@@ -805,14 +807,12 @@ export function ConnectBotKeyCard({
           </div>
           <div className="flex min-w-0 flex-col gap-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-[0.9375rem] font-semibold tracking-tight text-ds-foreground">
-                {botKey.name}
-              </h3>
-              <Badge tone={isRevoked ? 'err' : 'ok'}>{isRevoked ? 'Revoked' : 'Active'}</Badge>
-              {botKey.bot ? <Badge tone="agent">{botKey.bot}</Badge> : null}
+              <h3 className="text-sm leading-5 font-medium text-ds-foreground">{botKey.name}</h3>
+              <Badge tone={isRevoked ? 'idle' : 'ok'}>{isRevoked ? 'Revoked' : 'Active'}</Badge>
+              {botKey.bot ? <Badge tone="neutral">{botKey.bot}</Badge> : null}
               {botKey.profileId ? <Badge tone="neutral">{botKey.profileId}</Badge> : null}
             </div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ds-muted">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem] leading-[1.125rem] text-ds-muted">
               <code className="aui-mono break-all">{botKey.id}</code>
               {botKey.expiresAt ? (
                 <>
