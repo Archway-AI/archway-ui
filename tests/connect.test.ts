@@ -1759,9 +1759,9 @@ test('@archwayai/ui Wave 2 multi-account helpers, card counts, and Settings conn
   const helpers = await import('../dist/helpers.js')
   const connect = await import('../dist/connect.js')
 
-  assert.equal(helpers.slugifyConnectAccountLabel('Magic Story Prod!'), 'magic-story-prod')
+  assert.equal(helpers.slugifyConnectAccountLabel('Fieldwork Goods Prod!'), 'fieldwork-goods-prod')
   assert.equal(helpers.slugifyConnectAccountLabel('  --  '), 'default')
-  assert.equal(helpers.isValidConnectAccountSlug('magic-story-prod'), true)
+  assert.equal(helpers.isValidConnectAccountSlug('fieldwork-goods-prod'), true)
   assert.equal(helpers.isValidConnectAccountSlug('Bad_Slug'), false)
   assert.equal(helpers.isValidConnectAccountSlug('a'), true)
   assert.equal(helpers.isValidConnectAccountSlug('-leading'), false)
@@ -1784,16 +1784,16 @@ test('@archwayai/ui Wave 2 multi-account helpers, card counts, and Settings conn
 
   assert.equal(
     helpers.formatConnectAccountLabel({
-      accountLabel: 'Magic Story Prod',
-      accountSlug: 'magic-story-prod',
+      accountLabel: 'Fieldwork Goods Prod',
+      accountSlug: 'fieldwork-goods-prod',
       subject: 'mike@archwayai.com',
     }),
-    'Magic Story Prod'
+    'Fieldwork Goods Prod'
   )
   assert.equal(
     helpers.formatConnectAccountLabel({
       accountLabel: '',
-      accountSlug: 'magic-story-prod',
+      accountSlug: 'fieldwork-goods-prod',
       subject: 'mike@archwayai.com',
     }),
     'mike@archwayai.com'
@@ -1801,10 +1801,10 @@ test('@archwayai/ui Wave 2 multi-account helpers, card counts, and Settings conn
   assert.equal(
     helpers.formatConnectAccountLabel({
       accountLabel: '',
-      accountSlug: 'magic-story-prod',
+      accountSlug: 'fieldwork-goods-prod',
       subject: '',
     }),
-    'magic-story-prod'
+    'fieldwork-goods-prod'
   )
   assert.equal(
     helpers.formatConnectAccountLabel({
@@ -1836,8 +1836,8 @@ test('@archwayai/ui Wave 2 multi-account helpers, card counts, and Settings conn
         connectionId: 'conn_ms',
         serverId: 'srv_klaviyo',
         subject: 'mike@archwayai.com',
-        accountLabel: 'Magic Story Prod',
-        accountSlug: 'magic-story-prod',
+        accountLabel: 'Fieldwork Goods Prod',
+        accountSlug: 'fieldwork-goods-prod',
         connectedBy: 'mike@archwayai.com',
         revision: 3,
         status: 'verified' as const,
@@ -1877,7 +1877,7 @@ test('@archwayai/ui Wave 2 multi-account helpers, card counts, and Settings conn
   assert.equal(klaviyo.state, 'connected')
 
   // filterConnectCatalog searches accountLabel and accountSlug.
-  assert.equal(helpers.filterConnectCatalog(catalog, 'all', 'magic-story-prod').length, 1)
+  assert.equal(helpers.filterConnectCatalog(catalog, 'all', 'fieldwork-goods-prod').length, 1)
   assert.equal(helpers.filterConnectCatalog(catalog, 'all', 'Archway Sandbox').length, 1)
   assert.equal(helpers.filterConnectCatalog(catalog, 'all', 'nonexistent-account').length, 0)
 
@@ -1891,7 +1891,7 @@ test('@archwayai/ui Wave 2 multi-account helpers, card counts, and Settings conn
   )
   assert.match(cardHtml, /Connected, 2 accounts/)
   assert.match(cardHtml, /1 needs reconnect/)
-  assert.match(cardHtml, /Magic Story Prod, Archway Sandbox/)
+  assert.match(cardHtml, /Fieldwork Goods Prod, Archway Sandbox/)
 
   // Settings tab shows Connected accounts list with Rename, Reconnect, Disconnect, and + Add account.
   const settingsHtml = renderToStaticMarkup(
@@ -1917,12 +1917,12 @@ test('@archwayai/ui Wave 2 multi-account helpers, card counts, and Settings conn
     })
   )
   assert.match(settingsHtml, /data-slot="connect-accounts-list"/)
-  assert.match(settingsHtml, /Magic Story Prod/)
-  assert.match(settingsHtml, /magic-story-prod/)
+  assert.match(settingsHtml, /Fieldwork Goods Prod/)
+  assert.match(settingsHtml, /fieldwork-goods-prod/)
   assert.match(settingsHtml, /Archway Sandbox/)
   assert.match(settingsHtml, /Legacy Staging/)
   assert.match(settingsHtml, /Add account/)
-  assert.match(settingsHtml, /Rename Magic Story Prod/)
+  assert.match(settingsHtml, /Rename Fieldwork Goods Prod/)
 
   // Bot access tab renders accountSlug alongside revision in multi-account selector.
   const botAccessHtml = renderToStaticMarkup(
@@ -1943,7 +1943,7 @@ test('@archwayai/ui Wave 2 multi-account helpers, card counts, and Settings conn
       onRevokeGrant: () => {},
     })
   )
-  assert.match(botAccessHtml, /Magic Story Prod \(magic-story-prod, rev 3\)/)
+  assert.match(botAccessHtml, /Fieldwork Goods Prod \(fieldwork-goods-prod, rev 3\)/)
   assert.match(botAccessHtml, /Archway Sandbox \(archway-sandbox, rev 1\)/)
 
   // Permissions tab shows multi-account selector for live tool sync when onDiscoverTools is supplied
@@ -1969,7 +1969,7 @@ test('@archwayai/ui Wave 2 multi-account helpers, card counts, and Settings conn
   )
   assert.match(permsHtml, /data-slot="connect-sync-tools-bar"/)
   assert.match(permsHtml, /Account for live tool sync/)
-  assert.match(permsHtml, /Magic Story Prod \(magic-story-prod\)/)
+  assert.match(permsHtml, /Fieldwork Goods Prod \(fieldwork-goods-prod\)/)
   assert.match(permsHtml, /1 needs reconnect/)
 
   // Disabled connector with retained verified accounts hides Disconnect and renders Paused badge + guidance.
@@ -2057,8 +2057,8 @@ test('@archwayai/ui Wave 2 Connector Profiles list, panel, drawer, and Config-as
         connectionId: 'conn_ms',
         serverId: 'srv_klaviyo',
         serverSlug: 'klaviyo-mcp',
-        accountLabel: 'Magic Story Prod',
-        accountSlug: 'magic-story-prod',
+        accountLabel: 'Fieldwork Goods Prod',
+        accountSlug: 'fieldwork-goods-prod',
         accessMode: 'read_only_all' as const,
         allowedTools: [],
         toolAliasPrefix: 'ms',
@@ -2147,8 +2147,8 @@ test('@archwayai/ui Wave 2 Connector Profiles list, panel, drawer, and Config-as
         connectionId: 'conn_ms',
         serverId: 'srv_klaviyo',
         subject: 'mike@archwayai.com',
-        accountLabel: 'Magic Story Prod',
-        accountSlug: 'magic-story-prod',
+        accountLabel: 'Fieldwork Goods Prod',
+        accountSlug: 'fieldwork-goods-prod',
         revision: 3,
         status: 'verified' as const,
       },

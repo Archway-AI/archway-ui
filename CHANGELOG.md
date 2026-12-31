@@ -204,7 +204,7 @@ retaining its accessible name. There is no global switch for the previous styles
 - Aligned facts, history and activity with card headings. Activity links accept a custom label.
   The UI entry point uses named exports for server component imports.
 
-### Breaking changes planned for 0.15.0
+### Breaking changes
 
 - The old combined organization menu under the app name is gone. Use the organization arrow for
   Stores, Attention and authorized settings, and the app arrow to change apps. Pass `onSwitchOrg`

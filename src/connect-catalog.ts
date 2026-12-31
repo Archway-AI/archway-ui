@@ -1406,7 +1406,7 @@ export function partitionDiscoveredConnectTools(
 
 /**
  * Validates an upstream MCP tool name against the canonical gateway syntax
- * (`mcp-server` `UPSTREAM_TOOL_NAME_RE`, excluding `__` namespace delimiters).
+ * (`UPSTREAM_TOOL_NAME_RE`, excluding `__` namespace delimiters).
  */
 export function isValidUpstreamToolName(name: string): boolean {
   return UPSTREAM_TOOL_NAME_RE.test(name) && !name.includes('__')
