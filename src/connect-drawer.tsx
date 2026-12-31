@@ -2222,7 +2222,7 @@ function SettingsPanel({
     if (busy) return
     const trimmedLabel = newAccountLabel.trim()
     if (!trimmedLabel) {
-      setAddAccountError('Enter an account label (for example, "Magic Story Prod").')
+      setAddAccountError('Enter an account label (for example, "Fieldwork Goods Prod").')
       return
     }
     if (trimmedLabel.length > 128) {
@@ -2423,7 +2423,7 @@ function SettingsPanel({
                       setNewAccountSlug(next.trim() ? slugifyConnectAccountLabel(next) : '')
                     }
                   }}
-                  placeholder="Magic Story Prod"
+                  placeholder="Fieldwork Goods Prod"
                 />
               </div>
               <div className="flex flex-col gap-1.5">
@@ -2439,7 +2439,7 @@ function SettingsPanel({
                     setNewAccountSlug(next)
                     setAddAccountError(null)
                   }}
-                  placeholder="magic-story-prod"
+                  placeholder="fieldwork-goods-prod"
                   className="aui-mono"
                 />
               </div>
