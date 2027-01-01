@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.15.1] - 2027-01-01
+
+### Changed
+
+- Replace example account placeholders and validation examples in `src/connect-drawer.tsx` with neutral sample values.
+- Clean up the `isValidUpstreamToolName` doc comment in `src/connect-catalog.ts` and update the `0.15.0` breaking changes heading in `CHANGELOG.md`.
+
 ## [0.15.0] - 2026-12-28
 
 ### Upgrade checks for existing pages
